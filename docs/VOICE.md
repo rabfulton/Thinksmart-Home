@@ -10,6 +10,20 @@ ducking and local Sheila detection. Only active cloud conversations send audio
 to the API. Disabling Assistant closes local listening and cloud conversation.
 The module flag can remove Assistant entirely. Each model remembers its voice.
 
+Wake-word inference **pauses throughout an active conversation**, including
+connection setup and the follow-up window. The shared microphone, echo
+cancellation and API audio stream keep running. Ordinary speech interruptions
+still use the selected provider's turn detection; saying Sheila has no separate
+local interrupt action while active. Ending/stopping a conversation or a failed
+connection resumes local detection, provided Assistant remains enabled.
+
+Pausing discards queued keyword audio and pending detections. On resume, only the
+streaming detector state resets; the loaded model stays in RAM. An in-flight
+inference may finish, but its result is ignored. The keyword thread then sleeps
+without inference until resumed. This saves active-conversation inference work;
+it does not change standby CPU use, wake sensitivity or audio gain. No recordings,
+new background model calls or persistent logs are added.
+
 ## Build and install
 
 First build the launcher as described in [INSTALL.md](INSTALL.md). For audio:
@@ -35,8 +49,7 @@ No human recordings are included in the source package.
 
 Assistant Settings includes **Activation sound** and **Wake sensitivity**. A short
 original two-note tone plays only when a local wake detection starts a new
-conversation, including from screen sleep. Manual Start and repeated Sheila
-interruptions within an existing conversation do not play it. The tone uses the
+conversation, including from screen sleep. Manual Start does not play it. The tone uses the
 voice bus, so it enters the speaker reference for echo cancellation. It opens no
 API session of its own, and stopping/disabling Assistant stops the tone too.
 

@@ -65,7 +65,7 @@ void VoiceAssistant::interruptLive(){
     m_livePendingAudio.clear();
     worker({{"type","flush"},{"request",++m_flushId}});m_playing=false;m_liveOutputUntil=0;
     // Ordinary spoken interruptions are handled by Live's full-duplex model.
-    // This path is for the explicit Interrupt button or saying Sheila again.
+    // This path is for the explicit Interrupt button; local wake inference is paused.
     m_liveDiscardUntil=m_liveClock.elapsed()+750;
     send({{"type","session.instructions.append"},{"event_id",eventId()},{"delegation_id",QJsonValue::Null},
         {"content","Stop speaking now and listen for the user's next request. Do not continue your previous spoken reply."}});

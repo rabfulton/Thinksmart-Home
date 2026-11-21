@@ -1274,23 +1274,38 @@ exec sleep 20
         media->openAppRequested("assistant");QTRY_VERIFY(voice->wakeListening());
         QTRY_VERIFY((voice->start(),voice->active()));voice->stop();QCOMPARE(window->property("selectedApp").toString(),QString("assistant"));
     }
+    void sharedWakeSurvivesMediaAndConversations_data(){QTest::addColumn<bool>("live");QTest::newRow("realtime")<<false;QTest::newRow("live")<<true;}
     void sharedWakeSurvivesMediaAndConversations(){
-        qputenv("THINKSMART_SHARED_AUDIO","1");auto reset=qScopeGuard([](){qunsetenv("THINKSMART_SHARED_AUDIO");});
+        QFETCH(bool,live);qputenv("THINKSMART_SHARED_AUDIO","1");auto reset=qScopeGuard([](){qunsetenv("THINKSMART_SHARED_AUDIO");});
         QWebSocketServer server("mock",QWebSocketServer::NonSecureMode);QVERIFY(server.listen(QHostAddress::LocalHost));
         qputenv("THINKSMART_VOICE_TEST_URL",QString("ws://127.0.0.1:%1").arg(server.serverPort()).toUtf8());
-        QList<QWebSocket *> peers;int connections=0;
+        QList<QWebSocket *> peers;QList<QJsonObject> messages;int connections=0;
         auto cleanup=qScopeGuard([&](){for(auto p:peers){p->disconnect(this);delete p;}});
         connect(&server,&QWebSocketServer::newConnection,this,[&](){
             connections++;auto peer=server.nextPendingConnection();peers.append(peer);
-            connect(peer,&QWebSocket::textMessageReceived,this,[peer](const QString &message){if(QJsonDocument::fromJson(message.toUtf8()).object().value("type")=="session.update")peer->sendTextMessage("{\"type\":\"session.updated\"}");});
-            peer->sendTextMessage("{\"type\":\"session.created\"}");
+            connect(peer,&QWebSocket::textMessageReceived,this,[&,peer](const QString &message){
+                const auto event=QJsonDocument::fromJson(message.toUtf8()).object();messages.append(event);
+                const auto type=event.value("type").toString();
+                if(type=="session.update"||type=="session.start")peer->sendTextMessage(live?"{\"type\":\"session.started\"}":"{\"type\":\"session.updated\"}");
+                if(type=="session.close")peer->sendTextMessage("{\"type\":\"session.closed\"}");
+            });
+            if(!live)peer->sendTextMessage("{\"type\":\"session.created\"}");
         });
-        prepareWakeAssets();screen->wake();auto voice=media->assistant();voice->setEnabled(true);QTRY_VERIFY(voice->wakeListening());
+        prepareWakeAssets();screen->wake();auto voice=media->assistant();voice->setModel(live?"gpt-live-1":"gpt-realtime-2.1-mini");voice->setEnabled(true);QTRY_VERIFY(voice->wakeListening());
         media->useBluetooth();QTRY_VERIFY(media->wakeWordAllowed());QVERIFY(voice->wakeListening());
         media->stop();QVERIFY(voice->wakeListening());
         for(int i=1;i<=2;i++){
-            write("wake-trigger","Sheila");QTRY_VERIFY(voice->active());QTRY_COMPARE(connections,i);QVERIFY(voice->wakeListening());
-            QTRY_VERIFY(voice->inputLevel()>0);voice->stop();QVERIFY(voice->wakeListening());QTRY_VERIFY(!voice->active());
+            write("wake-trigger","Sheila");QTRY_VERIFY(voice->active());QTRY_COMPARE(connections,i);QVERIFY(!voice->wakeListening());
+            QTRY_VERIFY(voice->inputLevel()>0);QVERIFY(voice->wakeStatus().contains("paused during conversation"));
+            if(!live){peers.last()->sendTextMessage("{\"type\":\"response.created\",\"response\":{\"id\":\"reply\"}}");QTRY_COMPARE(voice->mode(),QString("thinking"));}
+            const auto priorInterrupt=voice->snapshot().value("lastInterrupt");
+            // This dummy listener deliberately emits even while active, modelling
+            // a queued event or an older worker. It must not interrupt either API.
+            write("wake-trigger","Sheila");QTRY_VERIFY(!QFile::exists(directory.filePath("wake-trigger")));QTest::qWait(50);
+            QVERIFY(voice->active());QCOMPARE(connections,i);QCOMPARE(voice->snapshot().value("lastInterrupt"),priorInterrupt);
+            if(!live)QCOMPARE(voice->mode(),QString("thinking"));
+            QVERIFY(!std::any_of(messages.cbegin(),messages.cend(),[](auto e){return e.value("type")=="response.cancel"||e.value("type")=="session.instructions.append";}));
+            voice->stop();QVERIFY(voice->wakeListening());QTRY_VERIFY(!voice->active());
             QTest::qWait(60);
         }
         voice->setEnabled(false);QTRY_VERIFY(voice->released());QVERIFY(!voice->wakeListening());
@@ -1305,7 +1320,7 @@ exec sleep 20
             auto event=QJsonDocument::fromJson(message.toUtf8()).object();requests.append(event);
             if(event.value("type")=="session.update")peer->sendTextMessage("{\"type\":\"session.updated\"}");
         });peer->sendTextMessage("{\"type\":\"session.created\"}");});
-        prepareWakeAssets();screen->wake();auto voice=media->assistant();voice->setEnabled(true);voice->start();QTRY_VERIFY(peer&&voice->wakeListening());QTRY_VERIFY(voice->inputLevel()>0);
+        prepareWakeAssets();screen->wake();auto voice=media->assistant();voice->setEnabled(true);voice->start();QTRY_VERIFY(peer&&voice->active());QVERIFY(!voice->wakeListening());QTRY_VERIFY(voice->inputLevel()>0);
         auto session=requests.first().value("session").toObject();auto tools=session.value("tools").toArray();
         QVERIFY(std::any_of(tools.cbegin(),tools.cend(),[](auto t){return t.toObject().value("name")=="stop_media";}));
         for(const auto &name:{QString("device_action"),QString("stop_media")}){
@@ -1313,7 +1328,7 @@ exec sleep 20
             const QJsonObject args=name=="stop_media"?QJsonObject{}:QJsonObject{{"action","media.stop"}};
             peer->sendTextMessage(QString::fromUtf8(QJsonDocument(QJsonObject{{"type","response.done"},{"response",QJsonObject{{"id",name},{"status","completed"},{"output",QJsonArray{QJsonObject{{"type","function_call"},{"call_id",name},{"name",name},{"arguments",QString::fromUtf8(QJsonDocument(args).toJson(QJsonDocument::Compact))}}}}}}}).toJson(QJsonDocument::Compact)));
             QTRY_VERIFY(std::any_of(requests.cbegin(),requests.cend(),[&](auto r){auto item=r.value("item").toObject();auto result=QJsonDocument::fromJson(item.value("output").toString().toUtf8()).object();return item.value("call_id")==name&&result.value("ok").toBool()&&result.value("media").toObject().value("state")=="stopped";}));
-            QCOMPARE(media->state(),QString("stopped"));QVERIFY(voice->active());QVERIFY(voice->wakeListening());
+            QCOMPARE(media->state(),QString("stopped"));QVERIFY(voice->active());QVERIFY(!voice->wakeListening());
             auto diagnostic=voice->snapshot().value("lastTool").toObject();QCOMPARE(diagnostic.value("action").toString(),QString("media.stop"));QVERIFY(diagnostic.value("ok").toBool());QVERIFY(!diagnostic.contains("arguments"));
         }
         voice->setEnabled(false);QTRY_VERIFY(voice->released());
@@ -1333,7 +1348,7 @@ exec sleep 20
         send({{"type","response.done"},{"response",QJsonObject{{"id","reply"},{"status","completed"},{"output",QJsonArray{}}}}});
         QVERIFY(voice->snapshot().value("mediaDucked").toBool()); // Still playing the reply.
         QTRY_VERIFY_WITH_TIMEOUT(!voice->snapshot().value("mediaDucked").toBool(),2000);
-        QVERIFY(voice->active());QVERIFY(voice->wakeListening()); // Follow-up window stays open.
+        QVERIFY(voice->active());QVERIFY(!voice->wakeListening()); // Follow-up window stays open.
         send({{"type","input_audio_buffer.speech_started"}});QTRY_VERIFY(voice->snapshot().value("mediaDucked").toBool());
         QTest::qWait(500);QVERIFY(voice->snapshot().value("mediaDucked").toBool()); // User speech cancels restoration.
         voice->stop();QVERIFY(!voice->snapshot().value("mediaDucked").toBool());QVERIFY(voice->wakeListening());

@@ -2,6 +2,7 @@
 #include "aec.h"
 #include "ducking.h"
 #include "detector.h"
+#include "keywordworker.h"
 #include "idle.h"
 #include <pipewire/pipewire.h>
 #include <pipewire/filter.h>
@@ -118,24 +119,7 @@ public:
         pw_thread_loop_unlock(loop);
     }
 };
-class Keywords {
-    Detector detector;std::mutex mutex;std::condition_variable cv;std::deque<std::array<int16_t,160>> queue;bool quit=false;std::atomic_bool fired{false},failed{false};
-    std::atomic_uint decoded{0};
-    std::thread thread;
-public:
-    Keywords(const QCommandLineParser &p):detector(QDir(p.value("model-dir")),p.value("keywords-file"),p.value("threshold").toFloat(),p.value("score").toFloat(),p.value("trailing-blanks").toInt()),thread([this](){
-        try {QElapsedTimer cooldown;cooldown.start();bool first=true;std::array<int16_t,640> batch;size_t filled=0;
-            while(true){std::array<int16_t,160> block;{std::unique_lock<std::mutex> l(mutex);cv.wait(l,[this](){return quit||!queue.empty();});if(quit)return;block=queue.front();queue.pop_front();}
-            std::copy(block.begin(),block.end(),batch.begin()+filled);filled+=block.size();if(filled<batch.size())continue;filled=0;
-            if(detector.put(batch.data(),batch.size())){if(first||cooldown.elapsed()>2000){first=false;fired=true;cooldown.restart();}detector.resetKeyword();}
-            decoded.fetch_add(batch.size(),std::memory_order_relaxed);
-        }}catch(...){failed=true;}
-    }){}
-    ~Keywords(){{std::lock_guard<std::mutex> l(mutex);quit=true;}cv.notify_one();thread.join();}
-    void put(const Block &b){std::lock_guard<std::mutex> l(mutex);if(queue.size()>=100||failed)throw std::runtime_error("Keyword inference fell behind");queue.push_back(b.keyword);cv.notify_one();}
-    bool wake(){return fired.exchange(false);}
-    unsigned processedFrames(){return decoded.exchange(0,std::memory_order_relaxed);}
-};
+
 }
 int main(int argc,char **argv){
     QCoreApplication app(argc,argv);QCommandLineParser p;p.addHelpOption();p.addOptions({{"model-dir","Model directory","path"},{"keywords-file","Keyword tokens","path"},{"threshold","Trigger threshold","value",".35"},{"score","Keyword score","value","1.5"},{"trailing-blanks","Trailing blank frames","value","2"},{"continuous","Disable idle echo savings for comparison/rollback"}});p.process(app);
@@ -143,17 +127,17 @@ int main(int argc,char **argv){
     umask(0077);std::signal(SIGTERM,signalStop);std::signal(SIGINT,signalStop);std::signal(SIGPIPE,SIG_IGN);const auto parent=getppid();prctl(PR_SET_PDEATHSIG,SIGTERM);if(getppid()!=parent)return 1;
     fcntl(STDIN_FILENO,F_SETFL,fcntl(STDIN_FILENO,F_GETFL)|O_NONBLOCK);
     try {
-        Keywords keywords(p);Graph graph(continuous);QElapsedTimer alive,lastBlock;alive.start();lastBlock.start();
+        KeywordWorker<Detector> keywords(std::make_unique<Detector>(QDir(p.value("model-dir")),p.value("keywords-file"),p.value("threshold").toFloat(),p.value("score").toFloat(),p.value("trailing-blanks").toInt()));Graph graph(continuous);QElapsedTimer alive,lastBlock;alive.start();lastBlock.start();
         QByteArray commands,packet;std::deque<QByteArray> history,pending;bool preparing=false,streaming=false,ready=false;int blocks=0,echoBlocks=0;double raw=0,clean=0,far=0,keywordPower=0;
         DuckEnvelope envelope;
-        auto idle=[&](){preparing=streaming=false;pending.clear();envelope.setDucked(false);graph.setConversation(false);};
+        auto idle=[&](){keywords.setEnabled(true);preparing=streaming=false;pending.clear();envelope.setDucked(false);graph.setConversation(false);};
         QSocketNotifier input(STDIN_FILENO,QSocketNotifier::Read);QObject::connect(&input,&QSocketNotifier::activated,&app,[&](){char b[4096];auto n=::read(STDIN_FILENO,b,sizeof(b));if(n==0){stopping=1;return;}if(n>0)commands.append(b,n);});
         QTimer timer;timer.setInterval(10);QObject::connect(&timer,&QTimer::timeout,&app,[&](){try {
             if(stopping){idle();graph.duck(1);app.quit();return;}
             if(commands.size()>8192)throw std::runtime_error("Shared audio command exceeds limit");
             while(commands.contains('\n')){auto e=commands.indexOf('\n');auto c=QJsonDocument::fromJson(commands.left(e)).object();commands.remove(0,e+1);auto type=c.value("type").toString();
-                if(type=="prepare"){if(!preparing&&!streaming){pending=history;preparing=true;}envelope.setDucked(true);graph.setConversation(true);}
-                else if(type=="stream"){streaming=true;preparing=false;graph.setConversation(true);}
+                if(type=="prepare"){keywords.setEnabled(false);if(!preparing&&!streaming){pending=history;preparing=true;}envelope.setDucked(true);graph.setConversation(true);}
+                else if(type=="stream"){keywords.setEnabled(false);streaming=true;preparing=false;graph.setConversation(true);}
                 else if(type=="duck")envelope.setDucked(true);
                 else if(type=="unduck")envelope.setDucked(false);
                 else if(type=="idle")idle();else if(type=="stop"){stopping=1;return;}else throw std::runtime_error("Unknown shared audio command");
@@ -161,14 +145,14 @@ int main(int argc,char **argv){
             for(const auto &b:graph.take()){
                 lastBlock.restart();
                 if(!ready){ready=true;publish({{"event","started"},{"local",true},{"persistent",true}});}
-                keywords.put(b);packet.append(reinterpret_cast<const char *>(b.mic.data()),480);raw+=b.raw;clean+=b.clean;far+=b.far;keywordPower+=b.keywordPower;echoBlocks+=b.echoActive;blocks++;
+                keywords.put(b.keyword);packet.append(reinterpret_cast<const char *>(b.mic.data()),480);raw+=b.raw;clean+=b.clean;far+=b.far;keywordPower+=b.keywordPower;echoBlocks+=b.echoActive;blocks++;
                 if(blocks%2==0){history.push_back(packet);if(history.size()>25)history.pop_front();if(streaming||preparing){pending.push_back(packet);if(pending.size()>(streaming?600u:500u))throw std::runtime_error("Voice microphone buffer limit exceeded");}packet.clear();}
                 if(blocks%25==0){publish({{"event","health"},{"rawDbfs",db(raw/25)},{"cleanDbfs",db(clean/25)},{"speakerDbfs",db(far/25)},{"keywordDbfs",db(keywordPower/25)},{"echoActivePercent",echoBlocks*4},{"keywordActivePercent",keywords.processedFrames()/40.}});raw=clean=far=keywordPower=0;echoBlocks=0;}
             }
             // Drain startup audio at a bounded catch-up rate, avoiding a large
             // WebSocket burst after a slow handshake. Live audio joins the queue.
             for(int i=0;streaming&&i<2&&!pending.empty();i++){publish({{"event","mic"},{"audio",QString::fromLatin1(pending.front().toBase64())}});pending.pop_front();}
-            if(keywords.wake()){if(!preparing&&!streaming){pending=history;preparing=true;}envelope.setDucked(true);graph.setConversation(true);publish({{"event","wake"},{"word","Sheila"}});}
+            if(keywords.wake()&&!preparing&&!streaming){keywords.setEnabled(false);pending=history;preparing=true;envelope.setDucked(true);graph.setConversation(true);publish({{"event","wake"},{"word","Sheila"}});}
             if(envelope.advance())graph.duck(envelope.gain());
             if(ready&&lastBlock.elapsed()>2000)throw std::runtime_error("Shared microphone stopped delivering audio");
             if(!ready&&alive.elapsed()>7000)throw std::runtime_error("Shared audio graph did not deliver microphone/reference blocks");

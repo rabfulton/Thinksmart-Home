@@ -92,9 +92,9 @@ public:
     QString promptDirectory()const{return AssistantPrompts::directory();}
     QString promptProblem()const{return m_prompts.problem();}
     bool promptsReady()const{return m_prompts.ready();}
-    bool wakeListening()const{return m_wake.listening();}
-    bool wakePreparing()const{return m_wake.preparing();}
-    QString wakeStatus()const{return m_wake.status();}
+    bool wakeListening()const{return !m_active&&m_wake.listening();}
+    bool wakePreparing()const{return !m_active&&m_wake.preparing();}
+    QString wakeStatus()const{return m_active?QString("Wake word paused during conversation"):m_wake.status();}
     QString wakeIndicator()const;
     QString wakeProblem()const{return m_wake.problem();}
     double wakeThreshold()const{return m_wake.threshold();}

@@ -2,15 +2,20 @@
 
 
 When Assistant is enabled, the appliance listens locally for “Sheila” during
-radio/Bluetooth playback and conversations. The audio test temporarily takes over
+radio/Bluetooth playback and screen sleep, outside active conversations.
+Wake-word inference pauses during conversation setup, replies and follow-up
+listening; microphone capture and echo cancellation remain active. The audio test temporarily takes over
 the microphone. It also listens with the screen asleep.
 Turning Assistant off closes both the local listener and any cloud conversation.
 The listener sends no microphone audio over the network and saves no recordings.
 
 Say Sheila and make your request. A short memory-only buffer bridges detection
 and connection setup (up to ten seconds). Media quietens during speech and replies, then fades back when the reply ends,
-even while follow-up listening remains open. Saying Sheila during a reply
-interrupts it. No standby microphone audio is uploaded or saved.
+even while follow-up listening remains open. Ordinary speech can interrupt replies
+through the provider turn detector; Sheila has no separate local interrupt action
+while a conversation is active. Local wake detection resumes automatically when
+it ends, with queued/stale keyword audio discarded. No standby microphone audio
+is uploaded or saved.
 
 wakeword.json contains threshold (0..1), score (0..5) and trailingBlanks (1..5).
 The word is fixed to Sheila in this version. Higher threshold or lower score is

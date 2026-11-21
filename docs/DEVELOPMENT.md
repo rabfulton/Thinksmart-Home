@@ -201,3 +201,13 @@ permissions, symlinks, credential-pattern rejection and disabled-module gating.
 save/patch, load the next wake, reject an unconfirmed reset, clear, then verify
 the next session excludes the erased fact. `assistantMemoryResetButton` covers
 cancel/confirm in both orientations with local temporary files.
+
+`keyword-worker-test` (the native `app/audio` build) exercises the production
+keyword thread using a fake detector and synthetic PCM: pausing during inference,
+discarding queued and in-flight positives, resetting partial/model state before
+fresh resume, and repeated connection/end cycles. It opens no microphone or
+network. `sharedWakeSurvivesMediaAndConversations` covers both Realtime and Live
+with a dummy audio worker: microphone levels persist while wake status is paused,
+late keyword events cannot cancel a reply, and local wake resumes after stop.
+Existing turn-detection, dismissal and quiet-timeout mocks cover normal voice
+interruptions and automatic endings.

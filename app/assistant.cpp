@@ -152,7 +152,7 @@ VoiceAssistant::VoiceAssistant(Controller *controller,ScreenController *display)
             // worker's automatic preparation while retaining preview ducking.
             m_wake.command("idle");m_wake.command("duck");return;
         }
-        if(m_active&&sharedAudioEnabled()){interrupt();return;}
+        if(m_active)return; // Ignore a queued/late wake; normal voice turn detection handles interruptions.
         if(!m_enabled||m_active||m_display->powerPending()||!m_controller->wakeWordAllowed())return;
         m_display->wake();start();
         if(m_active&&!m_controller->video()->visible())emit wakeConversationStarted();
