@@ -1,6 +1,7 @@
 #pragma once
 #include <QObject>
 #include "assistantprompts.h"
+#include "recentcontext.h"
 #include "wakeword.h"
 #include "voicepreview.h"
 #include <QProcess>
@@ -72,7 +73,7 @@ public:
     QString model()const{return m_model;}
     void setModel(const QString &value);
     QVariantList models()const;
-    bool isLive()const{return m_model=="gpt-live-1";}
+    bool isLive()const{return isLiveModel(m_model);}
     QString backendModel()const{return m_backendModel;}
     void setBackendModel(const QString &value);
     QVariantList backendModels()const;
@@ -114,6 +115,7 @@ public:
     Q_INVOKABLE void beginTurn();
     Q_INVOKABLE void endTurn();
     Q_INVOKABLE void reloadConfiguration();
+    void clearRecentContext();
     void kill();
     void suspendLocalAudio();
     QJsonObject snapshot()const;
@@ -123,6 +125,7 @@ signals:
     void levelsChanged();
     void transcriptChanged();
 private:
+    static bool isLiveModel(const QString &model){return model=="gpt-live-1.1";}
     static QString binary();
     static QStringList voiceChoices(bool live);
     QJsonArray liveTools()const;
@@ -149,6 +152,9 @@ private:
     bool dispatchTools(const QJsonArray &calls,std::function<void()> completed);
     void finishTool(const QJsonObject &call,const QJsonObject &result,bool parsed,std::function<void()> completed);
     void appendTranscript(const QString &id,const QString &role,const QString &text,bool delta=false);
+    void settleRecentReply();
+    void armRecentExpiry();
+    bool captureRecent()const{return m_recentEnabled&&!m_noteDictation&&!m_recentSuppressed;}
     void updateMode();
     void setMediaDucked(bool ducked);
     void finishHandoff();
@@ -165,7 +171,7 @@ private:
     bool m_wakeSoundEnabled=true;
     QString m_previewProblem,m_configVoice="marin";
     std::unique_ptr<QWebSocket> m_socket;
-    QTimer m_wait,m_startDeadline,m_killTimer,m_idleTimer,m_limit,m_responseDeadline,m_wakePolicy,m_duckRelease,m_dismissTimer;
+    QTimer m_wait,m_startDeadline,m_killTimer,m_idleTimer,m_limit,m_responseDeadline,m_wakePolicy,m_duckRelease,m_dismissTimer,m_recentExpiry;
     QElapsedTimer m_waitClock,m_activity,m_turnClock;
     QByteArray m_audioBuffer;
     QString m_status="Assistant disabled",m_problem,m_mode="ready";
@@ -187,6 +193,11 @@ private:
     QMap<int,Truncation> m_truncations;
     QSet<QString> m_ignoredResponses,m_calls;
     QVariantList m_transcript;
+    RecentContext m_recent;
+    QElapsedTimer m_recentClock;
+    QString m_recentLiveReply,m_recentLiveInput,m_transcriptionModel="gpt-transcribe";
+    qint64 m_recentOutputAt=-1;
+    bool m_recentEnabled=true,m_recentSuppressed=false,m_recentLiveOverlap=false;
     QJsonObject m_pendingAction,m_lastTool,m_lastStop,m_lastResponse,m_lastInterrupt;
     bool m_handoffReady=false,m_mediaDucked=false,m_noteDictation=false,m_noteSaved=false;
     bool m_enabled=false,m_configured=false,m_active=false,m_sessionReady=false,m_responseActive=false,m_playing=false,m_userSpeaking=false,m_manualTurn=false;

@@ -23,7 +23,8 @@ public:
         {"tvarchive","TV Archive","Classic series, episodes and saved viewing positions","tvarchive",{},"tvarchive.",false},
         {"markets","Markets","Free price feeds, charts and price alerts","markets","markets","markets.",false},
         {"recipes","Recipes","AI recipes and saved Markdown outputs","recipes","recipes","recipes.",false},
-        {"iptv","IPTV","Live internet television and saved channels","iptv","iptv","iptv.",false}
+        {"iptv","IPTV","Live internet television and saved channels","iptv","iptv","iptv.",false},
+        {"calls","Calls","Private device-to-device calls over Tailscale","calls",{},{},false}
     };}
     static QStringList names(){QStringList r;for(const auto &e:entries())r<<e.id;return r;}
     static bool defaultEnabled(const QString &id){for(const auto &e:entries())if(e.id==id)return e.defaultEnabled;return false;}

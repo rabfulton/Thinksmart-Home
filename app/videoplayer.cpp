@@ -1,3 +1,4 @@
+#include "callvideo.h"
 #include "videoplayer.h"
 #include <mpv/client.h>
 #include <mpv/render_gl.h>
@@ -56,7 +57,7 @@ public:
     }
 };
 }
-void registerVideoTypes(){static bool registered=false;if(!registered){registered=true;qmlRegisterType<VideoSurface>("ThinkSmart",1,0,"VideoSurface");qmlRegisterUncreatableType<VideoPlayer>("ThinkSmart",1,0,"VideoPlayer","Provided by the player controller");}}
+void registerVideoTypes(){static bool registered=false;if(!registered){registered=true;qmlRegisterType<VideoSurface>("ThinkSmart",1,0,"VideoSurface");qmlRegisterType<CallVideo>("ThinkSmart",1,0,"CallVideo");qmlRegisterUncreatableType<VideoPlayer>("ThinkSmart",1,0,"VideoPlayer","Provided by the player controller");}}
 void VideoSurface::setPlayer(VideoPlayer *player){
     if(player==m_player)return;if(m_player)disconnect(m_player,nullptr,this,nullptr);m_player=player;
     if(player)connect(player,&VideoPlayer::changed,this,[this](){update();});

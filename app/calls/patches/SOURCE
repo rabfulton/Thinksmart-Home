@@ -1,0 +1,9 @@
+baresip-venus.patch applies to the BSD-3-Clause Baresip 4.13.0 source archives
+verified by tools/fetch-calls.py. It retains the upstream source/copyright and
+adds original ThinkSmart compatibility changes; our new glue is MIT.
+
+The patch selects a low-latency baseline encoder, corrects the V4L2 timestamp
+time base, requests joined SPS/PPS through our userspace helper, and delays
+hardware decoder opening until bounded SPS metadata supplies real dimensions.
+No kernel, firmware or driver code is imported here. Upstream licences remain
+installed by tools/install-calls.py.

@@ -16,6 +16,23 @@ drivers, models or linked libraries. Preserve their notices when redistributing.
 
 ## Dependencies fetched or installed separately
 
+- **Baresip and libre 4.13.0:** optional SIP calling backend, fetched as
+  checksum-pinned official source archives by `tools/fetch-calls.py`, under
+  their BSD-3-Clause licences. The installer retains both upstream licence
+  files. Our Qt/GStreamer frame bridge and calling UI are original MIT code.
+  `app/calls/patches/baresip-venus.patch` modifies the pinned BSD source for the
+  ThinkSmart's stateful V4L2 codecs; upstream copyright/licence notices remain
+  intact. Our separate userspace control helper remains MIT; no kernel or
+  firmware code is copied into it. See the patch's [source note](app/calls/patches/SOURCE).
+  FFmpeg's system build includes H.264 support through libx264; a combined
+  backend binary must follow the applicable FFmpeg/libx264 GPL terms as well
+  as its other dependencies. Do not label the combined binary MIT-only.
+- **Optional camera driver/device tree:** built from the pinned
+  `m0s4ik/thinksmart-view-debian` and `msm8953-mainline/linux` sources, not
+  vendored in this release. The S5KC505A driver retains Jetha Chan's and
+  upstream contributors' GPL-2.0-only terms; the device-tree source retains
+  its BSD-3-Clause terms. libcamera/GStreamer and their installed plugins keep
+  their package licences. See [camera provenance](docs/CALLS.md).
 - **Qt 6:** this project uses the system's Qt libraries. Observe the licences of
   the particular Qt modules/build being distributed; see [Qt licensing](https://doc.qt.io/qt-6/licensing.html).
 - **Qt Virtual Keyboard:** the embedded keyboard uses this separately installed

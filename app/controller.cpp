@@ -23,6 +23,24 @@
 
 QString Controller::socketPath(){return qEnvironmentVariable("THINKSMART_CONTROL_SOCKET","/run/thinksmart-ui/control.sock");}
 Controller::Controller(ScreenController *display,QObject *parent):QObject(parent),m_display(display),m_audioLab(this,display),m_assistant(this,display),m_videoPlayer(this){
+    m_callHandoff.setInterval(50);m_callActivity.setInterval(1000);m_callRing.setInterval(3500);
+    m_callSound.setChildProcessModifier([](){prctl(PR_SET_PDEATHSIG,SIGTERM);});
+    connect(&m_callSound,&QProcess::readyReadStandardError,this,[this](){m_callSound.readAllStandardError();});
+    connect(&m_callRing,&QTimer::timeout,this,&Controller::playCallTone);
+    connect(&m_callActivity,&QTimer::timeout,this,[this](){if(!m_display->sleeping())m_display->activity();});
+    connect(&m_calls,&CallsClient::changed,this,[this](){
+        if(!m_calls.incoming()){m_callRing.stop();m_callSound.kill();}
+        if(m_calls.busy()&&!m_callOwned){m_callOwned=true;releaseAudio();m_callActivity.start();}
+        else if(!m_calls.busy()&&m_callOwned){m_callOwned=false;m_callHandoff.stop();m_callActivity.stop();}
+    });
+    connect(&m_calls,&CallsClient::attentionRequested,this,[this](){m_display->wake();emit openAppRequested("calls");playCallTone();m_callRing.start();});
+    connect(&m_calls,&CallsClient::audioRequested,this,[this](){m_display->wake();m_callClock.start();m_callHandoff.start();});
+    connect(&m_callHandoff,&QTimer::timeout,this,[this](){
+        if(audioReleased()){m_callHandoff.stop();m_calls.audioReady(true);}
+        else if(m_callClock.elapsed()>3000){m_callHandoff.stop();m_calls.audioReady(false);}
+        else if(m_callClock.elapsed()>1500)releaseAudio(true);
+    });
+    connect(display,&ScreenController::stopping,&m_calls,&CallsClient::hangup);
     connect(&m_recipes,&RecipeBook::openRequested,this,[this](){m_display->wake();emit openAppRequested("recipes");});
     connect(&m_audiobooks,&AudiobooksClient::interruptPlayback,this,&Controller::stop);
     connect(&m_audiobooks,&AudiobooksClient::playRequested,this,[this](const QUrl &url,const QString &title,const QString &subtitle,const QString &key,double start){playMedia("audiobooks",url,title,subtitle,{},false,key,start);});
@@ -90,7 +108,7 @@ Controller::Controller(ScreenController *display,QObject *parent):QObject(parent
     connect(&m_server,&QLocalServer::newConnection,this,[this](){while(m_server.hasPendingConnections())handleClient(m_server.nextPendingConnection());});
 }
 Controller::~Controller(){
-    dismissAlarm();
+    dismissAlarm();m_callRing.stop();m_callSound.kill();if(m_callSound.state()!=QProcess::NotRunning)m_callSound.waitForFinished(500);
     finishPlayback();m_wantPlay=false;m_player.disconnect(this);m_mixer.disconnect(this);m_ipc.disconnect(this);
     for(auto process:{&m_player,&m_mixer})if(process->state()!=QProcess::NotRunning){process->terminate();if(!process->waitForFinished(500)){process->kill();process->waitForFinished(500);}}
 }
@@ -99,6 +117,7 @@ void Controller::setState(const QString &s,const QString &message){m_state=s;m_m
 void Controller::command(const QJsonArray &cmd){if(m_video&&m_videoPlayer.running()){m_videoPlayer.command(cmd);return;}if(m_ipc.state()==QLocalSocket::ConnectedState)m_ipc.write(QJsonDocument(QJsonObject{{"command",cmd}}).toJson(QJsonDocument::Compact)+'\n');}
 void Controller::finishPlayback(){if(!m_playbackKey.isEmpty())emit playbackEvent(m_playbackKey,"stopped",m_position,state()=="paused");m_playbackKey.clear();m_reported=false;}
 void Controller::beginPlayback(){
+    if(m_calls.busy()){setState("stopped","Finish the call before playing media");return;}
     m_audiobooks.cancelPending();
     m_iptv.cancelPlayback();
     emit cancelDiscoveryRequested();
@@ -107,6 +126,7 @@ void Controller::beginPlayback(){
     m_switchClock.restart();m_handoff.start();setState("connecting",m_video?"Opening video…":"Switching audio source…");
 }
 void Controller::playMedia(const QString &source,const QUrl &url,const QString &title,const QString &subtitle,const QStringList &headers,bool video,const QString &key,double start){
+    if(m_calls.busy())return;
     if(!DeviceConfig::enabled(source)||!url.isValid()||(url.scheme()!="http"&&url.scheme()!="https"))return;
     finishPlayback();m_source=source;m_url=url.toString(QUrl::FullyEncoded);m_title=title;m_subtitle=subtitle;m_headers=headers;m_video=video;m_playbackKey=key;m_start=qMax(0.0,start);m_position=m_start;m_duration=0;beginPlayback();
 }
@@ -130,6 +150,7 @@ void Controller::loadMedia(){
     setState("connecting","Connecting…");
 }
 void Controller::play(){
+    if(m_calls.busy())return;
     if(!DeviceConfig::enabled(m_source))return;
     if(m_switching||state()=="playing")return;
     if(m_source=="bluetooth"){
@@ -157,9 +178,9 @@ void Controller::stop(){
 }
 void Controller::toggle(){if(state()=="playing")pause();else if(m_switching||m_state=="connecting")stop();else play();}
 void Controller::useRadio(){if(!DeviceConfig::enabled("radio"))return;stop();m_source="radio";m_radioId="radio4";m_url=m_radioUrl;m_title="BBC Radio 4";m_subtitle="Live radio";m_headers.clear();m_video=false;m_playbackKey.clear();m_start=0;m_position=0;m_duration=0;emit changed();}
-void Controller::useBluetooth(){if(!DeviceConfig::enabled("bluetooth"))return;if(m_source=="bluetooth"&&(m_phone.active()||m_switching))return;finishPlayback();m_source="bluetooth";m_video=false;m_headers.clear();m_playbackKey.clear();m_position=0;m_duration=0;beginPlayback();}
-void Controller::next(){if(m_source=="bluetooth")m_phone.transport("Next");else if(m_source=="navidrome")emit advanceRequested(1);else if(m_source=="audiobooks")m_audiobooks.advance(1);}
-void Controller::previous(){if(m_source=="bluetooth")m_phone.transport("Previous");else if(m_source=="navidrome")emit advanceRequested(-1);else if(m_source=="audiobooks")m_audiobooks.advance(-1);}
+void Controller::useBluetooth(){if(m_calls.busy())return;if(!DeviceConfig::enabled("bluetooth"))return;if(m_source=="bluetooth"&&(m_phone.active()||m_switching))return;finishPlayback();m_source="bluetooth";m_video=false;m_headers.clear();m_playbackKey.clear();m_position=0;m_duration=0;beginPlayback();}
+void Controller::next(){if(m_calls.busy())return;if(m_source=="bluetooth")m_phone.transport("Next");else if(m_source=="navidrome")emit advanceRequested(1);else if(m_source=="audiobooks")m_audiobooks.advance(1);}
+void Controller::previous(){if(m_calls.busy())return;if(m_source=="bluetooth")m_phone.transport("Previous");else if(m_source=="navidrome")emit advanceRequested(-1);else if(m_source=="audiobooks")m_audiobooks.advance(-1);}
 void Controller::seek(double seconds){if(m_seekable&&m_duration>0)command({"seek",qBound(0.0,seconds,m_duration),"absolute"});}
 void Controller::setVolume(int value){m_volume=qBound(0,value,100);m_muted=false;m_settings.setValue("volume",m_volume);command({"set_property","mute",m_volume==0});m_volumeTimer.start();emit changed();}
 void Controller::toggleMute(){m_muted=!m_muted;command({"set_property","mute",m_muted||m_volume==0});m_volumeTimer.start();emit changed();}
@@ -237,6 +258,11 @@ void Controller::handleClient(QLocalSocket *client){
         else if(request=="assistant-stop")m_assistant.stop();
         else if(request=="assistant-enable")m_assistant.setEnabled(true);
         else if(request=="assistant-disable")m_assistant.setEnabled(false);
+        else if(request=="calls-answer")m_calls.answer(false);
+        else if(request=="calls-answer-video")m_calls.answer(true);
+        else if(request=="calls-hangup")m_calls.hangup();
+        else if(request=="calls-mute")m_calls.toggleMute();
+        else if(request.startsWith("calls-dial ")){const auto args=request.mid(11).split(' ',Qt::SkipEmptyParts);if(args.size()<1||args.size()>2)valid=false;else m_calls.dial(args[0],args.value(1)=="video");}
         else if(request.startsWith("assistant-model ")){const auto model=request.mid(16);m_assistant.setModel(model);valid=m_assistant.model()==model;}
         else if(request.startsWith("assistant-backend ")){const auto model=request.mid(18);m_assistant.setBackendModel(model);valid=m_assistant.backendModel()==model;}
         else if(request=="audio-lab-start"){m_display->wake();emit openAppRequested("assistant");emit audioSetupRequested();m_audioLab.start(false);}
@@ -245,7 +271,7 @@ void Controller::handleClient(QLocalSocket *client){
         else if(request=="next")next();else if(request=="previous")previous();
         else if(request.startsWith("open-app ")) {
             const QString app=request.mid(9);
-            if(QStringList{"assistant","weather","solar","radio","music","video","news","home","chess","notes","iptv","markets","audiobooks","tvarchive","recipes"}.contains(app)&&DeviceConfig::appEnabled(app)){m_display->wake();emit openAppRequested(app);}else valid=false;
+            if(QStringList{"assistant","weather","solar","radio","music","video","news","home","chess","notes","iptv","markets","audiobooks","tvarchive","recipes","calls"}.contains(app)&&DeviceConfig::appEnabled(app)){m_display->wake();emit openAppRequested(app);}else valid=false;
         }
         else if(request=="screen-off")m_display->sleep();
         else if(request=="wake")m_display->wake();
@@ -263,7 +289,7 @@ void Controller::handleClient(QLocalSocket *client){
         }
         else if(request!="status")valid=false;
         QJsonObject result{{"video",QJsonObject{{"visible",m_videoPlayer.visible()},{"decoder",m_videoPlayer.decoder()},{"controlError",m_videoPlayer.controlError()},{"diagnostics",m_videoPlayer.diagnostics()}}},{"position",m_position},{"duration",m_duration},{"state",state()},{"message",message()},{"source",m_source},{"radioId",m_radioId},{"title",title()},{"bluetooth",m_phone.snapshot()},{"audioLab",m_audioLab.snapshot()},{"assistant",m_assistant.snapshot()},{"volume",m_volume},{"muted",m_muted},{"display",m_display->status()}};
-        result.insert("system",m_systemStats.snapshot());
+        result.insert("system",m_systemStats.snapshot());result.insert("calls",m_calls.snapshot());
         if(!valid)result.insert("error","Unknown command or invalid argument");
         client->write(QJsonDocument(result).toJson(QJsonDocument::Compact)+'\n');client->disconnectFromServer();
     });
@@ -275,6 +301,7 @@ void Controller::setTheme(const QString &name){
 }
 
 void Controller::playRadio(const QString &id,const QUrl &url,const QString &name,const QString &subtitle){
+    if(m_calls.busy())return;
     m_radioId=id;playMedia("radio",url,name,subtitle,{},false,{},0);
 }
 void Controller::setDataSources(WeatherClient *weather,RadioCatalog *radio,VrmClient *energy){
@@ -345,7 +372,11 @@ QJsonObject Controller::toolRequest(const QJsonObject &request){
         const bool opened=openApplication(id,true);
         return {{"ok",opened},{"application",id},{"layoutChanged",false},{"error",opened?QString():QString("Application is unknown or disabled. Enable it in Pages & modules first.")}};
     }
-    if(action.startsWith("memory."))return m_memory.request(request);
+    if(action.startsWith("memory.")){
+        const auto result=m_memory.request(request);
+        if(action=="memory.reset"&&result.value("ok").toBool())m_assistant.clearRecentContext();
+        return result;
+    }
     if(PersonalStore::actions().contains(action))return personalRequest(action,request.value("data").toObject());
     if(action=="automation.execute")return executeSteps(request.value("steps").toArray());
     QJsonObject result{{"ok",true},{"version",1},{"action",action},{"asOf",QDateTime::currentSecsSinceEpoch()}};
@@ -490,7 +521,32 @@ void Controller::ringAlarm(const QString &text){
 void Controller::playAlarmTone(){
     if(!m_alarmText.isEmpty())playTone();
 }
+void Controller::playCallTone(){
+    if(!m_calls.incoming()||m_calls.ringtone()=="silent"||m_callSound.state()!=QProcess::NotRunning)return;
+    QByteArray pcm;QDataStream out(&pcm,QIODevice::WriteOnly);out.setByteOrder(QDataStream::LittleEndian);
+    constexpr double pi=3.141592653589793;
+    const auto tone=m_calls.ringtone();
+    for(int i=0;i<48000;++i){
+        const double t=i/48000.;double sample=0;
+        if(tone=="classic"){
+            const double phase=std::fmod(t,.5);const double envelope=phase<.32?qMin(1.,qMin(phase/.015,(.32-phase)/.025)):0.;
+            sample=(std::sin(2*pi*440*t)+std::sin(2*pi*480*t))*.5*envelope;
+        }else{
+            const double local=t<.45?t:t-.45;const double envelope=qMin(1.,local/.015)*std::exp(-local*(tone=="chime"?7.:5.));
+            const double frequency=t<.45?(tone=="chime"?784:523.25):(tone=="chime"?1046.5:659.25);
+            sample=std::sin(2*pi*frequency*t)*envelope*qMin(1.,(1.-t)/.04);
+        }
+        out<<qint16(sample*8500);
+    }
+    QString player="aplay";
+#ifdef THINKSMART_VOICE_TESTING
+    player="true";
+#endif
+    m_callSound.start(player,{"-q","-D","thinksmart_voice","-t","raw","-f","S16_LE","-r","48000","-c","1"});
+    m_callSound.write(pcm);m_callSound.closeWriteChannel();
+}
 void Controller::playTone(){
+    if(m_calls.busy())return;
     if(m_alarmSound.state()!=QProcess::NotRunning)return;
     QByteArray pcm;QDataStream out(&pcm,QIODevice::WriteOnly);out.setByteOrder(QDataStream::LittleEndian);
     constexpr double pi=3.141592653589793;
@@ -519,5 +575,5 @@ bool Controller::audioReleased()const{return m_player.state()==QProcess::NotRunn
 
 QVariantMap Controller::resetAssistantMemory(){
     if(m_assistant.active())return QVariantMap{{"ok",false},{"error","End the current conversation before resetting memory."}};
-    return m_memory.request({{"action","memory.reset"},{"confirm",true}}).toVariantMap();
+    return toolRequest({{"action","memory.reset"},{"confirm",true}}).toVariantMap();
 }

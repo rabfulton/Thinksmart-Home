@@ -1,0 +1,122 @@
+--- a/modules/avcodec/encode.c
++++ b/modules/avcodec/encode.c
+@@ -145,6 +145,8 @@
+ }
+ 
+ 
++int thinksmart_venus_configure_encoder(void);
++
+ static int open_encoder(struct videnc_state *st,
+ 			const struct videnc_param *prm,
+ 			const struct vidsz *size,
+@@ -164,6 +166,15 @@
+ 
+ 	av_opt_set_defaults(st->ctx);
+ 
++	if (0 == str_cmp(st->codec->name, "h264_v4l2m2m")) {
++		st->ctx->profile = AV_PROFILE_H264_BASELINE;
++		st->ctx->level = 32;
++		st->ctx->max_b_frames = 0;
++		st->ctx->framerate = (AVRational){(int)prm->fps, 1};
++		av_opt_set_int(st->ctx->priv_data, "num_output_buffers", 4, 0);
++	}
++
++
+ 	st->ctx->bit_rate	= prm->bitrate;
+ 	st->ctx->rc_max_rate	= prm->bitrate;
+ 	st->ctx->rc_buffer_size = prm->bitrate / 2;
+@@ -181,6 +192,11 @@
+ 	st->ctx->time_base.num = 1;
+ 	st->ctx->time_base.den = prm->fps;
+ 	st->ctx->gop_size = keyint * prm->fps;
++
++	/* Baresip supplies microsecond PTS; V4L2 rescales using time_base. */
++	if (0 == str_cmp(st->codec->name, "h264_v4l2m2m"))
++		st->ctx->time_base = (AVRational){1, VIDEO_TIMEBASE};
++
+ 
+ 	if (0 == str_cmp(st->codec->name, "libx264")) {
+ 
+@@ -263,6 +279,12 @@
+ 		goto out;
+ 	}
+ 
++	if (0 == str_cmp(st->codec->name, "h264_v4l2m2m")) {
++		err = thinksmart_venus_configure_encoder();
++		if (err)
++			goto out;
++	}
++
+ 	st->encsize = *size;
+ 
+  out:
+--- a/modules/avcodec/decode.c
++++ b/modules/avcodec/decode.c
+@@ -149,6 +149,9 @@
+ 		info("avcodec: decode: hardware accel disabled\n");
+ 	}
+ 
++	if (0 == str_cmp(st->codec->name, "h264_v4l2m2m"))
++		return 0; /* Open only after the first valid SPS below. */
++
+ 	if (avcodec_open2(st->ctx, st->codec, NULL) < 0)
+ 		return ENOENT;
+ 
+@@ -200,6 +203,45 @@
+ }
+ 
+ 
++/* The stateful Venus API needs stream dimensions before capture setup. */
++static int venus_open_decoder(struct viddec_state *st)
++{
++	const uint8_t *data = st->mb->buf;
++	size_t length = st->mb->end;
++	for (size_t i = 0; i + 5 < length; ++i) {
++		if (data[i] || data[i+1] || data[i+2] != 1 ||
++		    (data[i+3] & 31) != H264_NALU_SPS)
++			continue;
++		size_t start = i + 4, end = start;
++		while (end + 3 < length && !(data[end] == 0 &&
++		       data[end+1] == 0 && (data[end+2] == 1 ||
++		       (data[end+2] == 0 && data[end+3] == 1))))
++			++end;
++		if (end + 3 >= length)
++			end = length;
++		uint8_t rbsp[1024]; size_t count = 0; unsigned zeros = 0;
++		for (size_t p = start; p < end; ++p) {
++			if (zeros >= 2 && data[p] == 3) { zeros = 0; continue; }
++			if (count >= sizeof(rbsp)) return EOVERFLOW;
++			rbsp[count++] = data[p];
++			zeros = data[p] == 0 ? zeros + 1 : 0;
++		}
++		struct h264_sps sps; unsigned width = 0, height = 0;
++		if (h264_sps_decode(&sps, rbsp, count)) return EBADMSG;
++		h264_sps_resolution(&sps, &width, &height);
++		if (!width || !height || width > 1280 || height > 960)
++			return ENOTSUP;
++		st->ctx->width = st->ctx->coded_width = width;
++		st->ctx->height = st->ctx->coded_height = height;
++		st->ctx->profile = sps.profile_idc;
++		st->ctx->level = sps.level_idc;
++		st->ctx->pix_fmt = AV_PIX_FMT_YUV420P;
++		st->ctx->pkt_timebase = (AVRational){1, 90000};
++		return avcodec_open2(st->ctx, st->codec, NULL) < 0 ? ENODEV : 0;
++	}
++	return EAGAIN;
++}
++
+ static int ffdecode(struct viddec_state *st, struct vidframe *frame,
+ 		    bool *intra)
+ {
+@@ -207,6 +249,11 @@
+ 	AVPacket *avpkt;
+ 	int i, got_picture, ret;
+ 	int err = 0;
++
++	if (!avcodec_is_open(st->ctx)) {
++		err = venus_open_decoder(st);
++		if (err) return err == EAGAIN ? 0 : err;
++	}
+ 
+ 	if (st->ctx->hw_device_ctx) {
+ 		hw_frame = av_frame_alloc();

@@ -1,0 +1,7 @@
+FROM thinksmart-shared-audio-builder:debian13
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    libssl-dev:arm64 libasound2-dev:arm64 libopus-dev:arm64 \
+    libavcodec-dev:arm64 libavfilter-dev:arm64 libavformat-dev:arm64 \
+    libavdevice-dev:arm64 libavutil-dev:arm64 libswscale-dev:arm64 \
+    libgstreamer1.0-dev:arm64 libgstreamer-plugins-base1.0-dev:arm64 \
+    && rm -rf /var/lib/apt/lists/*

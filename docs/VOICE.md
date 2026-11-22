@@ -1,7 +1,12 @@
 # Voice, audio and wake word
 
 Voice is optional. The native adapter supports OpenAI Realtime and GPT Live using
-the models listed in Settings. API availability/pricing belongs to your account;
+the models listed in Settings. GPT Live uses **GPT Live 1.1**; version 1 is no
+longer offered. Saved Live 1 selections automatically migrate to 1.1 and copy
+their saved voice preference if a 1.1 preference is not already present. Existing
+credential files and SSH-edited prompts are preserved. Both versions use the same
+Live protocol, so the local tools, recent history, wake pause and audio path carry
+over. API availability/pricing belongs to your account;
 this repository supplies no key or credit. Other provider keys alone do not add
 a new protocol implementation.
 
@@ -130,8 +135,9 @@ the display.
 
 An available user transcript also recognises this standalone command directly;
 Live allows a brief 250 ms for a partial transcript to finish. Realtime normally
-uses the model tool unless input transcripts are already available. This adds no
-separate transcription service. Quoted phrases and Notes dictation remain text.
+uses the model tool, with the same native check when input captions are available
+(including the optional transcription used for recent context). Quoted phrases
+and Notes dictation remain text.
 
 Both models receive guidance that TV/radio/background speech can accidentally
 trigger the wake word. They may end silently with reason `false_activation` when
@@ -193,9 +199,56 @@ a conversation; enabling it alone does not open a cloud session.
 ## Continuity between conversations
 
 Each wake or manual Start creates a new cloud session and clears the previous
-on-screen transcript. Provider conversation IDs and full dialogue are not replayed.
-Household notes, personalities and module policies reload each time. Saved app
-state remains accessible through its tools.
+on-screen transcript. Household notes, personalities and module policies reload
+each time. Saved app state remains accessible through its tools.
+
+A separate **RAM-only recent-context buffer** carries up to the last **two
+completed user requests and spoken answers**, each expiring **15 minutes after
+its answer completed**. Reading or starting another session does not refresh the
+age. Each side is shortened to 768 UTF-8 bytes; the JSON history is capped at
+4 KiB, plus a fixed explanatory policy. Only text is retained: no audio, provider
+conversation IDs or raw tool calls. Long answers may be shortened.
+It has no file, disk writes or background summarising model. A one-shot timer
+drops expired entries without a new polling loop. App/device restart,
+turning Assistant off, or **Reset memory** clears it.
+
+The history is supplied to new Realtime sessions and both Live roles as quoted
+reference data. It helps with a follow-up such as “make that for six” after the
+voice session has ended. It is never a fresh command, and cannot repeat an old
+action automatically. Current media/app state must still come from tools. The
+history is shared on the device; it does not identify which household member is
+speaking and is not synchronised to another device.
+
+Notes dictation does not receive or contribute history. Sessions classified as
+false activations, speech not addressed to Sheila, or errors do not contribute.
+Incomplete/cancelled responses and greetings without a user request are omitted.
+Realtime matches delayed ASR results by committed input ID, not arrival order.
+Live uses caption timing and settled output; interrupted/ambiguous overlapping
+speech is conservatively omitted. Captions can be imperfect. Expiry and reset
+affect future sessions, not context already sent to an active provider session.
+
+Live reuses its existing user/assistant captions. Realtime requests optional
+input transcription with `gpt-transcribe` when recent context is enabled; **this
+adds transcription usage**, separately from voice and history input tokens.
+This is not another speech-to-speech conversation or summariser. See the
+[Realtime input transcription reference](https://developers.openai.com/api/reference/resources/realtime/client-events)
+for supported transcription models and the asynchronous caption semantics.
+
+Private `voice.json` accepts:
+
+```json
+{
+  "recentContext": true,
+  "realtimeTranscriptionModel": "gpt-transcribe"
+}
+```
+
+These are the defaults for existing files too. Set `recentContext` to `false` to
+disable/clear recent history and avoid enabling Realtime transcription. Set
+`realtimeTranscriptionModel` to an empty string to leave input transcription off;
+Realtime then cannot contribute complete request/answer pairs, though it can
+still receive unexpired history captured in Live. Reload or start a new session
+to apply configuration edits. No live API tests are triggered by these settings.
 
 Sheila can also retain **selected facts and useful context** in
 `/var/lib/thinksmart-home/personal/memory.md`. This UTF-8 Markdown file is loaded
@@ -215,8 +268,10 @@ The native `memory_action` tool supports:
   learned memory. It never clears prompts, notes, recipes or other app data.
 
 **Assistant settings → Reset memory** offers the same reset with a confirmation
-dialog. It is disabled during a conversation so an active session cannot continue
-using the erased facts. A voice-requested reset clears the file immediately;
+dialog and clears both learned memory and the temporary history. The button is
+disabled during a conversation. A voice/native reset also discards pending
+recent exchanges so the same session cannot refill the buffer from old context.
+A voice-requested reset clears the file immediately;
 older context already sent to the provider disappears at the next conversation.
 The model is told not to recreate erased entries from that old context.
 

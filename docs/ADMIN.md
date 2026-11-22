@@ -14,7 +14,7 @@ through display sleep and UI restarts while the device has network connectivity.
 | `/var/lib/thinksmart-home/.config/ThinkSmart/Home/dashboard.json` | On-device module overrides and page/widget layout; backup in `.bak` |
 | `/etc/NetworkManager/system-connections/*.nmconnection` | Your Wi-Fi profiles; root-owned, mode 600 |
 | `/etc/thinksmart/assistant/` | `system.md`, `live.md`, `backend.md`, `household.md`, `personalities/*.md`, `modules/*/*.md`, `wakeword.json` |
-| `/var/lib/thinksmart-home/.config/ThinkSmart/Home/voice.json` | Private API configuration |
+| `/var/lib/thinksmart-home/.config/ThinkSmart/Home/voice.json` | Private API configuration; `recentContext` and `realtimeTranscriptionModel` control temporary conversation history/captions |
 | `/var/lib/thinksmart-home/.config/ThinkSmart/Home/media.json` | Private Navidrome/Jellyfin connections |
 | `/var/lib/thinksmart-home/.config/ThinkSmart/Home/recipes.json` | Text model, font and purpose; see [Recipes](RECIPES.md) |
 | `/var/lib/thinksmart-home/.local/share/ThinkSmart/Home/recipes/history.json` | Saved Markdown outputs and checkbox selections |

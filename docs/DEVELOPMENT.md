@@ -211,3 +211,29 @@ with a dummy audio worker: microphone levels persist while wake status is paused
 late keyword events cannot cancel a reply, and local wake resumes after stop.
 Existing turn-detection, dismissal and quiet-timeout mocks cover normal voice
 interruptions and automatic endings.
+
+`recent-context-tests` checks monotonic 15-minute expiry (reads never refresh it),
+two-exchange/UTF-8/JSON limits, delayed transcription pairing, cancelled and
+incomplete replies, discarded sessions, reset and fresh-process state.
+`recentConversationContext` uses both mocked voice APIs, switches models between
+sessions, and checks that only two exchanges carry forward. It covers separately
+configured Realtime ASR, false-activation/dictation exclusion, partial replies,
+voice/native and touch reset, and disabling context without requesting ASR.
+
+`live11SelectionConfigurationAndVoice` checks removal of the old model choice,
+legacy selected-model/voice migration, per-model voice retention and interpreting
+an old private config without rewriting credentials. Live protocol, memory,
+recent-context, wake and tool tests now exercise gpt-live-1.1 and assert that the
+selected model ID reaches session.start. API probes accept only the supported
+Live 1.1 ID; they remain opt-in paid checks and are not invoked during tests.
+
+## Calling module
+
+See [CALLS.md](CALLS.md) for the pinned backend and optional camera builds.
+Run `calls-tests`, `layout-tests`, the `callsModuleNativePage`, `callsContactAndSettingsDialogsAreThemedAndTouchSized`,
+`callsOwnMicrophoneAndRestoreWake`, `callsCompactSelectionUsesOneCallButtonAndReturnsFromFullscreen`,
+`callsLocalPreviewRendersAndStopsWhenLeaving` and `callsVideoActuallyRendersBackendPixels` UI tests and
+`python3 tools/test-calls-firewall.py` for changes here. Shared voice ownership
+changes also need the mocked Realtime/Live and wake-word tests. Generated media
+can test the peer video path without opening cameras or microphones; verify
+real capture and audio handover separately with authorisation.

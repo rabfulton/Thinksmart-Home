@@ -19,7 +19,7 @@ int main(int argc,char **argv){
     if(!config.open(QIODevice::ReadOnly)||config.size()>16384||(config.permissions()&(QFile::ReadGroup|QFile::ReadOther|QFile::WriteGroup|QFile::WriteOther))||!fixture.open(QIODevice::ReadOnly)||fixture.size()>262144)return 2;
     const auto key=QJsonDocument::fromJson(config.readAll()).object().value("apiKey").toString();
     auto start=QJsonDocument::fromJson(fixture.readAll()).object();auto session=start.value("session").toObject();
-    if(key.isEmpty()||session.value("model")!="gpt-live-1")return 2;
+    if(key.isEmpty()||session.value("model")!="gpt-live-1.1")return 2;
     session.insert("instructions","Remain silent until the user speaks. This is a configuration probe; no speech is requested.");session.insert("store",false);start.insert("session",session);
     QWebSocket socket;bool started=false,failed=false,pendingTools=false;QSet<QString> calls;
     auto send=[&](QJsonObject event){socket.sendTextMessage(QString::fromUtf8(QJsonDocument(event).toJson(QJsonDocument::Compact)));};

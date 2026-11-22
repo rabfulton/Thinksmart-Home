@@ -65,7 +65,7 @@ Rectangle {
         contentItem: ColumnLayout {
             spacing: 20
             Text { text: "Reset learned memory?"; font.pixelSize: 28; color: Theme.ink; Layout.fillWidth: true; wrapMode: Text.WordWrap }
-            Text { text: "Clear everything Sheila has saved in memory.md. Your household file, personalities, notes and other app data will be kept."; font.pixelSize: 20; color: Theme.muted; Layout.fillWidth: true; wrapMode: Text.WordWrap }
+            Text { text: "Clear learned memory and recent conversation context. Your household file, personalities, notes and other app data will be kept."; font.pixelSize: 20; color: Theme.muted; Layout.fillWidth: true; wrapMode: Text.WordWrap }
             RowLayout {
                 Layout.alignment: Qt.AlignRight; spacing: 16
                 UiButton { objectName: "assistantMemoryResetCancel"; text: "Cancel"; onClicked: memoryResetDialog.close() }
@@ -205,7 +205,7 @@ Rectangle {
                     Text { text: "Learned memory"; color: Theme.ink; font.pixelSize: 21; Layout.fillWidth: true }
                     UiButton { objectName: "assistantMemoryResetButton"; text: "Reset memory"; enabled: !assistant.active; onClicked: memoryResetDialog.open() }
                 }
-                Text { text: "Sheila can keep concise facts and preferences between conversations in memory.md. Reset clears only this learned memory."; color: Theme.muted; font.pixelSize: 16; Layout.fillWidth: true; wrapMode: Text.WordWrap }
+                Text { text: "Sheila can keep concise facts and preferences between conversations in memory.md. The last two exchanges also stay in RAM for 15 minutes. Reset clears both."; color: Theme.muted; font.pixelSize: 16; Layout.fillWidth: true; wrapMode: Text.WordWrap }
                 Text { visible: page.memoryMessage.length>0; text: page.memoryMessage; color: page.memoryFailed?Theme.danger:Theme.accent; font.pixelSize: 17; Layout.fillWidth: true; wrapMode: Text.WordWrap }
                 Text { text: "Wake word · Sheila"; color: Theme.ink; font.pixelSize: 21 }
                 RowLayout {

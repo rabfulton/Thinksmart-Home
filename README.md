@@ -1,8 +1,9 @@
 # ThinkSmart Home
 
 Turn a **Lenovo ThinkSmart View** into a personal home dashboard running Debian
-and Qt Quick. Talk to your assistant, play radio and films, check the weather and
-markets, read the news or play chess—all through a native touch interface.
+and Qt Quick. Talk to your assistant, make private video calls, play radio and
+films, check the weather and markets, read the news or play chess—all through a
+native touch interface.
 
 Choose your modules, arrange up to six widgets per page, and use the device in
 landscape or portrait. A coding agent can build and customise your installation
@@ -45,6 +46,7 @@ tools used by this project, ready for your own software and interface.
 | Module | What it does | Setup |
 | --- | --- | --- |
 | [Assistant](docs/VOICE.md) | OpenAI Realtime/Live voice, local wake word, personalities and bounded learned memory | OpenAI key; optional wake-word assets |
+| [Calls](docs/CALLS.md) | Private audio/video calls, camera preview, contacts and fullscreen controls | Tailscale, optional Baresip backend and camera setup; experimental Android support |
 | [Recipes / AI outputs](docs/RECIPES.md) | Recipes, ingredient checklists and saved Markdown outputs | OpenAI key for generation; saved outputs work offline |
 | [Audiobooks](docs/AUDIOBOOKS.md) | LibriVox, Top 100 discovery, monthly picks and saved listening positions | Internet; no API key |
 | [Radio](docs/RADIO.md) | Worldwide station search, genre browsing and saved favourites | Internet; no API key |

@@ -16,6 +16,7 @@
 #include "audiobooks.h"
 #include "tvarchive.h"
 #include "recipes.h"
+#include "calls.h"
 #include <QObject>
 #include <QProcess>
 #include <QLocalSocket>
@@ -35,6 +36,7 @@ class Controller:public QObject {
     Q_PROPERTY(VideoPlayer *video READ video CONSTANT)
     Q_PROPERTY(TvArchiveClient *tvArchive READ tvArchive CONSTANT)
     Q_PROPERTY(RecipeBook *recipes READ recipes CONSTANT)
+    Q_PROPERTY(CallsClient *calls READ calls CONSTANT)
     Q_PROPERTY(SystemStats *systemStats READ systemStats CONSTANT)
     Q_PROPERTY(QString themeName READ themeName NOTIFY themeChanged)
     Q_PROPERTY(QVariantMap themePalette READ themePalette NOTIFY themeChanged)
@@ -105,12 +107,13 @@ public:
     VideoPlayer *video(){return &m_videoPlayer;}
     TvArchiveClient *tvArchive(){return &m_tvArchive;}
     RecipeBook *recipes(){return &m_recipes;}
+    CallsClient *calls(){return &m_calls;}
     SystemStats *systemStats(){return &m_systemStats;}
     AudioLab *audioLab(){return &m_audioLab;}
     VoiceAssistant *assistant(){return &m_assistant;}
     void releaseAudio(bool force=false);
     bool audioReleased()const;
-    bool wakeWordAllowed()const{return !m_restartPending&&m_alarmText.isEmpty()&&!m_audioLab.running()&&(sharedAudioEnabled()||(!m_wantPlay&&!m_switching));}
+    bool wakeWordAllowed()const{return !m_calls.busy()&&!m_restartPending&&m_alarmText.isEmpty()&&!m_audioLab.running()&&(sharedAudioEnabled()||(!m_wantPlay&&!m_switching));}
     Q_INVOKABLE void play();
     Q_INVOKABLE void pause();
     Q_INVOKABLE void stop();
@@ -159,6 +162,12 @@ private:
     AudiobooksClient m_audiobooks;
     TvArchiveClient m_tvArchive;
     RecipeBook m_recipes;
+    CallsClient m_calls;
+    QTimer m_callHandoff,m_callActivity,m_callRing;
+    QProcess m_callSound;
+    void playCallTone();
+    QElapsedTimer m_callClock;
+    bool m_callOwned=false;
     bool m_iptvSoftware=false;
     QJsonObject personalRequest(const QString &action,const QJsonObject &data);
     QJsonObject executeSteps(const QJsonArray &steps);

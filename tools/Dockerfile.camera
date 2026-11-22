@@ -1,0 +1,4 @@
+FROM thinksmart-builder:debian13
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    clang-22 lld-22 llvm-22 make flex bison bc libssl-dev libelf-dev \
+    cpio rsync kmod dwarves patch && rm -rf /var/lib/apt/lists/*

@@ -9,7 +9,8 @@ python3 tools/configure-device.py --disable vrm --disable navidrome --disable je
 This copies `config/device.example.json` to ignored `private/device.json`.
 Edit the copy to select modules and set your weather name, latitude, longitude
 and IANA timezone. `true`/`false` values are JSON booleans. Missing module flags
-default to enabled for compatibility, except IPTV, Markets, Audiobooks, TV Archive and Recipes which default to disabled. The example explicitly lists every module.
+default to enabled for compatibility, except IPTV, Markets, Audiobooks, TV Archive,
+Recipes and Calls which default to disabled. The example explicitly lists every module.
 
 ```sh
 python3 tools/configure-device.py --config private/device.json --check
@@ -73,7 +74,9 @@ saved one only for the same server/account. Changing server requires a new
 credential. Connections are not periodically tested in the background.
 
 `voice.json` supplies defaults; saved UI model and per-model voice selections
-take priority. Supported model IDs come from `VoiceAssistant::models()`; check
+take priority. GPT Live uses `gpt-live-1.1`; saved `gpt-live-1` selections are upgraded
+automatically and its voice preference is retained. Version 1 is no longer a
+selectable model. Supported model IDs come from `VoiceAssistant::models()`; check
 availability in your own API account. New API protocols need an implementation,
 not just a model-name edit.
 
@@ -100,7 +103,13 @@ and preserve existing prompts. See [ADMIN.md](ADMIN.md) for all file locations.
 
 Learned facts and conversation handoffs use
 `/var/lib/thinksmart-home/personal/memory.md` (mode 600, 8 KiB / 32 entries).
-Sheila can list/add/patch/remove entries; Assistant settings has a confirmed
+A separate RAM buffer carries up to two recent exchanges for 15 minutes.
+`recentContext` (default true) controls that buffer; `realtimeTranscriptionModel`
+(default `gpt-transcribe`) in private `voice.json` supplies Realtime user captions
+with additional transcription usage. Live uses its existing captions. Set the
+model to an empty string to avoid Realtime transcription, or set `recentContext`
+to false to disable recent history entirely. No extra summarising model is used.
+Sheila can list/add/patch/remove learned entries; Assistant settings has a confirmed
 **Reset memory** button. This is separate from your SSH-edited household file.
 See [voice memory](VOICE.md#continuity-between-conversations) for the format and limits.
 
@@ -117,3 +126,15 @@ described in [TV-ARCHIVE.md](TV-ARCHIVE.md).
 Weather location can also be changed on the device: **Weather → Location**. The
 selection is saved separately in `~thinksmart/.config/ThinkSmart/Home/weather.json`
 and takes precedence over the installed default. See [Weather](WEATHER.md).
+
+## Private calling peers
+
+Calls is optional and off by default. Its saved peer list is in
+`/var/lib/thinksmart-home/.config/ThinkSmart/Home/calls.json` (mode 600).
+Use the [Calls installer and camera guide](CALLS.md) so the root firewall
+allowlist agrees with the configured Tailscale addresses. No SIP account or
+AI credential is needed for device-to-device calls. Add/edit/delete contacts in
+the Calls view; its gear sets the ringtone and outgoing resolution (default
+1024×768 at 15 fps). The saved `ringtone` and `resolution` fields share calls.json
+with `localAddress` and `peers`. The installed systemd path unit reapplies the
+peer firewall automatically. Backend upgrades preserve this file.

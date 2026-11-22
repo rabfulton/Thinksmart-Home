@@ -54,6 +54,16 @@ class PublicTests(unittest.TestCase):
                 configure.validate(value)
         configure.validate({'version': 1, 'modules': {'assistant': False}, 'weather': {'latitude': 1, 'longitude': 2, 'timezone': 'UTC'}})
 
+    def test_calling_export_has_its_optional_installers_and_no_camera_binary(self):
+        included={p.relative_to(exporter.ROOT).as_posix() for p in exporter.files()}
+        self.assertTrue({'tools/build-calls.sh','tools/fetch-calls.py','tools/install-calls.py',
+                         'tools/build-calls-camera.sh','tools/install-calls-camera.py',
+                         'app/deploy/calls/install.py','app/deploy/calls/firewall.py',
+                         'app/deploy/calls/camera-install.py','app/calls/qtvideo/qtvideo.c',
+                         'app/qml/CallsPage.qml','config/calls.example.json','docs/CALLS.md',
+                         'app/calls/patches/baresip-venus.patch','app/calls/qtvideo/venus.c'}<=included)
+        self.assertFalse(any(p.endswith(('.ko','.dtb')) for p in included))
+
 
 if __name__ == '__main__':
     unittest.main()

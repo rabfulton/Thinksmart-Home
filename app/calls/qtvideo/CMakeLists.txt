@@ -1,0 +1,6 @@
+project(qtvideo)
+find_package(PkgConfig REQUIRED)
+pkg_check_modules(GST REQUIRED IMPORTED_TARGET gstreamer-app-1.0 gstreamer-video-1.0)
+pkg_check_modules(SWS REQUIRED IMPORTED_TARGET libswscale libavutil)
+add_library(qtvideo OBJECT qtvideo.c venus.c)
+target_link_libraries(qtvideo PRIVATE PkgConfig::GST PkgConfig::SWS)

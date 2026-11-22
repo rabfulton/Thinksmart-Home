@@ -1,0 +1,8 @@
+{
+  "localAddress": "100.64.0.10",
+  "ringtone": "soft",
+  "resolution": "1024x768",
+  "peers": [
+    {"id": "other-room", "name": "Other room", "address": "100.64.0.11"}
+  ]
+}

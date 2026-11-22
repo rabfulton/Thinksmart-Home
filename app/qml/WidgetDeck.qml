@@ -18,7 +18,7 @@ GridLayout {
         delegate: Loader {
             required property string modelData
             Layout.fillWidth: true; Layout.fillHeight: true; Layout.preferredWidth: 1; Layout.preferredHeight: 1; Layout.minimumHeight: 180
-            sourceComponent: modelData === "news" ? newsWidget : modelData === "notes" ? notesWidget : modelData === "chess" ? chessWidget : modelData === "assistant" ? assistantWidget : modelData === "weather" ? weatherWidget : modelData === "energy" ? energyWidget : modelData === "radio" ? radioWidget : modelData === "music" ? musicWidget : modelData === "video" ? videoWidget : modelData === "iptv" ? iptvWidget : modelData === "markets" ? marketsWidget : modelData === "audiobooks" ? audiobooksWidget : modelData === "tvarchive" ? tvArchiveWidget : modelData === "recipes" ? recipesWidget : null
+            sourceComponent: modelData === "calls" ? callsWidget : modelData === "news" ? newsWidget : modelData === "notes" ? notesWidget : modelData === "chess" ? chessWidget : modelData === "assistant" ? assistantWidget : modelData === "weather" ? weatherWidget : modelData === "energy" ? energyWidget : modelData === "radio" ? radioWidget : modelData === "music" ? musicWidget : modelData === "video" ? videoWidget : modelData === "iptv" ? iptvWidget : modelData === "markets" ? marketsWidget : modelData === "audiobooks" ? audiobooksWidget : modelData === "tvarchive" ? tvArchiveWidget : modelData === "recipes" ? recipesWidget : null
         }
     }
     // Retain six grid slots so a single launcher remains a card, rather than
@@ -28,6 +28,10 @@ GridLayout {
         Item { Layout.fillWidth: true; Layout.fillHeight: true; Layout.preferredWidth: 1; Layout.preferredHeight: 1; Layout.minimumHeight: 180 }
     }
     Text { visible: deck.available.length === 0; text: "Add widgets in Settings → Pages & modules"; color: Theme.muted; font.pixelSize: 22; Layout.fillWidth: true; Layout.fillHeight: true; Layout.columnSpan: deck.columns; Layout.rowSpan: deck.hostWindow.wide ? 2 : 3; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter; wrapMode: Text.WordWrap }
+    Component {
+        id: callsWidget
+        ApplicationWidget { objectName: "callsTile"; heading: "Calls"; iconName: "call"; mainText: home.calls.busy ? home.calls.peerName : "Private calls"; detailText: home.calls.status; indexLabel: "DEVICE TO DEVICE"; onClicked: home.openApplication("calls") }
+    }
     Component {
         id: newsWidget
         ApplicationWidget { objectName: "newsTile"; heading: "News"; iconName: "news"; mainText: "Latest headlines"; detailText: "Your news sources & discussions"; indexLabel: "NEWS & CURRENT AFFAIRS"; onClicked: home.openApplication("news") }

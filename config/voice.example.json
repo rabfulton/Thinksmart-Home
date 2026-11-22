@@ -3,5 +3,7 @@
   "apiKey": "",
   "model": "gpt-realtime-2.1-mini",
   "voice": "marin",
-  "liveBackendModel": "gpt-6-luna"
+  "liveBackendModel": "gpt-6-luna",
+  "recentContext": true,
+  "realtimeTranscriptionModel": "gpt-transcribe"
 }

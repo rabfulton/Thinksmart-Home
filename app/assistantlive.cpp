@@ -33,7 +33,7 @@ QJsonObject VoiceAssistant::liveConfiguration()const{
     // explicitly permit the optional arguments already used by our dispatcher.
     QJsonArray functions=liveTools();
     for(int i=0;i<functions.size();i++){auto f=functions[i].toObject();f.insert("strict",false);functions[i]=f;}
-    return {{"model","gpt-live-1"},{"store",false},{"instructions",m_prompts.liveInstructions()+personalInstructions()+conversationInstructions(true)},
+    return {{"model",m_model},{"store",false},{"instructions",m_prompts.liveInstructions()+personalInstructions()+conversationInstructions(true)},
         {"audio",QJsonObject{{"format",QJsonObject{{"type","audio/pcm"},{"rate",24000}}},{"output",QJsonObject{{"voice",m_voice}}}}},
         {"delegation",QJsonObject{{"type","responses"},{"responses",QJsonObject{{"model",m_backendModel},{"instructions",m_prompts.backendInstructions()+personalInstructions()+conversationInstructions()},{"tools",functions},
             {"tool_choice","auto"},{"parallel_tool_calls",false},{"reasoning",QJsonObject{{"effort","low"}}},{"max_output_tokens",2048}}}}}};
@@ -62,6 +62,7 @@ void VoiceAssistant::updateLiveActivity(){
     if(input!=m_userSpeaking||output!=m_playing){m_userSpeaking=input;m_playing=output;updateMode();}
 }
 void VoiceAssistant::interruptLive(){
+    m_recent.cancelReply(m_recentLiveReply);m_recentLiveOverlap=true;
     m_livePendingAudio.clear();
     worker({{"type","flush"},{"request",++m_flushId}});m_playing=false;m_liveOutputUntil=0;
     // Ordinary spoken interruptions are handled by Live's full-duplex model.
@@ -113,12 +114,33 @@ void VoiceAssistant::receiveLive(const QJsonObject &event){
         worker({{"type","audio"},{"item","live-audio"},{"index",0},{"audio",event.value("delta")}});
     }else if(type=="session.input_transcript.delta"||type=="session.output_transcript.delta"){
         const int speaker=type=="session.input_transcript.delta"?0:1;
+        if(speaker==1&&m_liveClock.elapsed()<m_liveDiscardUntil)return;
         const auto text=event.value("delta").toString();if(text.isEmpty())return;
         const auto start=qint64(event.value("start_ms").toDouble()),end=qint64(event.value("end_ms").toDouble());
+        // A settled answer separates a new user turn even with a short pause.
+        settleRecentReply();
+        if(speaker==0&&m_recent.latestInput()==m_recentLiveInput&&(m_recent.completed(m_recentLiveReply)||m_playing))m_liveTranscriptId[0].clear();
         // Each speaker has an independent timeline during overlapping speech.
         if(m_liveTranscriptId[speaker].isEmpty()||start-m_liveTranscriptEnd[speaker]>1800)
             m_liveTranscriptId[speaker]=QString("live-%1-%2").arg(speaker).arg(++m_liveTranscriptSerial);
         m_liveTranscriptEnd[speaker]=std::max(start,end);
+        if(captureRecent()){
+            if(speaker==0){
+                const auto user=m_liveTranscriptId[0];
+                if(user!=m_recent.latestInput()){
+                    if(m_playing&&!m_recent.completed(m_recentLiveReply)){m_recent.cancelReply(m_recentLiveReply);m_recentLiveOverlap=true;}
+                    m_recent.input(user);
+                }
+                m_recent.inputText(user,text,true);
+            }else {
+                m_recentOutputAt=m_recentClock.elapsed();
+                if(!m_recentLiveOverlap){
+                    const auto user=m_recent.latestInput();
+                    if(user!=m_recentLiveInput){m_recentLiveInput=user;m_recentLiveReply="reply-"+user;m_recent.beginReply(m_recentLiveReply);}
+                    m_recent.replyText(m_recentLiveReply,text,true);
+                }
+            }
+        }
         appendTranscript(m_liveTranscriptId[speaker],speaker==0?"user":"assistant",text,true);
         if(!text.trimmed().isEmpty()){
             m_activity.restart();if(speaker==0)m_liveInputUntil=m_liveClock.elapsed()+650;

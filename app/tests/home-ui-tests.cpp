@@ -175,6 +175,7 @@ exec sleep 20
         QVERIFY(helper.waitForStarted());QTRY_VERIFY(QFile::exists(directory.filePath("control.sock")));
     }
     void init() {
+        qunsetenv("THINKSMART_CALLS_TEST_CAMERA");
         qputenv("THINKSMART_WEATHER_CONFIG",directory.filePath("weather-location.json").toUtf8());QFile::remove(DeviceConfig::weatherPath());
         QFile::remove(directory.filePath("news-settings.json"));
         QSettings settings;settings.clear();settings.sync();warnings.clear();wifiRequests.clear();write("action","");
@@ -186,6 +187,8 @@ exec sleep 20
         QDir(directory.filePath("personal")).removeRecursively();
         const bool publicScreenshots=QByteArray(QTest::currentTestFunction())=="capturePublicScreenshots";
         QJsonObject modules;
+        if(QByteArray(QTest::currentTestFunction()).startsWith("calls"))modules.insert("calls",true);
+        qputenv("THINKSMART_CALLS_CONFIG",directory.filePath("no-calls.json").toUtf8());
         if(QByteArray(QTest::currentTestFunction())=="moduleProfiles"){
             QFETCH(QStringList,enabledModules);for(const auto &name:DeviceConfig::names())modules.insert(name,enabledModules.contains(name));
         }
@@ -323,6 +326,89 @@ exec sleep 20
         click("screenOffButton");QVERIFY(!screen->sleeping());
         click("screenOffButton");QVERIFY(screen->sleeping());
     }
+    void callsOwnMicrophoneAndRestoreWake(){
+        prepareWakeAssets();screen->wake();auto voice=media->assistant();voice->setEnabled(true);QTRY_VERIFY(voice->wakeListening());
+        QWebSocketServer server("mock calls guard",QWebSocketServer::NonSecureMode);QVERIFY(server.listen(QHostAddress::LocalHost));qputenv("THINKSMART_VOICE_TEST_URL",QString("ws://127.0.0.1:%1").arg(server.serverPort()).toUtf8());
+        auto calls=media->calls();calls->m_ready=true;calls->m_allowedUris.insert("sip:thinksmart@100.64.0.2:5060");
+        calls->receive({{"event",true},{"type","CALL_INCOMING"},{"id","test-call"},{"peeruri","sip:thinksmart@100.64.0.2:5060"}});
+        QTRY_VERIFY(object("callAnswer"));QCOMPARE(object("callAnswer")->property("text").toString(),QString("Audio only"));
+        QCOMPARE(object("callAnswerVideo")->property("text").toString(),QString("Answer with video"));
+        QTRY_VERIFY(!voice->wakeListening());QVERIFY(!media->wakeWordAllowed());QTRY_VERIFY(voice->released());
+        voice->start();QVERIFY(!voice->active());QVERIFY(!server.hasPendingConnections());
+        QVERIFY(!object("radioPlayButton")->property("enabled").toBool());
+        const auto source=media->source();media->play();media->useBluetooth();media->playRadio("test",QUrl("https://example.test/radio"),"Test","");media->next();media->previous();QCOMPARE(media->source(),source);QVERIFY(media->state()!="playing"&&media->state()!="connecting");
+        calls->finish("Call ended");QTRY_VERIFY(voice->wakeListening());QVERIFY(voice->enabled());QVERIFY(!voice->active());
+    }
+    void callsVideoActuallyRendersBackendPixels(){
+        screen->wake();auto calls=media->calls();calls->m_runtime=directory.filePath("calls-frame");QDir().mkpath(calls->m_runtime);
+        // libre's RGB32 converter writes B,G,R,0. Exercise actual pixels,
+        // not just the arrival of a bounded frame/header.
+        QByteArray pixels;pixels.reserve(1280*960*4);for(int i=0;i<1280*960;++i){pixels.append(char(0));pixels.append(char(0));pixels.append(char(240));pixels.append(char(0));}
+        quint32 header[5]={0x31565354,1280,960,5120,1};QFile frame(calls->framePath());QVERIFY(frame.open(QIODevice::WriteOnly));frame.write(reinterpret_cast<const char*>(header),sizeof(header));frame.write(pixels);frame.close();
+        calls->m_ready=true;calls->setState("connected","In call");QVERIFY(media->openApplication("calls"));
+        for(const QSize size:{QSize(1280,800),QSize(800,1280)}){
+            window->resize(size);QTRY_VERIFY(object("callVideo"));auto view=qobject_cast<QQuickItem*>(object("callVideo"));QVERIFY(view);
+            QTRY_VERIFY(view->property("hasFrame").toBool());QVERIFY(view->property("active").toBool());QVERIFY(view->width()>100&&view->height()>100);
+            QTRY_VERIFY(!object("systemTopBar")->property("visible").toBool());QVERIFY(!object("mediaBottomBar")->property("visible").toBool());
+            QCOMPARE(view->mapToScene(QPointF()),QPointF(0,0));QTRY_COMPARE(view->width(),qreal(size.width()));QTRY_COMPARE(view->height(),qreal(size.height()));
+            QVERIFY(object("callVolume")->property("visible").toBool());QVERIFY(object("callHangup")->property("visible").toBool());
+            QTest::qWait(100);const QImage image=window->grabWindow();QVERIFY(!image.isNull());
+            const QPoint centre=view->mapToScene(QPointF(view->width()/2,view->height()/2)).toPoint();const QColor pixel=image.pixelColor(centre);
+            QVERIFY2(pixel.red()>200&&pixel.green()<30&&pixel.blue()<30,qPrintable(pixel.name(QColor::HexArgb)));
+            // The 4:3 picture must fit both screen orientations without
+            // stretching or filling the letterbox area with cropped pixels.
+            QSizeF fitted(1280,960);fitted.scale(QSizeF(view->width(),view->height()),Qt::KeepAspectRatio);
+            const qreal side=(view->width()-fitted.width())/2,top=(view->height()-fitted.height())/2;
+            if(qMax(side,top)>4){
+                const QPointF letterbox=side>top?QPointF(side/2,view->height()/2):QPointF(view->width()/2,top/2);
+                const QColor bar=image.pixelColor(view->mapToScene(letterbox).toPoint());
+                QVERIFY2(!(bar.red()>200&&bar.green()<30&&bar.blue()<30),qPrintable(bar.name(QColor::HexArgb)));
+            }
+        }
+        calls->finish("Call ended");
+    }
+    void callsModuleNativePage(){
+        screen->wake();QVERIFY(media->modules().value("calls").toBool());QVERIFY(media->openApplication("calls"));
+        QTRY_COMPARE(window->property("selectedApp").toString(),QString("calls"));
+        for(const QSize size:{QSize(1280,800),QSize(800,1280)}){
+            window->resize(size);QTest::qWait(60);auto page=window->findChild<QQuickItem*>("callsAppPage");QVERIFY(page);QVERIFY(page->isVisible());
+            auto back=window->findChild<QQuickItem*>("callsBack");QVERIFY(back);QVERIFY(back->isVisible());QVERIFY(back->width()>=48);QVERIFY(back->height()>=48);
+            auto picture=window->findChild<QQuickItem*>("callPictureArea");auto controls=window->findChild<QQuickItem*>("callControls");QVERIFY(picture&&controls);
+            QCOMPARE(back->parentItem(),picture);QCOMPARE(picture->y(),qreal(0));QVERIFY(picture->height()>140);
+            auto contacts=qobject_cast<QQuickItem*>(object("callsContactsPanel"));QVERIFY(contacts);QVERIFY(contacts->width()>=240);QVERIFY(contacts->height()>=140);
+            if(size.width()>size.height())QVERIFY(contacts->x()>picture->x()+picture->width());else QVERIFY(contacts->y()>picture->y());
+            auto bottom=qobject_cast<QQuickItem*>(object("mediaBottomBar"));QVERIFY(bottom&&bottom->isVisible());
+            const auto capture=qEnvironmentVariable("THINKSMART_CAPTURE_DIR");if(!capture.isEmpty()){QDir().mkpath(capture);QVERIFY(window->grabWindow().save(capture+(size.width()>size.height()?"/calls-landscape.png":"/calls-portrait.png")));}
+            auto video=window->findChild<QObject*>("callVideo");QVERIFY(video);QVERIFY(!video->property("active").toBool());
+        }
+        QVERIFY(!media->calls()->busy());QVERIFY(!media->assistant()->active());click("callsBack");QTRY_COMPARE(window->property("selectedApp").toString(),QString(""));
+    }
+    void callsCompactSelectionUsesOneCallButtonAndReturnsFromFullscreen(){
+        screen->wake();auto calls=media->calls();calls->m_peers={QVariantMap{{"id","first"},{"name","Kitchen"},{"address","100.64.0.2"},{"uri","sip:thinksmart@100.64.0.2:5060"}},QVariantMap{{"id","second"},{"name","Living room"},{"address","100.64.0.3"},{"uri","sip:thinksmart@100.64.0.3:5060"}}};calls->m_ready=true;emit calls->changed();
+        QVERIFY(media->openApplication("calls"));QTRY_VERIFY(object("callsContact1"));QVERIFY(!object("callsVideo0"));QVERIFY(!object("callsAudio0"));
+        auto contact=qobject_cast<QQuickItem*>(object("callsContact1"));QVERIFY(contact);QCOMPARE(contact->height(),qreal(56));click("callsContact1");click("callsDial");
+        QTRY_VERIFY(calls->busy());QCOMPARE(calls->peerName(),QString("Living room"));QVERIFY(!object("systemTopBar")->property("visible").toBool());QVERIFY(!object("mediaBottomBar")->property("visible").toBool());
+        calls->finish("Call ended");QTRY_VERIFY(object("systemTopBar")->property("visible").toBool());QVERIFY(object("mediaBottomBar")->property("visible").toBool());click("callsBack");
+    }
+    void callsLocalPreviewRendersAndStopsWhenLeaving(){
+        screen->wake();qputenv("THINKSMART_CALLS_TEST_CAMERA","1");auto calls=media->calls();calls->m_runtime=directory.filePath("local-preview");QDir().mkpath(calls->m_runtime);calls->m_ready=true;
+        QVERIFY(media->openApplication("calls"));QTRY_VERIFY(calls->previewActive());
+        QFile frame(calls->previewPath());QVERIFY(frame.open(QIODevice::WriteOnly));quint32 header[5]={0x31565354,2,2,8,1};frame.write(reinterpret_cast<const char*>(header),sizeof(header));QByteArray pixels;for(int i=0;i<4;++i)pixels.append(QByteArray::fromHex("f0000000"));frame.write(pixels);frame.close();
+        auto view=qobject_cast<QQuickItem*>(object("callVideo"));QVERIFY(view);QTRY_VERIFY(view->property("hasFrame").toBool());QTest::qWait(80);const auto shot=window->grabWindow();const auto point=view->mapToScene(QPointF(view->width()/2,view->height()/2)).toPoint();QVERIFY(shot.pixelColor(point).blue()>200);
+        click("callsBack");QTRY_VERIFY(!calls->previewActive());QVERIFY(!QFile::exists(calls->previewPath()));QVERIFY(!calls->busy());QVERIFY(!media->assistant()->active());
+    }
+    void callsContactAndSettingsDialogsAreThemedAndTouchSized(){
+        screen->wake();QVERIFY(media->openApplication("calls"));
+        for(const QSize size:{QSize(1280,800),QSize(800,1280)}){
+            window->resize(size);QTest::qWait(80);click("callsAddContact");QTRY_VERIFY(object("callContactEditor")->property("visible").toBool());
+            auto name=qobject_cast<QQuickItem*>(object("callContactName"));auto address=qobject_cast<QQuickItem*>(object("callContactAddress"));QVERIFY(name&&address);QVERIFY(name->height()>=56&&address->height()>=56);QVERIFY(name->property("color").value<QColor>().isValid());
+            auto port=qobject_cast<QQuickItem*>(object("callContactPort"));QVERIFY(port&&port->height()>=56);QCOMPARE(port->property("text").toString(),QString("5060"));
+            port->setProperty("text","");QTRY_VERIFY(!object("callContactSave")->property("enabled").toBool());port->setProperty("text","50600");QTRY_VERIFY(object("callContactSave")->property("enabled").toBool());
+            name->setProperty("text","Kitchen");address->setProperty("text","100.64.0.3");QTest::qWait(30);click("callContactCancel");
+            click("callsSettings");QTRY_VERIFY(object("callSettingsDialog")->property("visible").toBool());QCOMPARE(object("callResolution")->property("currentValue").toString(),QString("1024x768"));QVERIFY(object("callRingtone")->property("height").toReal()>=56);QVERIFY(QMetaObject::invokeMethod(object("callSettingsDialog"),"close"));
+        }
+        click("callsBack");
+    }
     void layoutEditorDraftAndApply(){
         screen->wake();click("powerButton");click("modulesSettingsButton");QCOMPARE(window->property("selectedApp").toString(),QString("layout-settings"));
         auto editor=media->layoutEditor();QCOMPARE(editor->pages().size(),4);QVERIFY(!editor->dirty());
@@ -374,7 +460,7 @@ exec sleep 20
             if(type=="session.update"||type=="session.start"){session=e.value("session").toObject();send({{"type",live?"session.started":"session.updated"}});}
             if(type=="session.close")send({{"type","session.closed"}});
         });if(!live)send({{"type","session.created"}});});
-        auto voice=media->assistant();voice->setModel(live?"gpt-live-1":"gpt-realtime-2.1-mini");voice->setEnabled(true);voice->start();QTRY_VERIFY(!session.isEmpty()&&voice->inputLevel()>0);
+        auto voice=media->assistant();voice->setModel(live?"gpt-live-1.1":"gpt-realtime-2.1-mini");voice->setEnabled(true);voice->start();QTRY_VERIFY(!session.isEmpty()&&voice->inputLevel()>0);
         const auto tools=(live?session.value("delegation").toObject().value("responses").toObject():session).value("tools").toArray();QJsonObject opener;
         for(const auto &t:tools)if(t.toObject().value("name")=="open_application")opener=t.toObject();
         const auto applications=opener.value("parameters").toObject().value("properties").toObject().value("application").toObject().value("enum").toArray();
@@ -397,7 +483,7 @@ exec sleep 20
         QWebSocketServer server("mock",QWebSocketServer::NonSecureMode);QVERIFY(server.listen(QHostAddress::LocalHost));qputenv("THINKSMART_VOICE_TEST_URL",QString("ws://127.0.0.1:%1").arg(server.serverPort()).toUtf8());
         QJsonObject session;QPointer<QWebSocket> peer;auto cleanupPeer=qScopeGuard([&](){if(peer){peer->disconnect(this);delete peer.data();}});
         connect(&server,&QWebSocketServer::newConnection,this,[&](){peer=server.nextPendingConnection();connect(peer,&QWebSocket::textMessageReceived,this,[&](const QString &text){const auto e=QJsonDocument::fromJson(text.toUtf8()).object();if(e.value("type")=="session.update"||e.value("type")=="session.start")session=e.value("session").toObject();});if(!live)peer->sendTextMessage("{\"type\":\"session.created\"}");});
-        prepareWakeAssets();screen->wake();auto voice=media->assistant();voice->setModel(live?"gpt-live-1":"gpt-realtime-2.1-mini");voice->setEnabled(true);voice->start();QTRY_VERIFY(!session.isEmpty());
+        prepareWakeAssets();screen->wake();auto voice=media->assistant();voice->setModel(live?"gpt-live-1.1":"gpt-realtime-2.1-mini");voice->setEnabled(true);voice->start();QTRY_VERIFY(!session.isEmpty());
         const auto owner=live?session.value("delegation").toObject().value("responses").toObject():session;
         const auto instructions=session.value("instructions").toString()+owner.value("instructions").toString();for(const auto &marker:{"Radio module","Weather module","Vrm module","Notes module","IPTV module","Markets module","markets.get","iptv.search","notes.add","radio.search","Navidrome music module"})QVERIFY(!instructions.contains(marker));
         bool device=false,personal=false;
@@ -509,7 +595,7 @@ exec sleep 20
         }
         QJsonObject session;QPointer<QWebSocket> peer;auto cleanup=qScopeGuard([&](){if(peer){peer->disconnect(this);delete peer.data();}});
         connect(&server,&QWebSocketServer::newConnection,this,[&](){peer=server.nextPendingConnection();connect(peer,&QWebSocket::textMessageReceived,this,[&](const QString &text){const auto e=QJsonDocument::fromJson(text.toUtf8()).object();if(e.value("type")=="session.update"||e.value("type")=="session.start"){session=e.value("session").toObject();peer->sendTextMessage(live?"{\"type\":\"session.started\"}":"{\"type\":\"session.updated\"}");}});if(!live)peer->sendTextMessage("{\"type\":\"session.created\"}");});
-        prepareWakeAssets();window->setProperty("selectedApp","assistant");QTest::qWait(40);auto voice=media->assistant();voice->setModel(live?"gpt-live-1":"gpt-realtime-2.1-mini");voice->setEnabled(true);voice->start();QTRY_VERIFY(!session.isEmpty());
+        prepareWakeAssets();window->setProperty("selectedApp","assistant");QTest::qWait(40);auto voice=media->assistant();voice->setModel(live?"gpt-live-1.1":"gpt-realtime-2.1-mini");voice->setEnabled(true);voice->start();QTRY_VERIFY(!session.isEmpty());
         const auto owner=live?session.value("delegation").toObject().value("responses").toObject():session;QVERIFY(QJsonDocument(owner.value("tools").toArray()).toJson().contains("recipe_action"));QVERIFY(owner.value("instructions").toString().contains("Recipes module"));
         const QJsonObject args=compose?QJsonObject{{"action","recipes.compose"},{"request","A classic Croatian dish"}}:QJsonObject{{"action","recipes.show"},{"title","Soup"},{"left","- [ ] Lentils"},{"right","1. Simmer."}};
         const QJsonObject item{{"type","function_call"},{"name","recipe_action"},{"call_id","recipe-call"},{"arguments",QString::fromUtf8(QJsonDocument(args).toJson(QJsonDocument::Compact))}};
@@ -563,7 +649,7 @@ exec sleep 20
         QWebSocketServer server("mock",QWebSocketServer::NonSecureMode);QVERIFY(server.listen(QHostAddress::LocalHost));qputenv("THINKSMART_VOICE_TEST_URL",QString("ws://127.0.0.1:%1").arg(server.serverPort()).toUtf8());
         QJsonObject session;QList<QJsonObject> messages;QPointer<QWebSocket> peer;auto cleanupPeer=qScopeGuard([&](){if(peer){peer->disconnect(this);delete peer.data();}});
         connect(&server,&QWebSocketServer::newConnection,this,[&](){peer=server.nextPendingConnection();connect(peer,&QWebSocket::textMessageReceived,this,[&](const QString &text){const auto e=QJsonDocument::fromJson(text.toUtf8()).object();messages.append(e);if(e.value("type")=="session.update"||e.value("type")=="session.start"){session=e.value("session").toObject();peer->sendTextMessage(live?"{\"type\":\"session.started\"}":"{\"type\":\"session.updated\"}");}});if(!live)peer->sendTextMessage("{\"type\":\"session.created\"}");});
-        prepareWakeAssets();screen->wake();auto voice=media->assistant();voice->setModel(live?"gpt-live-1":"gpt-realtime-2.1-mini");voice->setEnabled(true);voice->start();QTRY_VERIFY(!session.isEmpty());
+        prepareWakeAssets();screen->wake();auto voice=media->assistant();voice->setModel(live?"gpt-live-1.1":"gpt-realtime-2.1-mini");voice->setEnabled(true);voice->start();QTRY_VERIFY(!session.isEmpty());
         const auto owner=live?session.value("delegation").toObject().value("responses").toObject():session;QVERIFY(owner.value("instructions").toString().contains("TV Archive module"));QVERIFY(QJsonDocument(owner.value("tools").toArray()).toJson().contains("tvarchive.play"));
         const auto episodeId=media->tvArchive()->request({{"action","tvarchive.list"},{"id",media->tvArchive()->request({{"action","tvarchive.list"}}).value("items").toArray()[0].toObject().value("id")}}).value("items").toArray()[0].toObject().value("id").toString();
         const QJsonObject item{{"type","function_call"},{"name","device_action"},{"call_id","archive-call"},{"arguments",QString::fromUtf8(QJsonDocument(QJsonObject{{"action","tvarchive.play"},{"id",episodeId}}).toJson(QJsonDocument::Compact))}};
@@ -578,7 +664,7 @@ exec sleep 20
         QWebSocketServer server("mock",QWebSocketServer::NonSecureMode);QVERIFY(server.listen(QHostAddress::LocalHost));qputenv("THINKSMART_VOICE_TEST_URL",QString("ws://127.0.0.1:%1").arg(server.serverPort()).toUtf8());
         QJsonObject session;QList<QJsonObject> messages;QPointer<QWebSocket> peer;auto cleanupPeer=qScopeGuard([&](){if(peer){peer->disconnect(this);delete peer.data();}});
         connect(&server,&QWebSocketServer::newConnection,this,[&](){peer=server.nextPendingConnection();connect(peer,&QWebSocket::textMessageReceived,this,[&](const QString &text){const auto e=QJsonDocument::fromJson(text.toUtf8()).object();messages.append(e);if(e.value("type")=="session.update"||e.value("type")=="session.start"){session=e.value("session").toObject();peer->sendTextMessage(live?"{\"type\":\"session.started\"}":"{\"type\":\"session.updated\"}");}});if(!live)peer->sendTextMessage("{\"type\":\"session.created\"}");});
-        prepareWakeAssets();screen->wake();auto voice=media->assistant();voice->setModel(live?"gpt-live-1":"gpt-realtime-2.1-mini");voice->setEnabled(true);voice->start();QTRY_VERIFY(!session.isEmpty());
+        prepareWakeAssets();screen->wake();auto voice=media->assistant();voice->setModel(live?"gpt-live-1.1":"gpt-realtime-2.1-mini");voice->setEnabled(true);voice->start();QTRY_VERIFY(!session.isEmpty());
         const auto owner=live?session.value("delegation").toObject().value("responses").toObject():session;QVERIFY(owner.value("instructions").toString().contains("Audiobooks module"));QVERIFY(QJsonDocument(owner.value("tools").toArray()).toJson().contains("audiobooks.play"));
         const QJsonObject item{{"type","function_call"},{"name","device_action"},{"call_id","book-call"},{"arguments","{\"action\":\"audiobooks.play\",\"id\":\"lv:753\"}"}};
         auto send=[&](QJsonObject e){peer->sendTextMessage(QString::fromUtf8(QJsonDocument(e).toJson(QJsonDocument::Compact)));};
@@ -592,7 +678,7 @@ exec sleep 20
         QWebSocketServer server("mock",QWebSocketServer::NonSecureMode);QVERIFY(server.listen(QHostAddress::LocalHost));qputenv("THINKSMART_VOICE_TEST_URL",QString("ws://127.0.0.1:%1").arg(server.serverPort()).toUtf8());
         QJsonObject session;QList<QJsonObject> messages;QPointer<QWebSocket> peer;auto cleanupPeer=qScopeGuard([&](){if(peer){peer->disconnect(this);delete peer.data();}});
         connect(&server,&QWebSocketServer::newConnection,this,[&](){peer=server.nextPendingConnection();connect(peer,&QWebSocket::textMessageReceived,this,[&](const QString &text){const auto e=QJsonDocument::fromJson(text.toUtf8()).object();messages.append(e);if(e.value("type")=="session.update"||e.value("type")=="session.start"){session=e.value("session").toObject();peer->sendTextMessage(live?"{\"type\":\"session.started\"}":"{\"type\":\"session.updated\"}");}});if(!live)peer->sendTextMessage("{\"type\":\"session.created\"}");});
-        prepareWakeAssets();screen->wake();auto voice=media->assistant();voice->setModel(live?"gpt-live-1":"gpt-realtime-2.1-mini");voice->setEnabled(true);voice->start();QTRY_VERIFY(!session.isEmpty());
+        prepareWakeAssets();screen->wake();auto voice=media->assistant();voice->setModel(live?"gpt-live-1.1":"gpt-realtime-2.1-mini");voice->setEnabled(true);voice->start();QTRY_VERIFY(!session.isEmpty());
         const auto owner=live?session.value("delegation").toObject().value("responses").toObject():session;QVERIFY(owner.value("instructions").toString().contains("Markets module"));QVERIFY(QJsonDocument(owner.value("tools").toArray()).toJson().contains("markets.alert.add"));
         const QJsonObject item{{"type","function_call"},{"name","device_action"},{"call_id","market-call"},{"arguments","{\"action\":\"markets.alert.add\",\"symbol\":\"NVDA\",\"direction\":\"above\",\"price\":200}"}};
         auto send=[&](QJsonObject e){peer->sendTextMessage(QString::fromUtf8(QJsonDocument(e).toJson(QJsonDocument::Compact)));};
@@ -646,7 +732,7 @@ exec sleep 20
         QWebSocketServer server("mock",QWebSocketServer::NonSecureMode);QVERIFY(server.listen(QHostAddress::LocalHost));qputenv("THINKSMART_VOICE_TEST_URL",QString("ws://127.0.0.1:%1").arg(server.serverPort()).toUtf8());
         QJsonObject session;QList<QJsonObject> messages;QPointer<QWebSocket> peer;auto cleanupPeer=qScopeGuard([&](){if(peer){peer->disconnect(this);delete peer.data();}});
         connect(&server,&QWebSocketServer::newConnection,this,[&](){peer=server.nextPendingConnection();connect(peer,&QWebSocket::textMessageReceived,this,[&](const QString &text){const auto e=QJsonDocument::fromJson(text.toUtf8()).object();messages.append(e);if(e.value("type")=="session.update"||e.value("type")=="session.start"){session=e.value("session").toObject();peer->sendTextMessage(live?"{\"type\":\"session.started\"}":"{\"type\":\"session.updated\"}");}});if(!live)peer->sendTextMessage("{\"type\":\"session.created\"}");});
-        prepareWakeAssets();screen->wake();window->setProperty("selectedApp","assistant");auto voice=media->assistant();voice->setModel(live?"gpt-live-1":"gpt-realtime-2.1-mini");voice->setEnabled(true);voice->start();QTRY_VERIFY(!session.isEmpty());
+        prepareWakeAssets();screen->wake();window->setProperty("selectedApp","assistant");auto voice=media->assistant();voice->setModel(live?"gpt-live-1.1":"gpt-realtime-2.1-mini");voice->setEnabled(true);voice->start();QTRY_VERIFY(!session.isEmpty());
         const auto owner=live?session.value("delegation").toObject().value("responses").toObject():session;
         QVERIFY(owner.value("instructions").toString().contains("IPTV module"));QVERIFY(QJsonDocument(owner.value("tools").toArray()).toJson().contains("iptv.play"));
         const QJsonObject item{{"type","function_call"},{"name","device_action"},{"call_id","tv-call"},{"arguments","{\"action\":\"iptv.play\",\"id\":\"fixture-tv\"}"}};
@@ -797,6 +883,60 @@ exec sleep 20
         media->stop();click("musicLibraryRow1");QCOMPARE(play.size(),count+2);QCOMPARE(music->queueCount(),3);QCOMPARE(media->source(),QString("navidrome"));media->stop();
         QVERIFY2(warnings.isEmpty(),qPrintable(warnings.join("\n")));
     }
+    void recentConversationContext_data(){QTest::addColumn<bool>("live");QTest::newRow("realtime-to-live")<<false;QTest::newRow("live-to-realtime")<<true;}
+    void recentConversationContext(){
+        QFETCH(bool,live);bool currentLive=live;qputenv("THINKSMART_SHARED_AUDIO","1");auto reset=qScopeGuard([](){qunsetenv("THINKSMART_SHARED_AUDIO");});
+        QWebSocketServer server("recent-context-mock",QWebSocketServer::NonSecureMode);QVERIFY(server.listen(QHostAddress::LocalHost));qputenv("THINKSMART_VOICE_TEST_URL",QString("ws://127.0.0.1:%1").arg(server.serverPort()).toUtf8());
+        QJsonObject session;QPointer<QWebSocket> peer;QList<QPointer<QWebSocket>> peers;int sequence=0;
+        auto cleanup=qScopeGuard([&](){for(auto p:peers)if(p){p->disconnect(this);delete p.data();}});
+        auto send=[&](QJsonObject e){QVERIFY(peer);peer->sendTextMessage(QString::fromUtf8(QJsonDocument(e).toJson(QJsonDocument::Compact)));};
+        connect(&server,&QWebSocketServer::newConnection,this,[&](){peer=server.nextPendingConnection();peers.append(peer);const auto socket=peer;
+            connect(socket,&QWebSocket::textMessageReceived,this,[&,socket](const QString &text){const auto e=QJsonDocument::fromJson(text.toUtf8()).object();const auto type=e.value("type").toString();
+                if(type=="session.update"||type=="session.start"){session=e.value("session").toObject();socket->sendTextMessage(type=="session.start"?"{\"type\":\"session.started\"}":"{\"type\":\"session.updated\"}");}
+                if(type=="session.close")socket->sendTextMessage("{\"type\":\"session.closed\"}");
+            });if(!currentLive)send({{"type","session.created"}});
+        });
+        prepareWakeAssets();screen->wake();auto voice=media->assistant();voice->setEnabled(true);
+        auto begin=[&](bool dictation=false){
+            session={};voice->setModel(currentLive?"gpt-live-1.1":"gpt-realtime-2.1-mini");
+            QTRY_VERIFY(([&](){if(dictation)voice->startNote();else voice->start();return voice->active();})());QTRY_VERIFY(!session.isEmpty()&&voice->inputLevel()>0);
+        };
+        auto stop=[&](const QString &reason="user_request"){voice->stop(reason);QTRY_VERIFY(!voice->active());QTest::qWait(90);};
+        auto prompt=[&](){return session.value("instructions").toString();};
+        auto turn=[&](const QString &request,const QString &answer,bool complete=true){
+            const auto id=QString("turn-%1").arg(++sequence);const int start=sequence*5000;
+            if(currentLive){
+                send({{"type","session.input_transcript.delta"},{"event_id",id+"-u"},{"delta",request},{"start_ms",start},{"end_ms",start+300}});
+                send({{"type","session.output_transcript.delta"},{"event_id",id+"-a"},{"delta",answer},{"start_ms",start+400},{"end_ms",start+800}});
+            }else {
+                send({{"type","input_audio_buffer.committed"},{"item_id",id}});send({{"type","response.created"},{"response",QJsonObject{{"id",id+"-reply"}}}});
+                send({{"type","response.output_audio_transcript.delta"},{"response_id",id+"-reply"},{"item_id",id+"-answer"},{"delta",answer}});
+                if(complete)send({{"type","response.done"},{"response",QJsonObject{{"id",id+"-reply"},{"status","completed"},{"output",QJsonArray{QJsonObject{{"type","message"},{"role","assistant"},{"content",QJsonArray{QJsonObject{{"type","output_audio"},{"transcript",answer}}}}}}}}}});
+                // The final ASR event can arrive after the answer finishes.
+                send({{"type","conversation.item.input_audio_transcription.completed"},{"item_id",id},{"transcript",request}});
+            }
+            QTRY_VERIFY(([&](){const auto rows=voice->transcript();return std::any_of(rows.cbegin(),rows.cend(),[&](auto v){return v.toMap().value("text").toString().contains(answer);});})());
+            if(currentLive&&complete)QTest::qWait(950);
+        };
+        begin();QVERIFY(!prompt().contains("# Recent conversation"));
+        if(!currentLive)QCOMPARE(session.value("audio").toObject().value("input").toObject().value("transcription").toObject().value("model").toString(),QString("gpt-transcribe"));
+        turn("history-request-zero","history-answer-zero");turn("history-request-one","history-answer-one");turn("history-request-two","history-answer-two");stop();
+        currentLive=!currentLive;begin();QVERIFY(prompt().contains("history-request-one"));QVERIFY(prompt().contains("history-answer-two"));QCOMPARE(prompt().count("history-answer-two"),1);QVERIFY(!prompt().contains("history-request-zero"));QVERIFY(prompt().contains("never repeat a previous action"));
+        if(currentLive)QVERIFY(session.value("delegation").toObject().value("responses").toObject().value("instructions").toString().contains("history-request-two"));
+        turn("overheard-television","unwanted-background-answer");stop("false_activation");begin();QVERIFY(!prompt().contains("overheard-television"));QVERIFY(prompt().contains("history-request-two"));stop();
+        begin(true);QVERIFY(voice->noteDictation());QVERIFY(!prompt().contains("# Recent conversation"));
+        if(!currentLive)QVERIFY(!session.value("audio").toObject().value("input").toObject().contains("transcription"));
+        turn("dictated-content","dictation-acknowledgement");stop("dictation_saved");begin();QVERIFY(!prompt().contains("dictated-content"));QVERIFY(prompt().contains("history-request-two"));
+        turn("interrupted-request","partial-answer",false);voice->interrupt();stop();begin();QVERIFY(!prompt().contains("interrupted-request"));
+        // Same route used by the voice tool and local native API. Reset must not
+        // allow the still-open session to refill history from its old context.
+        QVERIFY(media->toolRequest({{"action","memory.reset"},{"confirm",true}}).value("ok").toBool());
+        turn("after-reset-same-session","must-not-repopulate");stop();begin();QVERIFY(!prompt().contains("# Recent conversation"));
+        turn("before-button-reset","button-reset-answer");stop();QVERIFY(media->resetAssistantMemory().value("ok").toBool());begin();QVERIFY(!prompt().contains("before-button-reset"));stop();
+        // Disabling recent context also prevents enabling the extra Realtime ASR.
+        QFile config(directory.filePath("voice.json"));QVERIFY(config.open(QIODevice::ReadOnly));auto settings=QJsonDocument::fromJson(config.readAll()).object();config.close();settings.insert("recentContext",false);write("voice.json",QJsonDocument(settings).toJson());QVERIFY(QFile::setPermissions(config.fileName(),QFile::ReadOwner|QFile::WriteOwner));
+        currentLive=false;voice->reloadConfiguration();begin();QVERIFY(!prompt().contains("# Recent conversation"));QVERIFY(!session.value("audio").toObject().value("input").toObject().contains("transcription"));stop();voice->setEnabled(false);QTRY_VERIFY(voice->released());
+    }
     void memoryVoiceTools_data(){QTest::addColumn<bool>("live");QTest::newRow("realtime")<<false;QTest::newRow("live")<<true;}
     void memoryVoiceTools(){
         QFETCH(bool,live);qputenv("THINKSMART_SHARED_AUDIO","1");auto reset=qScopeGuard([](){qunsetenv("THINKSMART_SHARED_AUDIO");});
@@ -810,7 +950,7 @@ exec sleep 20
                 if(!ack.isEmpty())socket->sendTextMessage(QString::fromUtf8(QJsonDocument(ack).toJson(QJsonDocument::Compact)));
             });if(!live)send({{"type","session.created"}});
         });
-        prepareWakeAssets();screen->wake();auto voice=media->assistant();voice->setModel(live?"gpt-live-1":"gpt-realtime-2.1-mini");voice->setEnabled(true);voice->start();QTRY_VERIFY(!session.isEmpty()&&voice->inputLevel()>0);
+        prepareWakeAssets();screen->wake();auto voice=media->assistant();voice->setModel(live?"gpt-live-1.1":"gpt-realtime-2.1-mini");voice->setEnabled(true);voice->start();QTRY_VERIFY(!session.isEmpty()&&voice->inputLevel()>0);
         auto owner=[&](){return live?session.value("delegation").toObject().value("responses").toObject():session;};
         QVERIFY(QJsonDocument(owner().value("tools").toArray()).toJson().contains("memory_action"));QVERIFY(owner().value("instructions").toString().contains("8 KiB"));
         auto dispatch=[&](const QString &id,QJsonObject args){const QJsonObject item{{"type","function_call"},{"call_id",id},{"name","memory_action"},{"arguments",QString::fromUtf8(QJsonDocument(args).toJson(QJsonDocument::Compact))}};
@@ -848,7 +988,7 @@ exec sleep 20
             const auto event=QJsonDocument::fromJson(text.toUtf8()).object();messages.append(event);const auto type=event.value("type").toString();
             if(type=="session.update"||type=="session.start"){session=event.value("session").toObject();send({{"type",live?"session.started":"session.updated"}});}if(type=="session.close")send({{"type","session.closed"}});
         });if(!live)send({{"type","session.created"}});});
-        prepareWakeAssets();screen->wake();auto voice=media->assistant();voice->setModel(live?"gpt-live-1":"gpt-realtime-2.1-mini");voice->setEnabled(true);voice->start();QTRY_VERIFY(!session.isEmpty()&&voice->inputLevel()>0);
+        prepareWakeAssets();screen->wake();auto voice=media->assistant();voice->setModel(live?"gpt-live-1.1":"gpt-realtime-2.1-mini");voice->setEnabled(true);voice->start();QTRY_VERIFY(!session.isEmpty()&&voice->inputLevel()>0);
         const auto owner=live?session.value("delegation").toObject().value("responses").toObject():session;QVERIFY(owner.value("instructions").toString().contains("Navidrome music module"));QVERIFY(QJsonDocument(owner.value("tools").toArray()).toJson().contains("music_action"));
         auto dispatch=[&](const QString &id,QJsonObject args){
             const QJsonObject item{{"type","function_call"},{"call_id",id},{"name","music_action"},{"arguments",QString::fromUtf8(QJsonDocument(args).toJson(QJsonDocument::Compact))}};
@@ -1112,18 +1252,18 @@ exec sleep 20
         QCOMPARE(voice->voice(),QString("shimmer"));QVERIFY(!settings.contains("assistant/voice"));
         QCOMPARE(settings.value("assistant/voices/gpt-realtime-2.1-mini").toString(),QString("shimmer"));
         voice->setModel("gpt-realtime-2.1");QCOMPARE(voice->voice(),QString("marin"));voice->setVoice("cedar");
-        voice->setModel("gpt-live-1");QCOMPARE(voice->voice(),QString("marin"));QVERIFY(!voice->voices().contains("shida"));voice->setVoice("willow");
+        voice->setModel("gpt-live-1.1");QCOMPARE(voice->voice(),QString("marin"));QVERIFY(!voice->voices().contains("shida"));voice->setVoice("willow");
         voice->setModel("gpt-realtime-2.1-mini");QCOMPARE(voice->voice(),QString("shimmer"));
         voice->setModel("gpt-realtime-2.1");QCOMPARE(voice->voice(),QString("cedar"));
-        voice->setModel("gpt-live-1");voice->reloadConfiguration();QCOMPARE(voice->voice(),QString("willow"));
-        {VoiceAssistant restored(media.get(),screen.get());QCOMPARE(restored.model(),QString("gpt-live-1"));QCOMPARE(restored.voice(),QString("willow"));}
+        voice->setModel("gpt-live-1.1");voice->reloadConfiguration();QCOMPARE(voice->voice(),QString("willow"));
+        {VoiceAssistant restored(media.get(),screen.get());QCOMPARE(restored.model(),QString("gpt-live-1.1"));QCOMPARE(restored.voice(),QString("willow"));}
         // A stale global choice cannot overwrite an existing model preference.
         settings.setValue("assistant/voice","ash");voice->reloadConfiguration();QCOMPARE(voice->voice(),QString("willow"));QVERIFY(!settings.contains("assistant/voice"));
         // Live-only and unrelated TTS voices must not leak into Realtime choices.
         voice->setVoice("fable");QCOMPARE(voice->voice(),QString("willow"));
         settings.setValue("assistant/voices/gpt-realtime-2.1-mini","willow");
         voice->setModel("gpt-realtime-2.1-mini");QCOMPARE(voice->voice(),QString("marin"));
-        voice->setModel("gpt-live-1");QCOMPARE(voice->voice(),QString("willow"));
+        voice->setModel("gpt-live-1.1");QCOMPARE(voice->voice(),QString("willow"));
     }
     void voicePreviewsAreLocalReplaceAndReleaseAudio(){
         qputenv("THINKSMART_SHARED_AUDIO","1");auto reset=qScopeGuard([](){qunsetenv("THINKSMART_SHARED_AUDIO");});auto voice=media->assistant();
@@ -1136,7 +1276,7 @@ exec sleep 20
         QVERIFY(!voice->active());QVERIFY(!voice->snapshot().value("microphoneOpen").toBool());
         QVERIFY(voice->snapshot().value("mediaDucked").toBool());QVERIFY(log().contains("--audio-device=alsa/thinksmart_voice"));
         // A rapid change replaces the pending sample; only the latest is played.
-        voice->setModel("gpt-live-1");voice->setVoice("willow");voice->previewVoice();voice->previewVoice();
+        voice->setModel("gpt-live-1.1");voice->setVoice("willow");voice->previewVoice();voice->previewVoice();
         QTRY_VERIFY(voice->previewPlaying()&&log().contains("willow.wav"));
         click("assistantVoicePreviewButton");QTRY_VERIFY(!voice->previewPlaying());QVERIFY(!voice->snapshot().value("mediaDucked").toBool());
         voice->previewVoice();QTRY_VERIFY(voice->previewPlaying());click("assistantSettingsButton");QTRY_VERIFY(!voice->previewPlaying());
@@ -1252,7 +1392,7 @@ exec sleep 20
         const bool expanded=scenario=="expanded"||scenario=="back";
         if(expanded)media->openAppRequested("weather");
         if(scenario=="manual"||scenario=="already-assistant")media->openAppRequested("assistant");
-        auto voice=media->assistant();voice->setModel(live?"gpt-live-1":"gpt-realtime-2.1-mini");voice->setEnabled(true);
+        auto voice=media->assistant();voice->setModel(live?"gpt-live-1.1":"gpt-realtime-2.1-mini");voice->setEnabled(true);
         QTRY_VERIFY(voice->wakeListening());QCOMPARE(connections,0);
         if(scenario=="manual")voice->start();else write("wake-trigger","Sheila");
         QTRY_VERIFY(peer&&voice->active()&&voice->inputLevel()>0);QCOMPARE(connections,1);
@@ -1291,7 +1431,7 @@ exec sleep 20
             });
             if(!live)peer->sendTextMessage("{\"type\":\"session.created\"}");
         });
-        prepareWakeAssets();screen->wake();auto voice=media->assistant();voice->setModel(live?"gpt-live-1":"gpt-realtime-2.1-mini");voice->setEnabled(true);QTRY_VERIFY(voice->wakeListening());
+        prepareWakeAssets();screen->wake();auto voice=media->assistant();voice->setModel(live?"gpt-live-1.1":"gpt-realtime-2.1-mini");voice->setEnabled(true);QTRY_VERIFY(voice->wakeListening());
         media->useBluetooth();QTRY_VERIFY(media->wakeWordAllowed());QVERIFY(voice->wakeListening());
         media->stop();QVERIFY(voice->wakeListening());
         for(int i=1;i<=2;i++){
@@ -1385,7 +1525,7 @@ exec sleep 20
         voice->setPersonality("../system");QCOMPARE(voice->personality(),QString("brief"));
     }
     void livePoliciesReloadValidateAndStaySeparate(){
-        auto voice=media->assistant();voice->setModel("gpt-live-1");QVERIFY(voice->promptsReady());
+        auto voice=media->assistant();voice->setModel("gpt-live-1.1");QVERIFY(voice->promptsReady());
         write("assistant/live.md","Custom Live policy edited over SSH.\n");
         write("assistant/backend.md","Custom backend procedure edited over SSH.\n");
         voice->reloadConfiguration();QVERIFY(voice->promptsReady());
@@ -1409,7 +1549,7 @@ exec sleep 20
         voice->setModel("gpt-realtime-2.1-mini");QVERIFY(voice->promptsReady());
         compiled.reload("brief");QVERIFY(compiled.ready());QVERIFY(compiled.instructions().contains("Use local tools for device data."));
         QVERIFY(!compiled.instructions().contains("Custom backend procedure"));
-        voice->setModel("gpt-live-1");QVERIFY(!voice->promptsReady());
+        voice->setModel("gpt-live-1.1");QVERIFY(!voice->promptsReady());
         write("assistant/live.md","Live policy\n");write("assistant/backend.md",QByteArray("bad\0policy",10));voice->reloadConfiguration();
         QVERIFY(!voice->promptsReady());QVERIFY(voice->promptProblem().contains("backend.md"));
         write("assistant/backend.md",QByteArray(32769,'x'));voice->reloadConfiguration();QVERIFY(!voice->promptsReady());
@@ -1490,7 +1630,20 @@ exec sleep 20
         QCOMPARE(std::count_if(requests.cbegin(),requests.cend(),[](auto r){return r.value("item").toObject().value("call_id")=="battery-call";}),count);
         screen->sleep();QVERIFY(!voice->active());QTRY_VERIFY(voice->released());QTRY_VERIFY(peer->state()==QAbstractSocket::UnconnectedState);
     }
+    void live11SelectionConfigurationAndVoice(){
+        auto voice=media->assistant();QSettings settings;
+        const auto choices=voice->models();QVERIFY(std::any_of(choices.cbegin(),choices.cend(),[](auto v){return v.toMap().value("id")=="gpt-live-1.1";}));QVERIFY(!std::any_of(choices.cbegin(),choices.cend(),[](auto v){return v.toMap().value("id")=="gpt-live-1";}));
+        settings.setValue("assistant/model","gpt-live-1");settings.setValue("assistant/voices/gpt-live-1","willow");settings.sync();
+        voice->reloadConfiguration();QVERIFY(voice->isLive());QVERIFY(voice->promptsReady());QCOMPARE(voice->model(),QString("gpt-live-1.1"));QCOMPARE(voice->voice(),QString("willow"));QCOMPARE(settings.value("assistant/model").toString(),QString("gpt-live-1.1"));QCOMPARE(settings.value("assistant/voices/gpt-live-1.1").toString(),QString("willow"));
+        voice->setVoice("quartz");voice->setModel("gpt-realtime-2.1");voice->setVoice("cedar");voice->setModel("gpt-live-1.1");QCOMPARE(voice->voice(),QString("quartz"));voice->reloadConfiguration();QCOMPARE(voice->voice(),QString("quartz"));
+        voice->setModel("gpt-live-1");QCOMPARE(voice->model(),QString("gpt-live-1.1"));
+        // Old private config is interpreted as 1.1, preserving its Live-only voice,
+        // without changing the file that also contains the user's API key.
+        QFile file(directory.filePath("voice.json"));QVERIFY(file.open(QIODevice::ReadOnly));auto config=QJsonDocument::fromJson(file.readAll()).object();file.close();config.insert("model","gpt-live-1");config.insert("voice","quartz");const auto bytes=QJsonDocument(config).toJson();write("voice.json",bytes);QVERIFY(QFile::setPermissions(file.fileName(),QFile::ReadOwner|QFile::WriteOwner));
+        settings.remove("assistant/model");settings.remove("assistant/voices/gpt-live-1.1");settings.remove("assistant/voices/gpt-live-1");settings.sync();voice->reloadConfiguration();QVERIFY(voice->configured());QVERIFY(voice->isLive());QCOMPARE(voice->model(),QString("gpt-live-1.1"));QCOMPARE(voice->voice(),QString("quartz"));QVERIFY(file.open(QIODevice::ReadOnly));QCOMPARE(file.readAll(),bytes);
+    }
     void liveManagedToolsAndFullDuplex(){
+        const QString liveModel="gpt-live-1.1";
         qputenv("THINKSMART_SHARED_AUDIO","1");auto reset=qScopeGuard([](){qunsetenv("THINKSMART_SHARED_AUDIO");});
         prepareWakeAssets();screen->wake();
         QWebSocketServer server("live-mock",QWebSocketServer::NonSecureMode);QVERIFY(server.listen(QHostAddress::LocalHost));
@@ -1510,12 +1663,12 @@ exec sleep 20
                 send({{"type","session.closed"},{"usage",QJsonObject{{"seconds",7.5}}}});
             }
         });});
-        auto voice=media->assistant();voice->setModel("gpt-live-1");QVERIFY(voice->isLive());QVERIFY(voice->voices().contains("willow"));
+        auto voice=media->assistant();voice->setModel(liveModel);QVERIFY(voice->isLive());QVERIFY(voice->voices().contains("willow"));
         QCOMPARE(voice->backendModel(),QString("gpt-6-luna"));voice->setBackendModel("gpt-6-sol");voice->setBackendModel("gpt-6-luna");
         QCOMPARE(QSettings().value("assistant/liveBackendModel").toString(),QString("gpt-6-luna"));
         voice->setVoice("willow");voice->setVad("manual");voice->setEnabled(true);voice->start();QTRY_VERIFY(peer&&voice->active()&&voice->inputLevel()>0);
         QTRY_VERIFY(std::any_of(requests.cbegin(),requests.cend(),[](auto r){return r.value("type")=="session.input_audio.append";}));
-        const auto session=requests.first().value("session").toObject();QCOMPARE(session.value("model").toString(),QString("gpt-live-1"));
+        const auto session=requests.first().value("session").toObject();QCOMPARE(session.value("model").toString(),liveModel);
         QVERIFY(peer->requestUrl().query().isEmpty());QVERIFY(!session.value("store").toBool());
         const auto backend=session.value("delegation").toObject().value("responses").toObject();
         QCOMPARE(backend.value("model").toString(),QString("gpt-6-luna"));QCOMPARE(backend.value("reasoning").toObject().value("effort").toString(),QString("low"));
@@ -1569,7 +1722,7 @@ exec sleep 20
             if(type=="session.update")peer->sendTextMessage("{\"type\":\"session.updated\"}");
             if(type=="session.close")peer->sendTextMessage("{\"type\":\"session.closed\",\"usage\":{\"seconds\":20}}");
         });if(!live)peer->sendTextMessage("{\"type\":\"session.created\"}");});
-        auto voice=media->assistant();voice->setModel(live?"gpt-live-1":"gpt-realtime-2.1-mini");voice->setEnabled(true);voice->start();QTRY_VERIFY(peer&&voice->active());
+        auto voice=media->assistant();voice->setModel(live?"gpt-live-1.1":"gpt-realtime-2.1-mini");voice->setEnabled(true);voice->start();QTRY_VERIFY(peer&&voice->active());
         QTimer silence;silence.setInterval(50);connect(&silence,&QTimer::timeout,this,[&](){if(live&&peer&&peer->state()==QAbstractSocket::ConnectedState)peer->sendTextMessage(QString::fromUtf8(QJsonDocument(QJsonObject{{"type","session.output_audio.delta"},{"delta",QString::fromLatin1(QByteArray(2400,'\0').toBase64())}}).toJson(QJsonDocument::Compact)));});silence.start();
         QTRY_VERIFY_WITH_TIMEOUT(!voice->snapshot().value("mediaDucked").toBool(),2000);
         QTRY_VERIFY_WITH_TIMEOUT(!voice->active(),10000);silence.stop();
@@ -1591,7 +1744,7 @@ exec sleep 20
             if(o.value("type")=="session.start")send({{"type","session.started"}});
             if(o.value("type")=="session.close")send({{"type","session.closed"},{"usage",QJsonObject{{"seconds",1}}}});
         });if(!live)send({{"type","session.created"}});});
-        auto voice=media->assistant();voice->setModel(live?"gpt-live-1":"gpt-realtime-2.1-mini");voice->setEnabled(true);voice->start();QTRY_VERIFY(peer&&voice->inputLevel()>0);
+        auto voice=media->assistant();voice->setModel(live?"gpt-live-1.1":"gpt-realtime-2.1-mini");voice->setEnabled(true);voice->start();QTRY_VERIFY(peer&&voice->inputLevel()>0);
         auto call=[](const QString &id,const QJsonObject &args){return QJsonObject{{"type","function_call"},{"call_id",id},{"name","device_action"},{"arguments",QString::fromUtf8(QJsonDocument(args).toJson(QJsonDocument::Compact))}};};
         auto dispatch=[&](const QString &response,const QJsonArray &calls){
             if(live){
@@ -1642,7 +1795,7 @@ exec sleep 20
                 send({{"type","session.closed"},{"usage",QJsonObject{{"seconds",2.5}}}});
             }
         });if(!live)send({{"type","session.created"}});});
-        auto voice=media->assistant();voice->setModel(live?"gpt-live-1":"gpt-realtime-2.1-mini");voice->setEnabled(true);voice->start();
+        auto voice=media->assistant();voice->setModel(live?"gpt-live-1.1":"gpt-realtime-2.1-mini");voice->setEnabled(true);voice->start();
         QTRY_VERIFY(peer&&voice->active()&&voice->inputLevel()>0);
         const auto session=requests.first().value("session").toObject();
         const auto toolOwner=live?session.value("delegation").toObject().value("responses").toObject():session;
@@ -1752,7 +1905,7 @@ exec sleep 20
             if(event.value("type")=="session.start")send({{"type","session.started"}});
             if(event.value("type")=="session.close")send({{"type","session.closed"},{"usage",QJsonObject{{"seconds",1}}}});
         });if(!live)send({{"type","session.created"}});});
-        auto voice=media->assistant();voice->setModel(live?"gpt-live-1":"gpt-realtime-2.1-mini");voice->setEnabled(true);
+        auto voice=media->assistant();voice->setModel(live?"gpt-live-1.1":"gpt-realtime-2.1-mini");voice->setEnabled(true);
         QTRY_VERIFY(voice->wakeListening());click("dictateNoteButton");QTRY_VERIFY(peer&&voice->noteDictation()&&voice->inputLevel()>0);
         const auto session=requests.first().value("session").toObject();const auto toolOwner=live?session.value("delegation").toObject().value("responses").toObject():session;
         const auto tools=toolOwner.value("tools").toArray();QCOMPARE(tools.size(),1);QCOMPARE(tools.first().toObject().value("name").toString(),QString("personal_action"));
