@@ -1,0 +1,129 @@
+--- a/src/shared/util.h
++++ b/src/shared/util.h
+@@ -50,6 +50,15 @@
+ 	};
+ 
+ 	gkf = g_key_file_new();
++
++	/* Appliance integration: use only its root-owned receiver configuration. */
++	const char *explicit_config = getenv("MIRACLE_CONFIG");
++	if (explicit_config) {
++		if (g_key_file_load_from_file(gkf, explicit_config, G_KEY_FILE_NONE, NULL))
++			return gkf;
++		g_key_file_free(gkf);
++		return NULL;
++	}
+ 
+   int i = 0;
+ 	for (const gchar **path = config_paths[0]; *path != NULL; path = config_paths[++i]) {
+--- a/src/ctl/sinkctl.c
++++ b/src/ctl/sinkctl.c
+@@ -258,6 +258,12 @@
+ 		return;
+ 
+ 	running_link = l;
++	GKeyFile *receiver_config = load_ini_file();
++	if (receiver_config) {
++		gchar *name = g_key_file_get_string(receiver_config, "sinkctl", "name", NULL);
++		if (name) { ctl_link_set_friendly_name(l, name); g_free(name); }
++		g_key_file_free(receiver_config);
++	}
+ 	ctl_link_set_wfd_subelements(l, "000600111c4400c8");
+ 	ctl_link_set_p2p_scanning(l, true);
+ 	cli_printf("now running on link %s\n", running_link->label);
+@@ -468,7 +474,7 @@
+ 
+ #ifdef ENABLE_SYSTEMD
+ 		/* redirect stdout/stderr to journal */
+-		fd_journal = sd_journal_stream_fd("miracle-sinkctl-gst",
++		fd_journal = getenv("MIRACLE_CONFIG") ? -1 : sd_journal_stream_fd("miracle-sinkctl-gst",
+ 						  LOG_DEBUG,
+ 						  false);
+ 		if (fd_journal >= 0) {
+@@ -974,6 +980,8 @@
+ 
+ int main(int argc, char **argv)
+ {
++	/* Supervised pipe events must arrive before the stdio buffer fills. */
++	if (getenv("MIRACLE_CONFIG")) setvbuf(stdout, NULL, _IOLBF, 0);
+ 	int r;
+    bool free_argv = false;
+ 
+--- a/src/wifi/wifid-supplicant.c
++++ b/src/wifi/wifid-supplicant.c
+@@ -382,7 +382,7 @@
+ #ifdef ENABLE_SYSTEMD
+ 		/* redirect stdout/stderr to journal */
+ 		sprintf(journal_id, "miracle-dhcp-%s", g->ifname);
+-		fd_journal = sd_journal_stream_fd(journal_id, LOG_INFO, false);
++		fd_journal = getenv("MIRACLE_CONFIG") ? -1 : sd_journal_stream_fd(journal_id, LOG_INFO, false);
+ 		if (fd_journal >= 0) {
+ 			/* dup journal-fd to stdout and stderr */
+ 			dup2(fd_journal, 1);
+@@ -454,7 +454,7 @@
+ #ifdef ENABLE_SYSTEMD
+ 		/* redirect stdout/stderr to journal */
+ 		sprintf(journal_id, "miracle-dhcp-%s", g->ifname);
+-		fd_journal = sd_journal_stream_fd(journal_id, LOG_INFO, false);
++		fd_journal = getenv("MIRACLE_CONFIG") ? -1 : sd_journal_stream_fd(journal_id, LOG_INFO, false);
+ 		if (fd_journal >= 0) {
+ 			/* dup journal-fd to stdout and stderr */
+ 			dup2(fd_journal, 1);
+@@ -1541,6 +1541,10 @@
+ 		s->has_wfd = false;
+ 
+ 	s->running = true;
++	if (getenv("MIRACLE_CONFIG")) {
++		fprintf(stderr, "THINKSMART_SUPPLICANT_READY p2p=%d wfd=%d\n", s->has_p2p, s->has_wfd);
++		fflush(stderr);
++	}
+ 	link_supplicant_started(s->l);
+ 
+ 	LINK_FOREACH_PEER(p, s->l)
+@@ -2407,7 +2411,7 @@
+ 	/* redirect stdout/stderr to journal */
+ 	sprintf(journal_id, "miracle-wifid-%s-%u",
+ 		s->l->ifname, s->l->ifindex);
+-	fd_journal = sd_journal_stream_fd(journal_id, LOG_INFO, false);
++	fd_journal = getenv("MIRACLE_CONFIG") ? -1 : sd_journal_stream_fd(journal_id, LOG_INFO, false);
+ 	if (fd_journal >= 0) {
+ 		/* dup journal-fd to stdout and stderr */
+ 		dup2(fd_journal, 1);
+--- a/src/shared/wpas.c
++++ b/src/shared/wpas.c
+@@ -43,8 +43,8 @@
+ #  define UNIX_PATH_MAX (sizeof(((struct sockaddr_un*)0)->sun_path))
+ #endif
+ 
+-/* default timeout for messages is 500ms */
+-#define WPAS_DEFAULT_TIMEOUT (500 * 1000ULL)
++/* SDIO/P2P startup can exceed 500ms on the appliance. Keep a bounded wait. */
++#define WPAS_DEFAULT_TIMEOUT ((getenv("MIRACLE_CONFIG") ? 5000 : 500) * 1000ULL)
+ 
+ /* max message size */
+ #define WPAS_MAX_LEN 16384
+@@ -1414,7 +1414,7 @@
+ static int wpas_io_fn(sd_event_source *source, int fd, uint32_t mask, void *d)
+ {
+ 	struct wpas *w = d;
+-	int r, write_r;
++	int r = 0, write_r;
+ 
+ 	/* make sure WPAS stays around during any user-callbacks */
+ 	wpas_ref(w);
+@@ -1460,6 +1460,7 @@
+ 	goto out;
+ 
+ error:
++	log_error("supplicant control I/O error: read=%d write=%d mask=%u", r, write_r, mask);
+ 	wpas__hup(w);
+ out:
+ 	wpas_unref(w);
+@@ -1521,6 +1522,7 @@
+ 	 * We also cannot reopen the connection as this might cause missing
+ 	 * async-events. So lets just notify the HUP callback and close it. */
+ 
++	log_error("supplicant control request timed out: %s", m->name ?: "unknown");
+ 	wpas__hup(w);
+ 
+ out:

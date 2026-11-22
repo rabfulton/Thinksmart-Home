@@ -64,6 +64,16 @@ class PublicTests(unittest.TestCase):
                          'app/calls/patches/baresip-venus.patch','app/calls/qtvideo/venus.c'}<=included)
         self.assertFalse(any(p.endswith(('.ko','.dtb')) for p in included))
 
+    def test_cast_export_includes_recovery_and_reproducible_build_sources(self):
+        included={p.relative_to(exporter.ROOT).as_posix() for p in exporter.files()}
+        self.assertTrue({'tools/Dockerfile.cast','tools/fetch-cast.py','tools/build-cast.sh',
+                         'tools/install-cast.py','tools/test-cast.py','app/deploy/cast/SOURCE',
+                         'app/deploy/cast/receiver.py','app/deploy/cast/recovery.py',
+                         'app/deploy/cast/viewer.py','app/deploy/cast/install.py',
+                         'app/deploy/cast/miraclecast-integration.patch',
+                         'app/qml/CastPage.qml','config/cast.example.json','docs/MIRACAST.md'}<=included)
+        self.assertFalse(any(p.rsplit('/',1)[-1] in {'miracle-wifid','miracle-sinkctl','miracle-dhcp'} for p in included))
+
 
 if __name__ == '__main__':
     unittest.main()

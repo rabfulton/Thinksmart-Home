@@ -1,0 +1,15 @@
+[Unit]
+Description=Recover Wi-Fi after an interrupted ThinkSmart cast
+Wants=NetworkManager.service
+After=NetworkManager.service
+Before=thinksmart-home.service
+ConditionPathExists=/var/lib/thinksmart-cast/recovery.json
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 /usr/local/libexec/thinksmart-cast/recovery.py
+StandardOutput=null
+StandardError=null
+
+[Install]
+WantedBy=multi-user.target

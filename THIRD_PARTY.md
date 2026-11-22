@@ -16,6 +16,13 @@ drivers, models or linked libraries. Preserve their notices when redistributing.
 
 ## Dependencies fetched or installed separately
 
+- **MiracleCast:** optional Miracast receiver, pinned and checksum-verified by
+  `tools/fetch-cast.py`, under LGPL-2.1-or-later. The installer retains its
+  upstream COPYING notice. Our separate native Screen Cast module and supervised
+  Wi-Fi recovery helper are MIT. The small configuration/friendly-name patch
+  retains the upstream source's LGPL terms; see its
+  [provenance](app/deploy/cast/SOURCE). No upstream receiver binary, Android app,
+  Wi-Fi firmware or device credentials are included in the public export.
 - **Baresip and libre 4.13.0:** optional SIP calling backend, fetched as
   checksum-pinned official source archives by `tools/fetch-calls.py`, under
   their BSD-3-Clause licences. The installer retains both upstream licence

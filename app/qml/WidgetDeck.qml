@@ -18,7 +18,7 @@ GridLayout {
         delegate: Loader {
             required property string modelData
             Layout.fillWidth: true; Layout.fillHeight: true; Layout.preferredWidth: 1; Layout.preferredHeight: 1; Layout.minimumHeight: 180
-            sourceComponent: modelData === "calls" ? callsWidget : modelData === "news" ? newsWidget : modelData === "notes" ? notesWidget : modelData === "chess" ? chessWidget : modelData === "assistant" ? assistantWidget : modelData === "weather" ? weatherWidget : modelData === "energy" ? energyWidget : modelData === "radio" ? radioWidget : modelData === "music" ? musicWidget : modelData === "video" ? videoWidget : modelData === "iptv" ? iptvWidget : modelData === "markets" ? marketsWidget : modelData === "audiobooks" ? audiobooksWidget : modelData === "tvarchive" ? tvArchiveWidget : modelData === "recipes" ? recipesWidget : null
+            sourceComponent: modelData === "cast" ? castWidget : modelData === "calls" ? callsWidget : modelData === "news" ? newsWidget : modelData === "notes" ? notesWidget : modelData === "chess" ? chessWidget : modelData === "assistant" ? assistantWidget : modelData === "weather" ? weatherWidget : modelData === "energy" ? energyWidget : modelData === "radio" ? radioWidget : modelData === "music" ? musicWidget : modelData === "video" ? videoWidget : modelData === "iptv" ? iptvWidget : modelData === "markets" ? marketsWidget : modelData === "audiobooks" ? audiobooksWidget : modelData === "tvarchive" ? tvArchiveWidget : modelData === "recipes" ? recipesWidget : null
         }
     }
     // Retain six grid slots so a single launcher remains a card, rather than
@@ -31,6 +31,10 @@ GridLayout {
     Component {
         id: callsWidget
         ApplicationWidget { objectName: "callsTile"; heading: "Calls"; iconName: "call"; mainText: home.calls.busy ? home.calls.peerName : "Private calls"; detailText: home.calls.status; indexLabel: "DEVICE TO DEVICE"; onClicked: home.openApplication("calls") }
+    }
+    Component {
+        id: castWidget
+        ApplicationWidget { objectName: "castTile"; heading: "Screen Cast"; iconName: "cast"; mainText: home.cast.busy ? "Receiving mode" : "Your phone, here"; detailText: home.cast.status; indexLabel: "MIRACAST"; onClicked: home.openApplication("cast") }
     }
     Component {
         id: newsWidget

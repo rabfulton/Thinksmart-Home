@@ -188,6 +188,9 @@ exec sleep 20
         const bool publicScreenshots=QByteArray(QTest::currentTestFunction())=="capturePublicScreenshots";
         QJsonObject modules;
         if(QByteArray(QTest::currentTestFunction()).startsWith("calls"))modules.insert("calls",true);
+        if(QByteArray(QTest::currentTestFunction()).startsWith("cast")){modules.insert("cast",true);modules.insert("calls",true);}
+        qputenv("THINKSMART_CAST_SOCKET",directory.filePath("cast.sock").toUtf8());qputenv("THINKSMART_CAST_TEST_NO_VIDEO","1");
+        QDir().mkpath(directory.filePath("runtime"));qputenv("XDG_RUNTIME_DIR",directory.filePath("runtime").toUtf8());
         qputenv("THINKSMART_CALLS_CONFIG",directory.filePath("no-calls.json").toUtf8());
         if(QByteArray(QTest::currentTestFunction())=="moduleProfiles"){
             QFETCH(QStringList,enabledModules);for(const auto &name:DeviceConfig::names())modules.insert(name,enabledModules.contains(name));
@@ -382,6 +385,21 @@ exec sleep 20
             auto video=window->findChild<QObject*>("callVideo");QVERIFY(video);QVERIFY(!video->property("active").toBool());
         }
         QVERIFY(!media->calls()->busy());QVERIFY(!media->assistant()->active());click("callsBack");QTRY_COMPARE(window->property("selectedApp").toString(),QString(""));
+    }
+    void castNativePageAndFullscreen(){
+        QLocalServer server;QVERIFY(server.listen(directory.filePath("cast.sock")));screen->wake();QVERIFY(media->openApplication("cast"));
+        auto cast=media->cast();
+        for(const QSize size:{QSize(1280,800),QSize(800,1280)}){
+            window->resize(size);QTest::qWait(80);QTRY_VERIFY(object("castStartButton"));QVERIFY(object("castStartButton")->property("enabled").toBool());
+            cast->setState("streaming","Demo stream");QTest::qWait(30);QVERIFY(!object("systemTopBar")->property("visible").toBool());QVERIFY(!object("mediaBottomBar")->property("visible").toBool());QVERIFY(!object("castStopButton")->property("visible").toBool());click("castShowControls");QTRY_VERIFY(object("castStopButton")->property("visible").toBool());cast->finish("Done");
+        }
+        click("castBackButton");QVERIFY(!cast->busy());QVERIFY(!media->assistant()->active());
+    }
+    void castOwnsAudioAndRestoresWake(){
+        QLocalServer server;QVERIFY(server.listen(directory.filePath("cast.sock")));prepareWakeAssets();auto voice=media->assistant();voice->setEnabled(true);QTRY_VERIFY(voice->wakeListening());
+        QVERIFY(media->openApplication("cast"));auto cast=media->cast();cast->start();QTRY_VERIFY(server.hasPendingConnections());auto peer=server.nextPendingConnection();QTRY_VERIFY(!voice->wakeListening());QVERIFY(!voice->active());QVERIFY(!media->wakeWordAllowed());
+        peer->write(QJsonDocument(QJsonObject{{"state","advertising"},{"port",7236},{"name","Demo Screen"}}).toJson(QJsonDocument::Compact)+'\n');peer->flush();QTRY_COMPARE(cast->state(),QString("advertising"));voice->start();QVERIFY(!voice->active());
+        cast->stop();QCOMPARE(cast->state(),QString("restoring"));peer->write(QJsonDocument(QJsonObject{{"state","idle"}}).toJson(QJsonDocument::Compact)+'\n');peer->flush();QTRY_VERIFY(!cast->busy());QTRY_VERIFY(voice->wakeListening());QVERIFY(voice->enabled());QVERIFY(!voice->active());click("castBackButton");
     }
     void callsCompactSelectionUsesOneCallButtonAndReturnsFromFullscreen(){
         screen->wake();auto calls=media->calls();calls->m_peers={QVariantMap{{"id","first"},{"name","Kitchen"},{"address","100.64.0.2"},{"uri","sip:thinksmart@100.64.0.2:5060"}},QVariantMap{{"id","second"},{"name","Living room"},{"address","100.64.0.3"},{"uri","sip:thinksmart@100.64.0.3:5060"}}};calls->m_ready=true;emit calls->changed();

@@ -237,3 +237,11 @@ Run `calls-tests`, `layout-tests`, the `callsModuleNativePage`, `callsContactAnd
 changes also need the mocked Realtime/Live and wake-word tests. Generated media
 can test the peer video path without opening cameras or microphones; verify
 real capture and audio handover separately with authorisation.
+
+## Screen Cast
+
+See [MIRACAST.md](MIRACAST.md). Run `python3 tools/test-cast.py`, `cast-tests`,
+`layout-tests`, `castNativePageAndFullscreen` and `castOwnsAudioAndRestoresWake`.
+Changes to shared audio ownership also need the mocked Realtime/Live and Calls
+checks. Offline tests must never take a real Wi-Fi interface offline; keep the
+network lease/recovery tests separate from user-authorised phone casting.

@@ -20,6 +20,7 @@ TOOLS = (
     'thinksmart-warp-ready.py', 'test-appliance.py', 'install-appliance.py',
     'Dockerfile.calls', 'Dockerfile.camera', 'fetch-calls.py', 'build-calls.sh',
     'build-calls-camera.sh', 'install-calls.py', 'install-calls-camera.py', 'test-calls-firewall.py',
+    'Dockerfile.cast', 'fetch-cast.py', 'build-cast.sh', 'install-cast.py', 'test-cast.py',
 )
 APP_SUFFIXES = {'.cpp', '.h', '.hpp', '.cc', '.c', '.cmake', '.frag', '.qml', '.svg', '.json', '.service', '.socket', '.conf', '.xml'}
 APP_NAMES = {'CMakeLists.txt', 'qmldir', 'LICENSE', 'SOURCE', 'thinksmart-session', 'thinksmart-route-audio', 'rollback-shared-audio'}
@@ -40,7 +41,7 @@ def files():
         relative = path.relative_to(ROOT).as_posix()
         if relative.startswith(('app/audio/training/', 'app/audio/fixtures/', 'app/deploy/voice-previews/')):
             continue
-        if path.suffix in APP_SUFFIXES or path.name in APP_NAMES or relative.startswith('app/deploy/assistant/') and path.suffix == '.md' or relative.startswith('app/deploy/calls/') and path.suffix == '.py' or relative.startswith('app/calls/patches/') and path.suffix == '.patch':
+        if path.suffix in APP_SUFFIXES or path.name in APP_NAMES or relative.startswith('app/deploy/assistant/') and path.suffix == '.md' or relative.startswith(('app/deploy/calls/','app/deploy/cast/')) and path.suffix in {'.py','.patch'} or relative.startswith('app/calls/patches/') and path.suffix == '.patch':
             yield path
 
 

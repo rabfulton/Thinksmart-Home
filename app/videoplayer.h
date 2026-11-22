@@ -26,6 +26,7 @@ public:
     QJsonObject diagnostics()const;
     mpv_handle *handle()const{return m_handle;}
     void start(const QUrl &url,const QStringList &headers,double position,bool software=false,const QString &proxy={},bool archive=false);
+    void startCast(const QUrl &sdp);
     void stop();
     void command(const QJsonArray &arguments);
     void rendererReady();
@@ -37,12 +38,17 @@ private:
     bool initialize();
     void drain();
     void load();
+    void inspectCastFormat();
     mpv_handle *m_handle=nullptr;
     bool m_visible=false,m_running=false,m_rendererReady=false;
+    bool m_cast=false,m_castProbe=false;
     QString m_decoder,m_controlError;
     QJsonArray m_pending;
     QVariantList m_audioTracks,m_subtitleTracks;
     QJsonObject m_diagnostics;
+#if defined(THINKSMART_CAST_TESTING) || defined(THINKSMART_VOICE_TESTING)
+    friend class CastTests;
+#endif
 };
 class VideoSurface:public QQuickFramebufferObject {
     Q_OBJECT

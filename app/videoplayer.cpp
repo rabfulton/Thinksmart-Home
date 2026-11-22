@@ -75,9 +75,12 @@ bool VideoPlayer::initialize(){
     for(const char *name:{"time-pos","duration","demuxer-cache-duration","container-fps"})mpv_observe_property(m_handle,0,name,MPV_FORMAT_DOUBLE);
     for(const char *name:{"video-params/w","video-params/h"})mpv_observe_property(m_handle,0,name,MPV_FORMAT_INT64);
     mpv_observe_property(m_handle,0,"video-codec",MPV_FORMAT_STRING);
+    mpv_observe_property(m_handle,0,"video-format",MPV_FORMAT_STRING);
+    mpv_observe_property(m_handle,0,"video-params/pixelformat",MPV_FORMAT_STRING);
     mpv_observe_property(m_handle,0,"hwdec-current",MPV_FORMAT_STRING);mpv_observe_property(m_handle,0,"track-list",MPV_FORMAT_NODE);return true;
 }
 void VideoPlayer::start(const QUrl &url,const QStringList &headers,double position,bool software,const QString &proxy,bool archive){
+    m_cast=false;m_castProbe=false;
     if(!initialize()){rendererFailed();return;}
     m_controlError.clear();m_decoder.clear();m_diagnostics={{"requestedDecoder",software?"software":"v4l2m2m-copy"}};
     QJsonObject options{{"sid","no"},{"http-header-fields",headers.join(',')},{"hwdec",software?"no":"v4l2m2m-copy"},{"hwdec-software-fallback",software?"yes":"no"},{"vd",software?"lavc:h264":""}};
@@ -90,7 +93,28 @@ void VideoPlayer::start(const QUrl &url,const QStringList &headers,double positi
     m_pending={"loadfile",url.toString(QUrl::FullyEncoded),"replace",-1,options};
     m_visible=m_running=true;emit changed();if(m_rendererReady)load();
 }
-QJsonObject VideoPlayer::diagnostics()const{auto result=m_diagnostics;result.insert("rendererReady",m_rendererReady);result.insert("pendingLoad",!m_pending.isEmpty());return result;}
+void VideoPlayer::startCast(const QUrl &sdp){
+    if(!sdp.isLocalFile()||!initialize()){rendererFailed();return;}
+    m_cast=m_castProbe=true;m_controlError.clear();m_decoder.clear();m_diagnostics={{"requestedDecoder","v4l2m2m-copy (software fallback)"}};
+    // Start the negotiated H.264 decoder on the first packet. Switching from
+    // software after the first frame stalls live RTP on this Venus stack.
+    QJsonObject options{{"sid","no"},{"hwdec","v4l2m2m-copy"},{"hwdec-codecs","h264"},{"hwdec-software-fallback","yes"},{"vd",""},{"cache","no"},{"cache-pause","no"},{"demuxer-readahead-secs","0"},
+        {"demuxer-lavf-format","sdp"},{"demuxer-lavf-o","protocol_whitelist=[file,udp,rtp],analyzeduration=1000000,probesize=1048576"},{"network-timeout","0"}};
+    m_pending={"loadfile",sdp.toLocalFile(),"replace",-1,options};m_visible=m_running=true;emit changed();if(m_rendererReady)load();
+}
+void VideoPlayer::inspectCastFormat(){
+    if(!m_cast||!m_running)return;
+    const int width=m_diagnostics.value("video-params/w").toInt(),height=m_diagnostics.value("video-params/h").toInt();
+    const auto format=m_diagnostics.value("video-format").toString(),pixels=m_diagnostics.value("video-params/pixelformat").toString();
+    if(width<=0||height<=0||format.isEmpty()||pixels.isEmpty())return;
+    const double fps=m_diagnostics.value("container-fps").toDouble();
+    const bool size=(width==1280&&height==720)||(width==640&&height==480);
+    if(!size||format!="h264"||(!QStringList{"yuv420p","nv12"}.contains(pixels))||(fps>0&&fps>(width==1280?31:61))){
+        m_diagnostics.insert("castFormatRejected",true);stop();emit event({{"event","end-file"},{"reason","unsupported-cast-format"}});return;
+    }
+    if(m_castProbe){m_castProbe=false;m_diagnostics.insert("castFormatChecked",true);}
+}
+QJsonObject VideoPlayer::diagnostics()const{auto result=m_diagnostics;result.insert("rendererReady",m_rendererReady);result.insert("pendingLoad",!m_pending.isEmpty());result.insert("decoder",m_decoder);return result;}
 void VideoPlayer::rendererReady(){m_rendererReady=true;load();}
 void VideoPlayer::rendererFailed(){m_running=false;m_visible=false;emit event({{"event","end-file"},{"reason","error"}});emit changed();}
 void VideoPlayer::load(){if(m_running&&!m_pending.isEmpty()){command({"set_property","pause",false});command(m_pending);m_pending={};}}
@@ -141,7 +165,9 @@ void VideoPlayer::drain(){
             else if(p->format==MPV_FORMAT_DOUBLE)value=*static_cast<double *>(p->data);
             else if(p->format==MPV_FORMAT_INT64)value=double(*static_cast<int64_t *>(p->data));
             else if(p->format==MPV_FORMAT_STRING)value=QString::fromUtf8(*static_cast<char **>(p->data));
-            if(QByteArray(p->name)=="pause"||QByteArray(p->name)=="paused-for-cache"||QByteArray(p->name)=="core-idle"||QByteArray(p->name)=="demuxer-cache-duration"||QByteArray(p->name)=="container-fps"||QByteArray(p->name)=="video-codec"||QByteArray(p->name)=="video-params/w"||QByteArray(p->name)=="video-params/h")m_diagnostics.insert(QString::fromUtf8(p->name),value);
+            if(QByteArray(p->name)=="pause"||QByteArray(p->name)=="paused-for-cache"||QByteArray(p->name)=="core-idle"||QByteArray(p->name)=="demuxer-cache-duration"||QByteArray(p->name)=="container-fps"||QByteArray(p->name)=="video-codec"||QByteArray(p->name)=="video-format"||QByteArray(p->name)=="video-params/pixelformat"||QByteArray(p->name)=="video-params/w"||QByteArray(p->name)=="video-params/h")m_diagnostics.insert(QString::fromUtf8(p->name),value);
+            if(m_cast&&QByteArray(p->name)=="time-pos")m_diagnostics.insert("time-pos",value);
+            inspectCastFormat();
             if(QByteArray(p->name)=="hwdec-current"){m_decoder=value.toString();emit changed();}
             if(m_running)emit event({{"event","property-change"},{"name",QString::fromUtf8(p->name)},{"data",value}});
         }else if(e->event_id==MPV_EVENT_END_FILE&&m_running){

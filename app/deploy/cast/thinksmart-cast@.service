@@ -1,0 +1,22 @@
+[Unit]
+Description=ThinkSmart screen casting session
+After=NetworkManager.service thinksmart-cast-recover.service
+
+[Service]
+Type=simple
+User=root
+ExecStart=/usr/bin/python3 /usr/local/libexec/thinksmart-cast/receiver.py
+ExecStopPost=/usr/bin/python3 /usr/local/libexec/thinksmart-cast/recovery.py
+StandardInput=socket
+StandardOutput=null
+StandardError=null
+KillMode=control-group
+TimeoutStopSec=40
+RuntimeMaxSec=4h
+UMask=0077
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+ReadWritePaths=/run /var/lib/thinksmart-cast
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6 AF_NETLINK AF_PACKET

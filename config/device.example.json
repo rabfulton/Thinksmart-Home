@@ -16,7 +16,8 @@
     "audiobooks": false,
     "tvarchive": false,
     "recipes": false,
-    "calls": false
+    "calls": false,
+    "cast": false
   },
   "weather": {
     "name": "London",

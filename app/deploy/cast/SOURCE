@@ -1,0 +1,17 @@
+MiracleCast upstream: https://github.com/albfan/miraclecast
+Pinned revision: 0b7f1f1f6586dc65ff480f3cda5c2170a70aa020
+Source archive SHA256: 114b0ffe462d3a4c158b0dd40df6bead4aca9dae495d7c506497f4ee8edb10d8
+Upstream licence: LGPL-2.1-or-later; retain COPYING and copyright notices.
+
+miraclecast-integration.patch changes source configuration selection, the
+advertised friendly name and child logging (bounded helper capture instead of
+the system journal in appliance mode), bounded control-error diagnostics and a
+five-second appliance control timeout for SDIO/P2P startup (upstream uses 500ms),
+and a fixed readiness marker after supplicant capability/setup completion.
+Appliance sink output is line-buffered so disconnect events are not delayed.
+Modified upstream files retain LGPL terms.
+It does not import or modify a Wi-Fi driver or firmware. The complete upstream
+source is fetched by tools/fetch-cast.py rather than vendored here.
+
+The separate receiver.py, recovery.py, viewer.py, install.py, systemd units,
+native Qt module and our build/install scripts are original MIT code.

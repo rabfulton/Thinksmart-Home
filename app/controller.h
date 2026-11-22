@@ -17,6 +17,7 @@
 #include "tvarchive.h"
 #include "recipes.h"
 #include "calls.h"
+#include "cast.h"
 #include <QObject>
 #include <QProcess>
 #include <QLocalSocket>
@@ -37,6 +38,7 @@ class Controller:public QObject {
     Q_PROPERTY(TvArchiveClient *tvArchive READ tvArchive CONSTANT)
     Q_PROPERTY(RecipeBook *recipes READ recipes CONSTANT)
     Q_PROPERTY(CallsClient *calls READ calls CONSTANT)
+    Q_PROPERTY(ScreenCast *cast READ cast CONSTANT)
     Q_PROPERTY(SystemStats *systemStats READ systemStats CONSTANT)
     Q_PROPERTY(QString themeName READ themeName NOTIFY themeChanged)
     Q_PROPERTY(QVariantMap themePalette READ themePalette NOTIFY themeChanged)
@@ -108,12 +110,13 @@ public:
     TvArchiveClient *tvArchive(){return &m_tvArchive;}
     RecipeBook *recipes(){return &m_recipes;}
     CallsClient *calls(){return &m_calls;}
+    ScreenCast *cast(){return &m_cast;}
     SystemStats *systemStats(){return &m_systemStats;}
     AudioLab *audioLab(){return &m_audioLab;}
     VoiceAssistant *assistant(){return &m_assistant;}
     void releaseAudio(bool force=false);
     bool audioReleased()const;
-    bool wakeWordAllowed()const{return !m_calls.busy()&&!m_restartPending&&m_alarmText.isEmpty()&&!m_audioLab.running()&&(sharedAudioEnabled()||(!m_wantPlay&&!m_switching));}
+    bool wakeWordAllowed()const{return !m_calls.busy()&&!m_cast.busy()&&!m_restartPending&&m_alarmText.isEmpty()&&!m_audioLab.running()&&(sharedAudioEnabled()||(!m_wantPlay&&!m_switching));}
     Q_INVOKABLE void play();
     Q_INVOKABLE void pause();
     Q_INVOKABLE void stop();
@@ -163,6 +166,9 @@ private:
     TvArchiveClient m_tvArchive;
     RecipeBook m_recipes;
     CallsClient m_calls;
+    ScreenCast m_cast;
+    QTimer m_castHandoff,m_castActivity;
+    QElapsedTimer m_castClock;
     QTimer m_callHandoff,m_callActivity,m_callRing;
     QProcess m_callSound;
     void playCallTone();

@@ -12,6 +12,7 @@ ApplicationWindow {
     font.family: Theme.font
     readonly property bool wide: width > height
     readonly property bool inCallView: selectedApp === "calls" && home.calls.busy
+    readonly property bool inCastView: selectedApp === "cast" && home.cast.streaming
     property string selectedApp: ""
     property bool conversationAppOpen: false
     property var wakeReturnTarget: null
@@ -76,12 +77,12 @@ ApplicationWindow {
 
 
     ColumnLayout {
-        anchors.fill: parent; anchors.margins: window.inCallView ? 0 : 24; spacing: window.inCallView ? 0 : 18
+        anchors.fill: parent; anchors.margins: (window.inCallView || window.inCastView) ? 0 : 24; spacing: (window.inCallView || window.inCastView) ? 0 : 18
         visible: window.selectedApp !== "layout-settings"
         enabled: !screenControl.sleeping && !screenControl.powerPending
         Item {
             id: topBar; objectName: "systemTopBar"
-            visible: !window.inCallView && window.selectedApp !== "video" && !home.video.visible
+            visible: !(window.inCallView || window.inCastView) && window.selectedApp !== "video" && !home.video.visible
             Layout.fillWidth: true; Layout.preferredHeight: 70
             RowLayout {
                 anchors.fill: parent; spacing: 12
@@ -118,10 +119,10 @@ ApplicationWindow {
                 }
             }
         }
-        Text { visible: !window.inCallView && home.configProblem.length > 0; text: home.configProblem; color: Theme.danger; wrapMode: Text.WordWrap; Layout.fillWidth: true }
+        Text { visible: !(window.inCallView || window.inCastView) && home.configProblem.length > 0; text: home.configProblem; color: Theme.danger; wrapMode: Text.WordWrap; Layout.fillWidth: true }
         StackLayout {
             Layout.fillWidth: true; Layout.fillHeight: true
-            currentIndex: window.selectedApp === "calls" ? 15 : window.selectedApp === "chess" ? 12 : window.selectedApp === "notes" ? 13 : window.selectedApp === "news" ? 14 : window.selectedApp === "recipes" ? 11 : window.selectedApp === "tvarchive" ? 10 : window.selectedApp === "audiobooks" ? 9 : window.selectedApp === "markets" ? 8 : window.selectedApp === "iptv" ? 7 : window.selectedApp === "solar" ? 2 : (window.selectedApp === "music" ? 3 : (window.selectedApp === "video" ? 4 : (window.selectedApp === "weather" ? 5 : (window.selectedApp === "radio" ? 6 : (window.selectedApp.length ? 1 : 0)))))
+            currentIndex: window.selectedApp === "cast" ? 16 : window.selectedApp === "calls" ? 15 : window.selectedApp === "chess" ? 12 : window.selectedApp === "notes" ? 13 : window.selectedApp === "news" ? 14 : window.selectedApp === "recipes" ? 11 : window.selectedApp === "tvarchive" ? 10 : window.selectedApp === "audiobooks" ? 9 : window.selectedApp === "markets" ? 8 : window.selectedApp === "iptv" ? 7 : window.selectedApp === "solar" ? 2 : (window.selectedApp === "music" ? 3 : (window.selectedApp === "video" ? 4 : (window.selectedApp === "weather" ? 5 : (window.selectedApp === "radio" ? 6 : (window.selectedApp.length ? 1 : 0)))))
             PathView {
                 id: dashboardPages; objectName: "dashboardPages"
                 clip: true; currentIndex: window.pageIndex("home"); model: window.pageNames.length; pathItemCount: count
@@ -230,12 +231,13 @@ ApplicationWindow {
             Loader { active: home.modules.news && window.selectedApp === "news"; sourceComponent: Component { ExpandedApplication { title: "News"; onBack: window.selectedApp=""; view: Component { NewsPage { objectName: "newsAppPage"; active: !screenControl.sleeping } } } } }
 
             Loader { active: home.modules.calls && window.selectedApp === "calls"; sourceComponent: Component { CallsPage { objectName: "callsAppPage"; keyboardHeight: virtualKeyboard.item ? virtualKeyboard.item.visibleHeight : 0; active: window.selectedApp === "calls" && !screenControl.sleeping; onBack: window.selectedApp="" } } }
+            Loader { active: home.modules.cast; sourceComponent: Component { CastPage { objectName: "castAppPage"; active: window.selectedApp === "cast" && !screenControl.sleeping; onBack: window.selectedApp="" } } }
 
         }
         Rectangle {
             Layout.fillWidth: true; Layout.preferredHeight: 96
             objectName: "mediaBottomBar"
-            visible: !window.inCallView && !window.browsingTv && !window.readingRecipe && (home.modules.calls || home.modules.radio || home.modules.bluetooth || home.modules.navidrome || home.modules.jellyfin || home.modules.iptv)
+            visible: !(window.inCallView || window.inCastView) && !window.browsingTv && !window.readingRecipe && (home.modules.calls || home.modules.radio || home.modules.bluetooth || home.modules.navidrome || home.modules.jellyfin || home.modules.iptv)
             color: Theme.surface; border.color: Theme.border; radius: Theme.radius
             RowLayout {
                 anchors.fill: parent; anchors.margins: 16; spacing: 12
@@ -252,16 +254,16 @@ ApplicationWindow {
                         color: home.state === "error" ? Theme.danger : Theme.muted; font.pixelSize: 15; Layout.fillWidth: true; elide: Text.ElideRight
                     }
                 }
-                UiButton { objectName: "mediaPreviousButton"; visible: window.musicQueueControls || home.source === "bluetooth" || home.source === "navidrome" || home.source === "audiobooks"; enabled: !home.calls.busy && (home.source!=="navidrome" || musicLibrary.queueCanPrevious); iconName: "previous"; description: "Previous track"; onClicked: if(window.musicQueueControls)musicLibrary.advance(-1);else home.previous() }
+                UiButton { objectName: "mediaPreviousButton"; visible: window.musicQueueControls || home.source === "bluetooth" || home.source === "navidrome" || home.source === "audiobooks"; enabled: !home.calls.busy && !home.cast.busy && (home.source!=="navidrome" || musicLibrary.queueCanPrevious); iconName: "previous"; description: "Previous track"; onClicked: if(window.musicQueueControls)musicLibrary.advance(-1);else home.previous() }
                 UiButton {
-                    objectName: "radioPlayButton"; enabled: !home.calls.busy
+                    objectName: "radioPlayButton"; enabled: !home.calls.busy && !home.cast.busy
                     readonly property bool stopping: home.state === "playing" || home.state === "connecting"
                     implicitWidth: 128; primary: home.state === "connecting"
                     iconName: stopping ? "stop" : "play"
                     description: stopping ? "Stop playback" : "Play"
                     onClicked: if(stopping)home.stop();else if(window.musicQueueControls)musicLibrary.playQueue();else home.play()
                 }
-                UiButton { objectName: "mediaNextButton"; visible: window.musicQueueControls || home.source === "bluetooth" || home.source === "navidrome" || home.source === "audiobooks"; enabled: !home.calls.busy && (home.source!=="navidrome" || musicLibrary.queueCanNext); iconName: "next"; description: "Next track"; onClicked: if(window.musicQueueControls)musicLibrary.advance(1);else home.next() }
+                UiButton { objectName: "mediaNextButton"; visible: window.musicQueueControls || home.source === "bluetooth" || home.source === "navidrome" || home.source === "audiobooks"; enabled: !home.calls.busy && !home.cast.busy && (home.source!=="navidrome" || musicLibrary.queueCanNext); iconName: "next"; description: "Next track"; onClicked: if(window.musicQueueControls)musicLibrary.advance(1);else home.next() }
                 Rectangle { width: 1; height: 36; color: Theme.border }
                 UiButton { iconName: "volume"; selected: home.muted; description: home.muted ? "Unmute" : "Mute"; onClicked: home.toggleMute() }
                 Slider {
@@ -282,7 +284,7 @@ ApplicationWindow {
                 }
             }
         }
-        Text { visible: !window.inCallView && screenControl.error.length > 0; text: screenControl.error; color: Theme.danger; font.pixelSize: 15; Layout.fillWidth: true }
+        Text { visible: !(window.inCallView || window.inCastView) && screenControl.error.length > 0; text: screenControl.error; color: Theme.danger; font.pixelSize: 15; Layout.fillWidth: true }
     }
     VideoPlayerOverlay {}
     Popup {

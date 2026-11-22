@@ -47,6 +47,7 @@ tools used by this project, ready for your own software and interface.
 | --- | --- | --- |
 | [Assistant](docs/VOICE.md) | OpenAI Realtime/Live voice, local wake word, personalities and bounded learned memory | OpenAI key; optional wake-word assets |
 | [Calls](docs/CALLS.md) | Private audio/video calls, camera preview, contacts and fullscreen controls | Tailscale, optional Baresip backend and camera setup; experimental Android support |
+| [Screen Cast](docs/MIRACAST.md) | Mirror a phone fullscreen using Miracast | Optional receiver and Wi-Fi Direct; normal Wi-Fi pauses during casting |
 | [Recipes / AI outputs](docs/RECIPES.md) | Recipes, ingredient checklists and saved Markdown outputs | OpenAI key for generation; saved outputs work offline |
 | [Audiobooks](docs/AUDIOBOOKS.md) | LibriVox, Top 100 discovery, monthly picks and saved listening positions | Internet; no API key |
 | [Radio](docs/RADIO.md) | Worldwide station search, genre browsing and saved favourites | Internet; no API key |

@@ -1,0 +1,5 @@
+{
+  "interface": "wlan0",
+  "name": "ThinkSmart Screen",
+  "discoverySeconds": 180
+}

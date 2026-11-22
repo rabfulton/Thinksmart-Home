@@ -58,7 +58,7 @@ AudioLab::AudioLab(Controller *controller,ScreenController *display):QObject(con
 }
 AudioLab::~AudioLab(){m_process.disconnect(this);if(m_process.state()!=QProcess::NotRunning){m_process.terminate();if(!m_process.waitForFinished(500)){m_process.kill();m_process.waitForFinished(500);}}}
 void AudioLab::start(bool saveClips){
-    if(m_controller->calls()->busy()||running())return;
+    if(m_controller->calls()->busy()||m_controller->cast()->busy()||running())return;
     if(!available()){fail("Install the local audio test worker first.");return;}
     m_controller->releaseAudio();
     m_buffer.clear();m_problem.clear();m_recordingPath.clear();m_levels.clear();m_history=QJsonArray();m_summary=QJsonObject();m_startedAt=QDateTime::currentDateTimeUtc().toString(Qt::ISODate);m_saveClips=saveClips;m_stopping=false;
