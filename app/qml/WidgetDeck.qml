@@ -141,7 +141,7 @@ GridLayout {
             objectName: "energyTile"; visible: home.modules.vrm; heading: "Energy"; iconName: "solar"
             badge: energy.stale ? "Stale" : (energy.hasData ? "VRM" : "")
             badgeColor: energy.stale ? Theme.accent : Theme.faint
-            indexLabel: energy.hasData ? energy.metrics.soc.age.toUpperCase() : "SOLAR & BATTERY"
+            indexLabel: energy.hasData ? "MEASURED " + energy.metrics.soc.age.toUpperCase() : "SOLAR & BATTERY"
             onClicked: deck.hostWindow.selectedApp = "solar"
             ColumnLayout {
                 anchors.fill: parent; spacing: 10

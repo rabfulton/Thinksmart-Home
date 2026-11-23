@@ -88,3 +88,11 @@ measurement time in the expanded view, so an old/disconnected AC device does
 not label a current battery report as stale. Unknown or old battery timestamps
 still produce the stale badge. A successful cloud fetch alone never refreshes
 measurement timestamps.
+
+The Energy view shows **measurement age** separately from the **last successful
+VRM check**. Refresh fetches the latest logged diagnostics; it cannot force a
+GX upload or reset the source timestamp. The check time includes seconds and is
+shown next to the measurement time, even when no new measurements are available.
+Victron documents a default 15-minute database logging interval; its real-time
+portal dashboard uses a separate live data path. See the
+[VRM real-time data guide](https://www.victronenergy.com/media/pg/VRM_Portal_manual/en/real-time-data.html).

@@ -40,6 +40,7 @@ Rectangle {
                 anchors.verticalCenter: parent.verticalCenter; spacing: 5
                 Text { text: energy.status; color: energy.stale ? Theme.accent : Theme.ink; font.pixelSize: 21; font.weight: Font.Medium }
                 Text { text: energy.lastReport; color: Theme.muted; font.pixelSize: 15; wrapMode: Text.WordWrap; Layout.fillWidth: true }
+                Text { text: energy.lastCheck; color: Theme.faint; font.pixelSize: 14; wrapMode: Text.WordWrap; Layout.fillWidth: true }
                 Text { visible: energy.problem.length > 0; text: energy.problem; color: Theme.danger; font.pixelSize: 15; wrapMode: Text.WordWrap; Layout.fillWidth: true }
             }
         }
@@ -74,7 +75,7 @@ Rectangle {
                 }
                 Text { text: "Each reading keeps its own measurement time. Power is positive while charging and negative while discharging."; color: Theme.muted; font.pixelSize: 15; wrapMode: Text.WordWrap; Layout.fillWidth: true }
                 Text { text: "Yield totals belong to the reported day, not necessarily today. Missing readings are shown as —."; color: Theme.muted; font.pixelSize: 15; wrapMode: Text.WordWrap; Layout.fillWidth: true }
-                Text { text: energy.lastCheck; color: Theme.faint; font.pixelSize: 13; Layout.fillWidth: true; Layout.bottomMargin: 8 }
+                Text { text: "Refresh checks VRM for its latest uploaded readings; it cannot force the installation to upload."; color: Theme.faint; font.pixelSize: 14; wrapMode: Text.WordWrap; Layout.fillWidth: true; Layout.bottomMargin: 8 }
             }
         }
     }

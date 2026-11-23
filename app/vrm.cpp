@@ -127,7 +127,10 @@ QString VrmClient::status() const {
     return stale()?"Last known readings":"Latest readings";
 }
 QString VrmClient::lastReport() const {return hasData()?"Measured "+date(reportTime())+" · "+age(reportTime()):"No measurements yet";}
-QString VrmClient::lastCheck() const {return m_fetchedAt>0?"VRM checked "+date(m_fetchedAt):"VRM has not been checked yet";}
+QString VrmClient::lastCheck() const {
+    if(m_busy)return "Checking VRM…";
+    return m_fetchedAt>0?"Last successful check: "+age(m_fetchedAt)+" · "+QDateTime::fromSecsSinceEpoch(m_fetchedAt).toLocalTime().toString("d MMM, HH:mm:ss"):"VRM has not been checked yet";
+}
 void VrmClient::refresh() {
     if(!DeviceConfig::enabled("vrm"))return;
     if(!configured()||m_busy||QDateTime::currentSecsSinceEpoch()<m_retryAfter)return;
