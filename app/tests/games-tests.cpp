@@ -136,6 +136,17 @@ private slots:
         games.refresh();games.play("dariusg");games.audioReady(true);QTRY_COMPARE(games.m_game.state(),QProcess::Running);
         QVERIFY(nvram.open(QIODevice::ReadOnly));QCOMPARE(nvram.readAll(),QByteArray("saved"));nvram.close();games.stop();QTRY_VERIFY(!games.busy());
     }
+    void pinballAcceptsBothDataFormatsAndUsesPrivateSettings(){
+        QFile catalogue(dir.filePath("catalogue.json"));QVERIFY(catalogue.open(QIODevice::ReadOnly));const auto original=catalogue.readAll();catalogue.close();
+        const auto restore=qScopeGuard([&](){write("catalogue.json",original);});
+        QDir().mkpath(dir.filePath("pinball"));write("pinball/game","#!/bin/sh\nexec sleep 30\n");write("pinball/engine","fixture");
+        for(const auto &name:{"pinball/game","pinball/engine"})QFile::setPermissions(dir.filePath(name),QFile::ReadOwner|QFile::WriteOwner|QFile::ExeOwner);
+        write("catalogue.json",QJsonDocument(QJsonObject{{"version",1},{"games",QJsonArray{QJsonObject{{"id","pinball"},{"title","Space Cadet Pinball"},{"requiresData",true},{"arguments",QJsonArray{"untrusted"}}}}}}).toJson());
+        GamesClient games;QVERIFY(!games.games().first().toMap().value("installed").toBool());write("pinball/PINBALL.DAT","fixture");games.refresh();QVERIFY(games.games().first().toMap().value("installed").toBool());
+        games.play("pinball");games.audioReady(true);QTRY_COMPARE(games.m_game.state(),QProcess::Running);
+        QCOMPARE(games.m_game.arguments(),QStringList{});QCOMPARE(games.m_game.processEnvironment().value("XDG_DATA_HOME"),games.m_game.workingDirectory());QCOMPARE(games.m_game.processEnvironment().value("SDL_RENDER_DRIVER"),QString("opengles2"));games.stop();QTRY_VERIFY(!games.busy());
+        QFile::remove(dir.filePath("pinball/PINBALL.DAT"));write("pinball/CADET.DAT","fixture");games.refresh();QVERIFY(games.games().first().toMap().value("installed").toBool());QFile::remove(dir.filePath("pinball/engine"));games.refresh();QVERIFY(!games.games().first().toMap().value("installed").toBool());
+    }
     void controllerClassification(){
         QVERIFY(BluetoothAudio::isController({{"Icon","input-gaming"}}));
         QVERIFY(BluetoothAudio::isController({{"Name","Flydigi Vader 5"}}));

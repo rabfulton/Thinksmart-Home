@@ -67,6 +67,27 @@ def catalogue_row(game):
           else 'D-pad / left stick: move · A: jump · X: attack / select · Start: select / pause')}
 
 
+def package_pinball_data(out):
+    """Copy only user-supplied Space Cadet data; never fetch or export it."""
+    base=ROOT/'private/pinball'
+    candidates=[p for p in base.rglob('*') if p.is_file() and p.name.upper() in {'CADET.DAT','PINBALL.DAT'}] if base.exists() else []
+    if not candidates:return {'available':False}
+    candidates.sort(key=lambda p:(p.name.upper()!='CADET.DAT',len(p.parts)))
+    folder=candidates[0].parent;files={};total=0
+    for p in folder.rglob('*'):
+        if not p.is_file():continue
+        rel=p.relative_to(folder)
+        if len(rel.parts)>2 or (len(rel.parts)==2 and rel.parts[0].lower()!='sound'):continue
+        if p.suffix.lower() not in {'.dat','.wav','.mid','.mds'}:continue
+        if p.is_symlink() or not p.resolve().is_relative_to(base.resolve()):raise ValueError('Symlink in private pinball data')
+        total+=p.stat().st_size
+        if p.stat().st_size>30*1024*1024 or total>100*1024*1024:raise ValueError('Pinball data too large')
+        target=out/Path(*(part.upper() for part in rel.parts));target.parent.mkdir(parents=True,exist_ok=True)
+        if target.exists():raise ValueError('Duplicate case-insensitive pinball data file')
+        shutil.copy2(p,target);files[target.relative_to(out).as_posix()]=hashlib.sha256(p.read_bytes()).hexdigest()
+    return {'available':True,'userSupplied':True,'sha256':files}
+
+
 def build(config, arch):
     games = selection(config)
     dest = ROOT/f'build/games-dist-{arch}'
@@ -111,6 +132,15 @@ def build(config, arch):
             tar.extractall(source, filter='data')
         source = next(p for p in source.iterdir() if p.is_dir())
         patches = []
+        if gid == 'pinball':
+            patch = ROOT/'app/games/patches/pinball-portrait.patch'
+            run(['patch','--batch','--forward','-d',str(source),'-p1','-i',str(patch)])
+            patches.append({'path':'app/games/patches/pinball-portrait.patch','sha256':hashlib.sha256(patch.read_bytes()).hexdigest()})
+            shutil.copy2(ROOT/'app/games/pinball-layout.h',source/'SpaceCadetPinball/thinksmart-layout.h')
+            shutil.copy2(ROOT/'app/games/pinball-flippers.h',source/'SpaceCadetPinball/thinksmart-flippers.h')
+            run(['docker','run','--rm','--network','none','--user',f'{os.getuid()}:{os.getgid()}',
+                 '--mount',f'type=bind,src={ROOT},dst=/workspace','-w','/workspace','thinksmart-games-builder:debian13',
+                 'sh','-ec','g++ -std=c++11 -O2 app/games/tests/pinball-layout-test.cpp -o build/pinball-layout-tests && build/pinball-layout-tests && g++ -std=c++11 -O2 -I/usr/include/SDL2 app/games/tests/pinball-flippers-test.cpp -o build/pinball-flippers-tests && build/pinball-flippers-tests'])
         if gid == 'gunroar':
             patch = ROOT/'app/games/patches/gunroar-input.patch'
             run(['patch', '--batch', '--forward', '-d', str(source), '-p1', '-i', str(patch)])
@@ -163,14 +193,20 @@ def build(config, arch):
         else:
             builddir = f'/workspace/build/games-build-{arch}/{gid}'
             run(command+['cmake', '-S', '.', '-B', builddir, '-G', 'Ninja',
-                         '-DCMAKE_BUILD_TYPE=Release']+([] if gid == 'opengw' else ['-DUSE_SDL2=ON'])+toolchain)
+                         '-DCMAKE_BUILD_TYPE=Release']+(['-DFT_OUTPUT_DIR='+builddir,'-DCMAKE_DISABLE_FIND_PACKAGE_PkgConfig=TRUE'] if gid=='pinball' else [] )+([] if gid == 'opengw' else ['-DUSE_SDL2=ON'])+toolchain)
             run(command+['cmake', '--build', builddir, '--parallel', '4'])
             executable = ROOT/f'build/games-build-{arch}'/gid/{'hcl': 'hcl', 'pinball': 'SpaceCadetPinball', 'opengw': 'opengw'}[gid]
         out = dest/gid
         if out.exists():
             shutil.rmtree(out)
         out.mkdir()
-        shutil.copy2(executable, out/'game')
+        shutil.copy2(executable, out/('engine' if gid=='pinball' else 'game'))
+        private_data=None
+        if gid=='pinball':
+            private_data=package_pinball_data(out)
+            compiler='aarch64-linux-gnu-gcc' if arch=='arm64' else 'gcc'
+            run(command+[compiler,'-O2','/workspace/app/games/pinball-launcher.c','-o','/workspace/'+out.relative_to(ROOT).as_posix()+'/game'])
+            shutil.copy2(ROOT/'app/games/patches/pinball/imgui/LICENSE',out/'LICENSE.imgui')
         if (source/'data').is_dir():
             shutil.copytree(source/'data', out/'data')
         if gid in ['opengw', 'gunroar']:
@@ -188,7 +224,9 @@ def build(config, arch):
             shutil.copy2(source/'src/xBRZ/License.txt', out/'LICENSE.xBRZ')
             notice = (source/'src/xBRZ/xbrz.cpp').read_text().split('#pragma GCC', 1)[0]
             (out/'NOTICE.xBRZ').write_text(notice)
-        (out/'SOURCE.json').write_text(json.dumps(game | {'localPatches': patches}, indent=2)+'\n')
+        provenance=game | {'localPatches':patches}
+        if gid=='pinball':provenance.update({'userData':private_data,'layoutSha256':hashlib.sha256((ROOT/'app/games/pinball-layout.h').read_bytes()).hexdigest(),'flippersSha256':hashlib.sha256((ROOT/'app/games/pinball-flippers.h').read_bytes()).hexdigest()})
+        (out/'SOURCE.json').write_text(json.dumps(provenance, indent=2)+'\n')
         rows.append(catalogue_row(game))
     compiler = 'aarch64-linux-gnu-g++' if arch == 'arm64' else 'g++'
     includes = '/usr/include/aarch64-linux-gnu' if arch == 'arm64' else '/usr/include/x86_64-linux-gnu'

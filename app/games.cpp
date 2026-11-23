@@ -72,7 +72,7 @@ void GamesClient::refresh(){
             // The public selection file cannot supply arbitrary executables or arguments.
             if((!QStringList{"hcl","ccleste","pinball","opengw","ascentdx","gunroar"}.contains(id)&&!arcadeGame(id))||g.value("title").toString().isEmpty())continue;
             const auto romName=id=="uopoko"?QString("uopokow"):id;
-            const bool dataPresent=arcadeGame(id)?QFileInfo::exists(root()+"/"+id+"/roms/"+romName+".zip")&&QFileInfo(root()+"/mame/engine").isExecutable()&&QFileInfo(root()+"/mame/core.so").isFile():!g.value("requiresData").toBool()||QFileInfo::exists(root()+"/"+id+"/CADET.DAT");
+            const bool dataPresent=arcadeGame(id)?QFileInfo::exists(root()+"/"+id+"/roms/"+romName+".zip")&&QFileInfo(root()+"/mame/engine").isExecutable()&&QFileInfo(root()+"/mame/core.so").isFile():!g.value("requiresData").toBool()||(QFileInfo(root()+"/pinball/engine").isExecutable()&&(QFileInfo::exists(root()+"/pinball/CADET.DAT")||QFileInfo::exists(root()+"/pinball/PINBALL.DAT")));
             g.insert("installed",QFileInfo(root()+"/"+id+"/game").isExecutable()&&dataPresent);m_games<<g.toVariantMap();
         }
     }
@@ -132,6 +132,7 @@ void GamesClient::audioReady(bool ready){
     auto env=QProcessEnvironment::systemEnvironment();
     if(m_current=="opengw")env.insert("OPENGW_DATA_DIR",profile);
     if(m_current=="ascentdx"){env.insert("XDG_DATA_HOME",profile);env.insert("ALSOFT_LOGLEVEL","0");}
+    if(m_current=="pinball"){env.insert("XDG_DATA_HOME",profile);env.insert("SDL_RENDER_DRIVER","opengles2");}
     if(m_current=="gunroar"&&!QDir().mkpath(profile+"/replay")){finish("Could not create replay folder");return;}
     env.insert("SDL_VIDEODRIVER","wayland");env.insert("SDL_AUDIODRIVER","alsa");
     env.insert("SDL_JOYSTICK_HIDAPI","0");env.insert("SDL_JOYSTICK_ALLOW_BACKGROUND_EVENTS","1");env.insert("CCLESTE_START_FULLSCREEN","1");

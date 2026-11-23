@@ -25,14 +25,15 @@
     },
     {
       "id": "pinball",
-      "title": "Full Tilt! Pinball",
+      "title": "Space Cadet Pinball",
       "repository": "https://github.com/Excelsies/FullTiltPinball-Native",
       "revision": "1cc40da04a5c3f3605e9998cfee07ee5b31887cd",
       "archive": "https://codeload.github.com/Excelsies/FullTiltPinball-Native/tar.gz/1cc40da04a5c3f3605e9998cfee07ee5b31887cd",
       "sha256": "78b372ce245b91834769cf2bda0747ad5e7b163d25b23d368abc49f40abb3849",
       "license": "MIT engine; original game data supplied separately",
-      "orientation": "landscape",
-      "requiresData": true
+      "orientation": "adaptive",
+      "requiresData": true,
+      "controls": "LT / LB and RT / RB: flippers · A: plunger · X: new game · Start: pause · D-pad: nudge"
     },
     {
       "id": "opengw",
@@ -52,10 +53,10 @@
       "repository": "https://portmaster.games/port/?name=ascentdx",
       "package": "ascentdx.zip",
       "sha256": "26e278fca78ae59d073b98dd2c81f974d0b13a95c4ab15c4320245982e701a08",
-      "license": "Proprietary game, user-supplied PortMaster package; L\u00d6VE zlib runtime",
+      "license": "Proprietary game, user-supplied PortMaster package; LÖVE zlib runtime",
       "orientation": "landscape",
       "requiresData": false,
-      "controls": "D-pad / left stick: move \u00b7 A: jump \u00b7 B: dash \u00b7 Start: pause"
+      "controls": "D-pad / left stick: move · A: jump · B: dash · Start: pause"
     },
     {
       "id": "gunroar",
@@ -67,7 +68,7 @@
       "license": "BSD-2-Clause game; Boost-1.0 SDL bindings",
       "orientation": "landscape",
       "requiresData": false,
-      "controls": "Left stick / D-pad: move \u00b7 A: fire / select \u00b7 B: lance \u00b7 Start: pause \u00b7 Right stick: twin-stick aim"
+      "controls": "Left stick / D-pad: move · A: fire / select · B: lance · Start: pause · Right stick: twin-stick aim"
     },
     {
       "id": "dariusg",
@@ -76,7 +77,7 @@
       "license": "User-supplied ROMs; MAME 2003-Plus non-commercial core",
       "orientation": "landscape",
       "requiresData": true,
-      "controls": "D-pad / left stick: move \u00b7 A: fire \u00b7 B: bomb \u00b7 Back: coin \u00b7 Start: start \u00b7 Y: pause"
+      "controls": "D-pad / left stick: move · A: fire · B: bomb · Back: coin · Start: start · Y: pause"
     },
     {
       "id": "rayforce",
@@ -85,7 +86,7 @@
       "license": "User-supplied ROMs; MAME 2003-Plus non-commercial core",
       "orientation": "portrait",
       "requiresData": true,
-      "controls": "D-pad / left stick: move \u00b7 A: fire \u00b7 B: lock-on laser \u00b7 Back: coin \u00b7 Start: start \u00b7 Y: pause"
+      "controls": "D-pad / left stick: move · A: fire · B: lock-on laser · Back: coin · Start: start · Y: pause"
     },
     {
       "id": "uopoko",
@@ -94,7 +95,7 @@
       "license": "User-supplied ROMs; MAME 2003-Plus non-commercial core",
       "orientation": "landscape",
       "requiresData": true,
-      "controls": "D-pad down / left stick: pull lever \u00b7 Back: coin \u00b7 Start: start \u00b7 Y: pause"
+      "controls": "D-pad down / left stick: pull lever · Back: coin · Start: start · Y: pause"
     },
     {
       "id": "goldnaxe",
@@ -103,7 +104,7 @@
       "license": "User-supplied ROMs; MAME 2003-Plus non-commercial core",
       "orientation": "landscape",
       "requiresData": true,
-      "controls": "D-pad / left stick: move \u00b7 A: attack \u00b7 B: jump \u00b7 X: magic \u00b7 Back: coin \u00b7 Start: start"
+      "controls": "D-pad / left stick: move · A: attack · B: jump · X: magic · Back: coin · Start: start"
     }
   ],
   "controllerDatabase": {

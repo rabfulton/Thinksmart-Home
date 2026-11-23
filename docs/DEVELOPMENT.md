@@ -319,3 +319,23 @@ controller state through JSON conversion. A hidden InputPanel can keep the
 shared Overlay visible; only visible overlay children should suppress Games
 navigation. The regression covers both this hidden-keyboard case and genuinely
 visible controller/settings dialogs.
+
+Pinball tests include `pinball-layout-test.cpp` (portrait source cropping without
+losing the table, fit/aspect/rotation), `tools/test-games.py` (private-data
+normalisation, executable/symlink exclusion and fixed launcher arguments), and
+`games-tests` (both original DAT formats and isolated writable settings).
+`pinball-probe.c` is an optional native-only LD_PRELOAD helper: with
+`THINKSMART_PINBALL_PROBE` pointing to a private capture folder, it creates a
+virtual controller, drives new-game/plunger/flippers, captures frames and exits.
+`THINKSMART_PINBALL_PORTRAIT=1` forces an 800×1280 test window; otherwise 1280×800.
+Use Xvfb large enough for either window and the packaged engine beside its DAT
+files, with `-table=cadet -fullscreen -noaudio -quick` for a muted local check.
+The probe must never be installed or used for performance measurements. Keep
+all resulting game artwork/captures private. Check actual gameplay and sound
+on the device independently.
+
+`pinball-flippers-test.cpp` covers analog trigger hysteresis, mixed trigger/shoulder
+holds in both orders, independent sides, multiple controllers, disconnect, focus
+loss and UI capture. The engine routes these inputs through one aggregation
+helper so one release cannot cancel another held control. The optional probe
+initialises virtual trigger axes at rest and exercises overlapping holds.

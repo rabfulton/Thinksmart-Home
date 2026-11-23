@@ -1,0 +1,141 @@
+--- a/SpaceCadetPinball/render.h
++++ b/SpaceCadetPinball/render.h
+@@ -53,6 +53,7 @@
+ 	static void build_occlude_list();
+ 	static void SpriteViewer(bool* show);
+ 	static void PresentVScreen();
++	static bool PortraitOnly();
+ private:
+ 	static std::vector<render_sprite*> sprite_list, ball_list;
+ 	static int offset_x, offset_y;
+--- a/SpaceCadetPinball/render.cpp
++++ b/SpaceCadetPinball/render.cpp
+@@ -1,5 +1,6 @@
+ #include "pch.h"
+ #include "render.h"
++#include "thinksmart-layout.h"
+ 
+ #include "fullscrn.h"
+ #include "GroupData.h"
+@@ -454,9 +455,31 @@
+ 	ImGui::End();
+ }
+ 
++bool render::PortraitOnly()
++{
++    int width=0,height=0;
++    return SDL_GetRendererOutputSize(winmain::Renderer,&width,&height)==0 && width<height;
++}
++
+ void render::PresentVScreen()
+ {
+ 	vscreen->BlitToTexture();
++
++    if (PortraitOnly() && pb::MainTable)
++    {
++        int width=0,height=0;
++        SDL_GetRendererOutputSize(winmain::Renderer,&width,&height);
++        const auto view=thinksmart_pinball::layout(width,height,vscreen->Width,vscreen->Height,pb::MainTable->Width);
++        const SDL_Rect source{0,0,view.sourceWidth,view.sourceHeight};
++        const SDL_Rect viewport{view.x,view.y,view.w,view.h};
++        const SDL_Rect destination{view.x+int(std::lround(offset_x*view.scale)),view.y+int(std::lround(offset_y*view.scale)),view.w,view.h};
++        const auto clipped=SDL_RenderIsClipEnabled(winmain::Renderer);
++        SDL_Rect previous;SDL_RenderGetClipRect(winmain::Renderer,&previous);
++        SDL_RenderSetClipRect(winmain::Renderer,&viewport);
++        SDL_RenderCopy(winmain::Renderer,vscreen->Texture,&source,&destination);
++        SDL_RenderSetClipRect(winmain::Renderer,clipped?&previous:nullptr);
++        return;
++    }
+ 
+ 	if (offset_x == 0 && offset_y == 0)
+ 	{
+--- a/SpaceCadetPinball/winmain.cpp
++++ b/SpaceCadetPinball/winmain.cpp
+@@ -1,5 +1,6 @@
+ #include "pch.h"
+ #include "winmain.h"
++#include "thinksmart-flippers.h"
+ 
+ #include "control.h"
+ #include "EmbeddedData.h"
+@@ -521,7 +522,7 @@
+ 	ImGui::PushStyleColor(ImGuiCol_MenuBarBg, ImVec4{});
+ 	ImGui::PushStyleColor(ImGuiCol_WindowBg, ImVec4{});
+ 	ImGui::PushStyleVar(ImGuiStyleVar_WindowBorderSize, 0);
+-	if (!Options.ShowMenu && ImGui::BeginMainMenuBar())
++	if (!Options.ShowMenu && !render::PortraitOnly() && ImGui::BeginMainMenuBar())
+ 	{
+ 		if (ImGui::MenuItem("Menu"))
+ 		{
+@@ -539,7 +540,7 @@
+ 		ImGui::ShowDemoWindow(&ShowImGuiDemo);
+ #endif
+ 
+-	if (Options.ShowMenu && ImGui::BeginMainMenuBar())
++	if (Options.ShowMenu && !render::PortraitOnly() && ImGui::BeginMainMenuBar())
+ 	{
+ 		int currentMenuHeight = static_cast<int>(ImGui::GetWindowSize().y);
+ 		if (MainMenuHeight != currentMenuHeight)
+@@ -927,8 +928,10 @@
+ 	}
+ 
+ 	// Print game texts on the sidebar
+-	gdrv::grtext_draw_ttext_in_box();
+-}
++	if (!render::PortraitOnly()) gdrv::grtext_draw_ttext_in_box();
++}
++
++static thinksmart_pinball::Flippers pinballFlippers;
+ 
+ int winmain::event_handler(const SDL_Event* event)
+ {
+@@ -970,6 +973,11 @@
+ 		if (mouseEvent)
+ 			return 1;
+ 	}
++    if (pinballFlippers.handle(*event,[](int side,bool down) {
++        const GameInput key{InputTypes::GameController,side?SDL_CONTROLLER_BUTTON_RIGHTSHOULDER:SDL_CONTROLLER_BUTTON_LEFTSHOULDER};
++        if(down)pb::InputDown(key);else pb::InputUp(key);
++    },ImIO->WantCaptureKeyboard && !options::WaitingForInput()))return 1;
++
+ 	if (ImIO->WantCaptureKeyboard && !options::WaitingForInput())
+ 	{
+ 		switch (event->type)
+--- a/SpaceCadetPinball/options.cpp
++++ b/SpaceCadetPinball/options.cpp
+@@ -68,7 +68,7 @@
+ 			Msg::Menu1_New_Game,
+ 			{InputTypes::Keyboard, SDLK_F2},
+ 			{},
+-			{}
++			{InputTypes::GameController, SDL_CONTROLLER_BUTTON_X}
+ 		},
+ 		{
+ 			"Toggle Pause",
+@@ -117,7 +117,7 @@
+ 			Msg::Menu1_Exit,
+ 			{InputTypes::Keyboard, SDLK_ESCAPE},
+ 			{},
+-			{InputTypes::GameController, SDL_CONTROLLER_BUTTON_BACK}
++			{}
+ 		},
+ 	},
+ 	{"Sounds", true},
+@@ -130,7 +130,7 @@
+ 	{"Linear Filtering", true},
+ 	{"Frames Per Second", DefFps},
+ 	{"Updates Per Second", DefUps},
+-	{"ShowMenu", true},
++	{"ShowMenu", false},
+ 	{"Uncapped Updates Per Second", false},
+ 	{"Sound Channels", DefSoundChannels},
+ 	{"HybridSleep", false},
+@@ -151,7 +151,7 @@
+ 	{"Debug Overlay AABB", true},
+ 	{"FontFileName", ""},
+ 	{"Language", translations::GetCurrentLanguage()->ShortName},
+-	{"Hide Cursor", false},
++	{"Hide Cursor", true},
+ 	{"Table"},
+ };
+ 

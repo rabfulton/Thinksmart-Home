@@ -28,6 +28,13 @@ drivers, models or linked libraries. Preserve their notices when redistributing.
   exception; both scaler notices are kept in installed game packages.
   The virtual-controller regression is separate original MIT test code.
   See [GAMES.md](docs/GAMES.md).
+- **Space Cadet Pinball:** the optional pinned FullTiltPinball-Native engine
+  retains upstream MIT terms. Its portrait/controller patch keeps those notices;
+  see [provenance](app/games/patches/pinball/SOURCE) and
+  [licence](app/games/patches/pinball/LICENSE). Installed engine notices also
+  retain the embedded [Dear ImGui MIT licence](app/games/patches/pinball/imgui/LICENSE).
+  Our separate viewport helper, launcher, packaging and tests are MIT. Original
+  table data/audio are user-supplied and excluded from the public repository.
 - **OpenGW:** the optional SDL2 ARM port by Felipe Comparim, based on Peter
   Hirschberg’s Open Geometry Wars r42, retains GPL-3.0. The installer keeps its
   COPYING/LICENSE notices and LodePNG zlib attribution. Source is pinned in the

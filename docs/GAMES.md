@@ -35,8 +35,9 @@ modes and device variants need their own checks.
 | Puzzle Uo Poko (`uopoko`) | Gameplay confirmed with the World ROM set and MAME 2003-Plus |
 | Darius Gaiden (`dariusg`) | Gameplay tested at full speed with MAME 2003-Plus; stick-click menu shortcut disabled |
 
-RayForce, Golden Axe and Full Tilt! Pinball have optional recipes but are **not
-confirmed playable** here. They require compatible user-supplied data and further
+Space Cadet Pinball has a portrait-aware integration described below; portrait
+rotation, gameplay, controller input and sound have also been confirmed. RayForce and Golden Axe have optional
+recipes but are **not confirmed playable** here. They require compatible user-supplied data and further
 testing. Original Darius, AM2R and PICO-8/FAKE-08 remain ideas, without recipes.
 
 ## Start with Celeste Classic
@@ -151,7 +152,7 @@ selection file contains game IDs, not arbitrary shell commands:
 | `rayforce` | RayForce | Experimental recipe; physical play testing still required |
 | `uopoko` | Puzzle Uo Poko | Arcade puzzle game; private compatible ROM required |
 | `goldnaxe` | Golden Axe | Optional recipe; needs a complete compatible ROM set |
-| `pinball` | Full Tilt! Pinball engine | Optional build recipe; needs separately supplied original game data; not yet device-tested |
+| `pinball` | Space Cadet Pinball | Adaptive portrait table-only view; user-supplied original data; see below |
 
 Sources and controller mappings are pinned by revision and SHA-256 in
 `app/data/games/build-catalogue.json`. Downloads, source trees and binaries stay
@@ -278,9 +279,7 @@ a candidate; its triple-screen layout is particularly wide on this display.
 User-supplied ROM archives belong in ignored `private/roms/`; no ROM files are
 fetched, exported or published by this project.
 
-Other earlier candidates are Full Tilt! / Space Cadet Pinball (engine recipe
-prepared, original game data still needed), AM2R through AM2ARM, and
-PICO-8/FAKE-08. Grid Wars 2 was also considered; OpenGW is now a working
+Other earlier candidates are AM2R through AM2ARM and PICO-8/FAKE-08. Grid Wars 2 was also considered; OpenGW is now a working
 twin-stick shooter in the catalogue. These remaining candidates are not
 advertised as installed or supported until tested.
 
@@ -375,3 +374,47 @@ or ROM scanning runs while Games is idle or disabled.
 and their own physical play verification. The original Darius is not currently
 in the catalogue. Build success, a ROM load or an attract-mode benchmark alone
 does not establish gameplay speed, sound or physical controller support.
+
+## Space Cadet Pinball
+
+`pinball` builds the pinned [FullTiltPinball-Native engine](https://github.com/Excelsies/FullTiltPinball-Native)
+with a small MIT integration patch. In **portrait**, the complete table is fitted
+without its score/message panel or menu bar. Aspect ratio is preserved, so some
+black margin may remain. **Landscape** keeps the normal table and score panel.
+The viewport follows the actual SDL output size, including orientation changes.
+
+Supply your own original data in ignored `private/pinball/` before building:
+
+- Full Tilt: `CADET.DAT` and the `SOUND/` directory with its WAV/MID/MDS files.
+- Windows Space Cadet: `PINBALL.DAT` and the accompanying sound/music files.
+
+Names are normalised to uppercase during packaging; originals stay untouched.
+Only data/audio files are copied, not original executables. Add `pinball` to your
+existing `private/games.json`, then use the usual build/install commands above.
+The fixed launcher selects Space Cadet and starts fullscreen. It does not expose
+the other Full Tilt tables or accept arbitrary command-line options. Updates
+preserve existing table data and sound files on the device when not supplied
+again. No original data, private captures or built game is publicly exported.
+
+**LT or LB** operates the left flipper; **RT or RB** operates the right. Triggers
+and shoulders can be used together: releasing either keeps the flipper raised
+until both are released. Triggers have a small deadzone with hysteresis to avoid
+resting noise or flicker. Hold and release **A** for the plunger, **X** starts
+a new game, **Start** pauses, and the D-pad nudges. **Back** alone is unbound so
+it cannot open an exit popup while using the shared Back + Start hold shortcut.
+Both physical volume buttons remain an alternative exit. Use the controller
+before launching; touch-only play is not supported.
+
+Settings and high scores live in
+`~thinksmart/.local/share/ThinkSmart/Home/games/pinball/SpaceCadetPinball/imgui_pb.ini`.
+The installed engine/data are read-only; the user profile survives upgrades.
+Sound effects use SDL2_mixer. Music retains upstream's default of off; enabling
+MIDI music may require a system SoundFont and uses more memory. The standard
+recipe uses SDL_mixer's backend, without a separately linked synthesizer.
+
+The viewport helper is checked without original assets for cropping, complete
+board fit, aspect ratio and rotation. Native private captures verify the actual
+Full Tilt table in both orientations. An on-device OpenGL ES check also reached
+active play with synthetic controller input and saved settings on clean exit.
+Physical controller input, rotation and sound have been confirmed on the test
+device. Other hardware and original data sets still need their own checks.

@@ -1,0 +1,6 @@
+FullTiltPinball-Native portrait/table-only integration.
+Repository: https://github.com/Excelsies/FullTiltPinball-Native
+Revision: 1cc40da04a5c3f3605e9998cfee07ee5b31887cd
+Patch retains the upstream MIT terms and copyright notices.
+Original viewport/input helpers and fixed launcher are ThinkSmart Home MIT code.
+No original game data is included.

@@ -23,7 +23,7 @@ with socket.socket(socket.AF_UNIX) as s:
     s.settimeout(5);s.connect('/run/thinksmart-ui/control.sock');s.sendall(b'status\n');status=json.loads(s.makefile().readline())
 assert not any(status.get(k,{}).get('busy') for k in ['games','calls','cast'])
 assert not status.get('assistant',{}).get('active')
-for binary in [stage/'thinksmart-gamepad']+[stage/g/'game' for g in ids]+([stage/'mame/engine',stage/'mame/core.so'] if needs_mame else []):
+for binary in [stage/'thinksmart-gamepad']+[stage/g/'game' for g in ids]+([stage/'pinball/engine'] if 'pinball' in ids else [])+([stage/'mame/engine',stage/'mame/core.so'] if needs_mame else []):
     assert not binary.is_symlink() and binary.is_file()
     elf=binary.read_bytes()[:20];assert elf[:4]==b'\x7fELF' and int.from_bytes(elf[18:20],'little')==183
     binary.chmod(0o755)
@@ -56,7 +56,12 @@ for name in ids:
     # Original Pinball files are supplied separately and must survive engine updates.
     if name=='pinball' and (destination/name).exists():
         for old in (destination/name).iterdir():
-            if old.is_file() and old.suffix.lower() in ['.dat','.mid','.wav','.bmp'] and not (temporary/name/old.name).exists():shutil.copy2(old,temporary/name/old.name)
+            if old.is_file() and old.suffix.lower() in ['.dat','.mid','.mds','.wav','.bmp'] and not (temporary/name/old.name).exists():shutil.copy2(old,temporary/name/old.name)
+            if old.is_dir() and old.name.lower()=='sound':
+                for asset in old.rglob('*'):
+                    if not asset.is_file():continue
+                    target=temporary/name/old.name/asset.relative_to(old)
+                    if not target.exists():target.parent.mkdir(parents=True,exist_ok=True);shutil.copy2(asset,target)
 if needs_mame:
     if (temporary/'mame').exists():shutil.rmtree(temporary/'mame')
     shutil.copytree(stage/'mame',temporary/'mame')
