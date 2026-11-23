@@ -75,7 +75,7 @@ Rectangle {
     }
     Connections {
         target: phoneAudio
-        function onChanged() { if(phoneAudio.confirmationPending) { if(!pairDialog.visible) pairDialog.open() } else pairDialog.close() }
+        function onChanged() { if(phoneAudio.pairing && phoneAudio.confirmationPending) { if(!pairDialog.visible) pairDialog.open() } else pairDialog.close() }
     }
     Dialog {
         id: pairDialog

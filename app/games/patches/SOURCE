@@ -1,0 +1,6 @@
+Hydra Castle Labyrinth SDL2 input integration patch.
+Upstream: https://github.com/ptitSeb/hydracastlelabyrinth
+Revision: e31648688434a789e3056e52cdf1b9a842eeed48
+Modified upstream input/system files retain their GPL-2.0 terms.
+Use actual SDL instance IDs, reopen controllers on hotplug, and clear stale input.
+Our separate virtual-controller regression test is MIT.

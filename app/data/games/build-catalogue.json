@@ -1,0 +1,116 @@
+{
+  "version": 1,
+  "games": [
+    {
+      "id": "hcl",
+      "title": "Hydra Castle Labyrinth",
+      "repository": "https://github.com/ptitSeb/hydracastlelabyrinth",
+      "revision": "e31648688434a789e3056e52cdf1b9a842eeed48",
+      "archive": "https://codeload.github.com/ptitSeb/hydracastlelabyrinth/tar.gz/e31648688434a789e3056e52cdf1b9a842eeed48",
+      "sha256": "2be6850a8bebed536fcea39598ebc33ecf80958818b5d97ff094a883a46953db",
+      "license": "GPL-2.0",
+      "orientation": "landscape",
+      "requiresData": false
+    },
+    {
+      "id": "ccleste",
+      "title": "Celeste Classic",
+      "repository": "https://github.com/lemon32767/ccleste",
+      "revision": "261d96f15af430b8111abc7a5250229246654f52",
+      "archive": "https://codeload.github.com/lemon32767/ccleste/tar.gz/261d96f15af430b8111abc7a5250229246654f52",
+      "sha256": "2f6c7f753d1c8d0ba13bbc144a2a3ab9d3942ed4333e4f7f56e058e3f3677069",
+      "license": "Unspecified; do not redistribute game code/data without resolving upstream terms",
+      "orientation": "landscape",
+      "requiresData": false
+    },
+    {
+      "id": "pinball",
+      "title": "Full Tilt! Pinball",
+      "repository": "https://github.com/Excelsies/FullTiltPinball-Native",
+      "revision": "1cc40da04a5c3f3605e9998cfee07ee5b31887cd",
+      "archive": "https://codeload.github.com/Excelsies/FullTiltPinball-Native/tar.gz/1cc40da04a5c3f3605e9998cfee07ee5b31887cd",
+      "sha256": "78b372ce245b91834769cf2bda0747ad5e7b163d25b23d368abc49f40abb3849",
+      "license": "MIT engine; original game data supplied separately",
+      "orientation": "landscape",
+      "requiresData": true
+    },
+    {
+      "id": "opengw",
+      "title": "OpenGW",
+      "repository": "https://github.com/felipecomparim/opengw-rgb30-macos",
+      "originalRepository": "https://github.com/capehill/opengw",
+      "revision": "1538cc8859a12857a38df2d030b3dfc2f19ff955",
+      "archive": "https://codeload.github.com/felipecomparim/opengw-rgb30-macos/tar.gz/1538cc8859a12857a38df2d030b3dfc2f19ff955",
+      "sha256": "656dc1c46fbed13245dc367756fb52adced29e272cbc6656a38bb59242bcd040",
+      "license": "GPL-3.0; LodePNG retains its zlib notice",
+      "orientation": "landscape",
+      "requiresData": false
+    },
+    {
+      "id": "ascentdx",
+      "title": "Ascent DX",
+      "repository": "https://portmaster.games/port/?name=ascentdx",
+      "package": "ascentdx.zip",
+      "sha256": "26e278fca78ae59d073b98dd2c81f974d0b13a95c4ab15c4320245982e701a08",
+      "license": "Proprietary game, user-supplied PortMaster package; L\u00d6VE zlib runtime",
+      "orientation": "landscape",
+      "requiresData": false,
+      "controls": "D-pad / left stick: move \u00b7 A: jump \u00b7 B: dash \u00b7 Start: pause"
+    },
+    {
+      "id": "gunroar",
+      "title": "Gunroar",
+      "repository": "https://github.com/Cebion/gunroar_pm",
+      "revision": "4e3ad5d1d305e1c0bab380d0d4c3ebe671d26abb",
+      "archive": "https://codeload.github.com/Cebion/gunroar_pm/tar.gz/4e3ad5d1d305e1c0bab380d0d4c3ebe671d26abb",
+      "sha256": "22b6a6c92d6b57b96d5fd71be686d29e554b041d082be1977d396b30da30fb7d",
+      "license": "BSD-2-Clause game; Boost-1.0 SDL bindings",
+      "orientation": "landscape",
+      "requiresData": false,
+      "controls": "Left stick / D-pad: move \u00b7 A: fire / select \u00b7 B: lance \u00b7 Start: pause \u00b7 Right stick: twin-stick aim"
+    },
+    {
+      "id": "dariusg",
+      "title": "Darius Gaiden",
+      "backend": "mame",
+      "license": "User-supplied ROMs; MAME 2003-Plus non-commercial core",
+      "orientation": "landscape",
+      "requiresData": true,
+      "controls": "D-pad / left stick: move \u00b7 A: fire \u00b7 B: bomb \u00b7 Back: coin \u00b7 Start: start \u00b7 Y: pause"
+    },
+    {
+      "id": "rayforce",
+      "title": "RayForce",
+      "backend": "mame",
+      "license": "User-supplied ROMs; MAME 2003-Plus non-commercial core",
+      "orientation": "portrait",
+      "requiresData": true,
+      "controls": "D-pad / left stick: move \u00b7 A: fire \u00b7 B: lock-on laser \u00b7 Back: coin \u00b7 Start: start \u00b7 Y: pause"
+    },
+    {
+      "id": "uopoko",
+      "title": "Puzzle Uo Poko",
+      "backend": "mame",
+      "license": "User-supplied ROMs; MAME 2003-Plus non-commercial core",
+      "orientation": "landscape",
+      "requiresData": true,
+      "controls": "D-pad down / left stick: pull lever \u00b7 Back: coin \u00b7 Start: start \u00b7 Y: pause"
+    },
+    {
+      "id": "goldnaxe",
+      "title": "Golden Axe",
+      "backend": "mame",
+      "license": "User-supplied ROMs; MAME 2003-Plus non-commercial core",
+      "orientation": "landscape",
+      "requiresData": true,
+      "controls": "D-pad / left stick: move \u00b7 A: attack \u00b7 B: jump \u00b7 X: magic \u00b7 Back: coin \u00b7 Start: start"
+    }
+  ],
+  "controllerDatabase": {
+    "revision": "4e87e3c6c2574f49e1cdf8526b6f829b61e5ccb3",
+    "files": {
+      "gamecontrollerdb.txt": "a9994e85b0d608cfcb4df0e1424523e488829acb1017b6a2a2adf8df6478cb26",
+      "LICENSE": "97f35b302b361680ec1e891e95d2d52097bb95abff361434916d99dc1305f127"
+    }
+  }
+}

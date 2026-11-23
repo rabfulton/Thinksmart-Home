@@ -1,0 +1,52 @@
+--- a/src/drivers/cave.c
++++ b/src/drivers/cave.c
+@@ -3827,6 +3827,24 @@
+ 
+ ***************************************************************************/
+ 
++ROM_START( uopokow )
++	ROM_REGION( 0x100000, REGION_CPU1, 0 )		/* 68000 Code */
++	ROM_LOAD16_BYTE( "u26.int", 0x000000, 0x080000, CRC(b445c9ac) SHA1(4dda1c6e19de629ea4d9061560c32a9f0deabd53) )
++	ROM_LOAD16_BYTE( "u25.int", 0x000001, 0x080000, CRC(a1258482) SHA1(7f4adc4a6d069032aaf3d93eb60fde16b59483f8) )
++
++	ROM_REGION( 0x400000 * 2, REGION_GFX1, 0 )		/* Sprites: * 2 , do not dispose */
++	ROM_LOAD( "u33.bin", 0x000000, 0x400000, CRC(5d142ad2) SHA1(f26abcf7a625a322b83df44fbd6e852bfb03663c) )
++
++	ROM_REGION( 0x400000, REGION_GFX2, ROMREGION_DISPOSE )	/* Layer 0 */
++	ROM_LOAD( "u49.bin", 0x000000, 0x400000, CRC(12fb11bb) SHA1(953df1b16b5c9a6c3eb2fdebec4669a879270e73) )
++
++	ROM_REGION( 0x200000, REGION_SOUND1, ROMREGION_SOUNDONLY )	/* Samples */
++	ROM_LOAD( "u4.bin", 0x000000, 0x200000, CRC(a2d0d755) SHA1(f8493ef7f367f3dc2a229ba785ac67bc5c2c54c0) )
++
++	ROM_REGION( 0x80, REGION_USER1, 0 ) /* factory EEPROM from the supplied ROM set */
++	ROM_LOAD( "eeprom-uopoko.bin", 0, 0x80, CRC(f4a24b95) SHA1(4043f0ffed24e38b4f7dbe1a5a4a9e79bdde7dfd) )
++ROM_END
++
+ ROM_START( uopoko )
+ 	ROM_REGION( 0x100000, REGION_CPU1, 0 )		/* 68000 Code */
+ 	ROM_LOAD16_BYTE( "u26j.bin", 0x000000, 0x080000, CRC(e7eec050) SHA1(cf3a77741029f96dbbec5ca7217a1723e4233cff) )
+@@ -4166,6 +4184,14 @@
+ GAME( 1998, esprade,  0,        esprade,  cave,     esprade,  ROT270, "Atlus/Cave",                           "ESP Ra.De. (International Ver 1998 4-22)" )
+ GAME( 1998, espradej, esprade,  esprade,  cave,     esprade,  ROT270, "Atlus/Cave",                           "ESP Ra.De. (Japan Ver 1998 4-21)" )
+ GAME( 1998, espradeo, esprade,  esprade,  cave,     esprade,  ROT270, "Atlus/Cave",                           "ESP Ra.De. (Japan Ver 1998 4-14)" )
++DRIVER_INIT( uopokow )
++{
++	init_uopoko();
++	cave_default_eeprom = memory_region(REGION_USER1);
++	cave_default_eeprom_length = memory_region_length(REGION_USER1);
++}
++
++GAME( 1998, uopokow, uopoko, uopoko, cave, uopokow, ROT0, "Cave (Jaleco license)", "Uo Poko (World)" )
+ GAME( 1998, uopoko,   0,        uopoko,   cave,     uopoko,   ROT0,   "Cave (Jaleco license)",                "Uo Poko (Japan)"            )
+ GAME( 1999, guwange,  0,        guwange,  guwange,  guwange,  ROT270, "Atlus/Cave",                           "Guwange (Japan)"            )
+ GAME( 2000, guwanges, guwange,  guwange,  guwange,  guwange,  ROT270, "Atlus/Cave",                           "Guwange (Japan Special Ver 2000 7-7)" )
+--- a/src/driver.c
++++ b/src/driver.c
+@@ -2026,6 +2026,7 @@
+ 	DRIVER( esprade )	/* (c) 1998 Atlus/Cave */
+ 	DRIVER( espradej )	/* (c) 1998 Atlus/Cave (Japan) */
+ 	DRIVER( espradeo )	/* (c) 1998 Atlus/Cave (Japan) */
++	DRIVER( uopokow )
+ 	DRIVER( uopoko )	/* (c) 1998 Cave + Jaleco license */
+ 	DRIVER( guwange )	/* (c) 1999 Atlus/Cave */
+ 	DRIVER( guwanges )	/* (c) 2000 Atlus/Cave */

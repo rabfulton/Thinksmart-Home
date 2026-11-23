@@ -17,7 +17,8 @@
     "tvarchive": false,
     "recipes": false,
     "calls": false,
-    "cast": false
+    "cast": false,
+    "games": false
   },
   "weather": {
     "name": "London",

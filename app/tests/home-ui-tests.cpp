@@ -187,6 +187,22 @@ exec sleep 20
         QDir(directory.filePath("personal")).removeRecursively();
         const bool publicScreenshots=QByteArray(QTest::currentTestFunction())=="capturePublicScreenshots";
         QJsonObject modules;
+        if(QByteArray(QTest::currentTestFunction()).startsWith("games"))modules.insert("games",true);
+        qputenv("THINKSMART_GAMES_ROOT",directory.filePath("games").toUtf8());
+        if(QByteArray(QTest::currentTestFunction()).startsWith("games")){
+            QFile::remove(directory.filePath("games/saves/recent.json"));
+            QDir().mkpath(directory.filePath("games/input/event0/device/capabilities"));QDir().mkpath(directory.filePath("games/input-nodes"));
+            write("games/input/event0/device/capabilities/key","1000000000000 0 0 0 0\n");write("games/input/event0/device/capabilities/abs","3\n");write("games/input-nodes/event0","");
+            QDir().mkpath(directory.filePath("games/ccleste/data"));
+            write("games/ccleste/game","#!/bin/sh\nexec sleep 30\n");QFile::setPermissions(directory.filePath("games/ccleste/game"),QFile::ReadOwner|QFile::WriteOwner|QFile::ExeOwner);
+            QDir().mkpath(directory.filePath("games/hcl/data"));
+            write("games/hcl/game","#!/bin/sh\nexec sleep 30\n");QFile::setPermissions(directory.filePath("games/hcl/game"),QFile::ReadOwner|QFile::WriteOwner|QFile::ExeOwner);
+            write("games/catalogue.json",QJsonDocument(QJsonObject{{"version",1},{"games",QJsonArray{
+                QJsonObject{{"id","hcl"},{"title","Hydra Castle Labyrinth"},{"controls","D-pad / left stick: move · A: jump · X: attack · Start: menu"}},
+                QJsonObject{{"id","ccleste"},{"title","Celeste Classic"},{"controls","D-pad / left stick: move · A: jump · B: dash · Start: menu"}},
+                QJsonObject{{"id","opengw"},{"title","OpenGW"},{"controls","Left stick: move · Right stick: aim/fire · A: select · LB/RB: bomb · Start: pause"}}
+            }}}).toJson());
+        }
         if(QByteArray(QTest::currentTestFunction()).startsWith("calls"))modules.insert("calls",true);
         if(QByteArray(QTest::currentTestFunction()).startsWith("cast")){modules.insert("cast",true);modules.insert("calls",true);}
         qputenv("THINKSMART_CAST_SOCKET",directory.filePath("cast.sock").toUtf8());qputenv("THINKSMART_CAST_TEST_NO_VIDEO","1");
@@ -229,6 +245,11 @@ exec sleep 20
             write("iptv-favourites.json",QJsonDocument(QJsonObject{{"version",1},{"favourites",rows}}).toJson());
         }
         write("device.json",QJsonDocument(QJsonObject{{"version",1},{"modules",modules}}).toJson());DeviceConfig::reload();
+        if(QByteArray(QTest::currentTestFunction()).startsWith("games")){
+            auto config=DashboardConfig::defaults(DeviceConfig::modules());auto pages=config.value("pages").toArray();
+            pages.append(QJsonObject{{"id","games"},{"title","Games"},{"kind","widgets"},{"widgets",QJsonArray{"games"}}});config.insert("pages",pages);
+            QString error;QVERIFY(DashboardConfig::write(config,error));DeviceConfig::reload();
+        }
         if(QByteArray(QTest::currentTestFunction()).startsWith("application")){
             const QJsonArray pages{QJsonObject{{"id","home"},{"title","Home"},{"kind","widgets"},{"widgets",QJsonArray{"news","notes","chess"}}}};
             QString error;QVERIFY(DashboardConfig::write({{"version",1},{"modules",QJsonObject{}},{"pages",pages}},error));DeviceConfig::reload();
@@ -385,6 +406,71 @@ exec sleep 20
             auto video=window->findChild<QObject*>("callVideo");QVERIFY(video);QVERIFY(!video->property("active").toBool());
         }
         QVERIFY(!media->calls()->busy());QVERIFY(!media->assistant()->active());click("callsBack");QTRY_COMPARE(window->property("selectedApp").toString(),QString(""));
+    }
+    void gamesNativePageAndControllerDialog(){
+        screen->wake();QFile layout(DashboardConfig::path());QVERIFY(layout.open(QIODevice::ReadOnly));const auto saved=layout.readAll();layout.close();
+        auto rect=[this](const char *name){auto item=qobject_cast<QQuickItem*>(object(name));return item?item->mapRectToScene(QRectF(0,0,item->width(),item->height())):QRectF();};
+        const auto capture=qEnvironmentVariable("THINKSMART_CAPTURE_DIR");
+        auto shot=[&](const QString &name){if(capture.isEmpty())return;QDir().mkpath(capture);QTest::qWait(80);QVERIFY(window->grabWindow().save(capture+"/"+name+".png"));};
+        media->phone()->m_controllers={QVariantMap{{"name","Flydigi Vader 5"},{"path","/fixture/vader"},{"paired",true},{"connected",true}},QVariantMap{{"name","Second controller"},{"path","/fixture/other"},{"paired",false},{"connected",false}}};emit media->phone()->changed();
+        for(const QSize size:{QSize(1280,800),QSize(800,1280)}){
+            const QString orientation=size.width()>size.height()?"landscape":"portrait";
+            window->resize(size);object("dashboardPages")->setProperty("currentIndex",media->dashboardPages().indexOf("games"));QTest::qWait(300);
+            click("gamesTile");QTRY_COMPARE(window->property("selectedApp").toString(),QString("games"));QTRY_VERIFY(object("gamePlay_ccleste"));QTest::qWait(80);
+            const auto first=rect("gamesGameRow_hcl"),second=rect("gamesGameRow_ccleste");
+            QVERIFY(first.width()>500);QVERIFY(first.height()>=96&&first.height()<145);QVERIFY(second.top()>=first.bottom()+8);
+            for(const auto &id:{"hcl","ccleste"}){
+                const auto row=rect((QByteArray("gamesGameRow_")+id).constData()),title=rect((QByteArray("gamesGameTitle_")+id).constData()),controls=rect((QByteArray("gamesGameControls_")+id).constData()),play=rect((QByteArray("gamePlay_")+id).constData());
+                QVERIFY(title.width()>200);QVERIFY(title.height()>25);QVERIFY(controls.height()>=20);
+                QVERIFY(controls.top()>=title.bottom()+6);QVERIFY(play.left()>=controls.right()+16);
+                QVERIFY(row.contains(title));QVERIFY(row.contains(controls));QVERIFY(row.contains(play));
+            }
+            QVERIFY(media->games()->controllerConnected());QVERIFY(object("gamePlay_ccleste")->property("enabled").toBool());
+            const auto hint=rect("gamesExitHint"),controllerButton=rect("gamesControllersButton");
+            QVERIFY(hint.top()>=controllerButton.top());QVERIFY(hint.bottom()<=controllerButton.bottom());QVERIFY(hint.right()<=controllerButton.left());
+            QVERIFY(!object("gamesProblemLabel")->property("visible").toBool());
+            QFile::remove(directory.filePath("games/input-nodes/event0"));QTRY_VERIFY(!media->games()->controllerConnected());QVERIFY(!object("gamePlay_ccleste")->property("enabled").toBool());
+            write("games/input-nodes/event0","");QTRY_VERIFY(media->games()->controllerConnected());QVERIFY(object("gamePlay_ccleste")->property("enabled").toBool());
+            shot("games-list-"+orientation);
+            QVERIFY(QMetaObject::invokeMethod(object("gamesLibraryList"),"positionViewAtEnd"));QTest::qWait(100);
+            QTRY_VERIFY(object("gamePlay_opengw"));QVERIFY(rect("gamesLibraryList").contains(rect("gamePlay_opengw")));
+            click("gamesControllersButton");QTRY_VERIFY(object("gamesControllersDialog")->property("visible").toBool());QTest::qWait(80);
+            media->games()->m_input={{"connected",true},{"mapped",true},{"name","Flydigi Vader 5"},{"buttons",QStringList{"a","leftshoulder","rightshoulder"}},{"axes",QVariantList{-10,6,0,3,12,8}}};emit media->games()->inputChanged();
+            media->phone()->m_confirmationName="Second controller";media->phone()->m_confirmationCode="123456";emit media->phone()->changed();QTest::qWait(80);
+            const auto header=rect("gamesControllerHeader"),scroll=rect("gamesControllerScroll"),confirmation=rect("gamesPairConfirmation");
+            QVERIFY(header.height()>=64);QVERIFY(scroll.top()>=header.bottom()+12);QVERIFY(scroll.height()>300);QVERIFY(confirmation.top()>=scroll.bottom()+12);
+            const auto controller1=rect("gamesControllerRow0"),controller2=rect("gamesControllerRow1");
+            QCOMPARE(controller1.height(),qreal(80));QVERIFY(controller2.top()>=controller1.bottom()+8);
+            shot("games-controllers-"+orientation);
+            media->phone()->cancelConfirmation();object("gamesControllersDialog")->setProperty("visible",false);
+            click("gamesBackButton");QTRY_COMPARE(window->property("selectedApp").toString(),QString());QVERIFY(media->games()->m_controllerWatch.directories().isEmpty());
+        }
+        QVERIFY(media->openApplication("games"));QTRY_COMPARE(window->property("selectedApp").toString(),QString("games"));
+        QVERIFY(layout.open(QIODevice::ReadOnly));QCOMPARE(layout.readAll(),saved);
+        QVERIFY2(warnings.isEmpty(),qPrintable(warnings.join("\n")));
+    }
+    void gamesControllerBrowsesLaunchesAndRespectsDialogs(){
+        screen->wake();QVERIFY(media->openApplication("games"));QTRY_VERIFY(object("gamesLibraryList"));QTest::qWait(100);
+        auto games=media->games();
+        auto feed=[&](const QStringList &buttons=QStringList{},int y=0){games->handleInput(QJsonObject::fromVariantMap({{"connected",true},{"mapped",true},{"buttons",buttons},{"axes",QVariantList{0,y}}}).toVariantMap());};
+        auto selected=[&](){return object("gamesAppPage")->property("selectedGameId").toString();};
+        QTRY_COMPARE(selected(),QString("hcl"));feed();feed({"dpdown"});QCOMPARE(selected(),QString("ccleste"));feed();feed({},12);QCOMPARE(selected(),QString("opengw"));feed();feed({"a"});QVERIFY(!games->busy());
+        feed();feed({"dpup"});QCOMPARE(selected(),QString("ccleste"));feed();feed({"a"});QTRY_VERIFY(games->status().startsWith("Playing"));QCOMPARE(games->currentId(),QString("ccleste"));QCOMPARE(games->games().first().toMap().value("id").toString(),QString("ccleste"));
+        feed({"dpdown"});QVERIFY(!games->m_navigationRepeat.isActive());games->stop();QTRY_VERIFY(!games->busy());QTest::qWait(100);QCOMPARE(selected(),QString("ccleste"));QCOMPARE(object("gamesLibraryList")->property("currentIndex").toInt(),0);
+        feed({"a"});QVERIFY(!games->busy());feed();
+        click("gamesControllersButton");QTRY_VERIFY(object("gamesControllersDialog")->property("visible").toBool());feed({"a"});QVERIFY(!games->busy());object("gamesControllersDialog")->setProperty("visible",false);QTest::qWait(150);feed();
+        click("powerButton");QTRY_VERIFY(object("powerSheet")->property("visible").toBool());feed({"a"});QVERIFY(!games->busy());feed();feed({"b"});QCOMPARE(window->property("selectedApp").toString(),QString("games"));object("powerSheet")->setProperty("visible",false);QTest::qWait(180);
+        feed();feed({"b"});QTRY_COMPARE(window->property("selectedApp").toString(),QString());QVERIFY(!games->m_active);QTRY_COMPARE(games->m_monitor.state(),QProcess::NotRunning);
+        QVERIFY2(warnings.isEmpty(),qPrintable(warnings.join("\n")));
+    }
+    void gamesOwnAudioAndRestoreWake(){
+        prepareWakeAssets();auto voice=media->assistant();voice->setEnabled(true);QTRY_VERIFY(voice->wakeListening());
+        QVERIFY(media->openApplication("games"));media->games()->play("ccleste");QTRY_VERIFY(media->games()->status().startsWith("Playing"));
+        QTRY_VERIFY(!voice->wakeListening());QVERIFY(!voice->active());QVERIFY(!media->wakeWordAllowed());voice->start();QVERIFY(!voice->active());
+        media->handleVolumeKey(115,1);media->handleVolumeKey(114,1);QTest::qWait(150);QVERIFY(media->games()->busy());
+        media->handleVolumeKey(114,0);QTest::qWait(1100);QVERIFY(media->games()->busy());
+        media->handleVolumeKey(114,1);QTRY_VERIFY(!media->games()->busy());QTRY_VERIFY(voice->wakeListening());QVERIFY(voice->enabled());QVERIFY(!voice->active());
+        media->handleVolumeKey(115,0);media->handleVolumeKey(114,0);
     }
     void castNativePageAndFullscreen(){
         QLocalServer server;QVERIFY(server.listen(directory.filePath("cast.sock")));screen->wake();QVERIFY(media->openApplication("cast"));
@@ -2056,7 +2142,7 @@ exec sleep 20
 };
 int main(int argc,char **argv){
     QTemporaryDir keyboardConfig;qputenv("XDG_CONFIG_HOME",keyboardConfig.path().toUtf8());
-    bool keyboard=false;for(int i=1;i<argc;i++)if(QByteArray(argv[i])=="wifiDialogKeyboardAndSavedPreferences"||QByteArray(argv[i])=="marketsKeyboard")keyboard=true;
+    bool keyboard=false;for(int i=1;i<argc;i++)if(QByteArray(argv[i])=="wifiDialogKeyboardAndSavedPreferences"||QByteArray(argv[i])=="marketsKeyboard"||QByteArray(argv[i])=="gamesControllerBrowsesLaunchesAndRespectsDialogs")keyboard=true;
     qputenv("QT_IM_MODULE",keyboard?"qtvirtualkeyboard":"none");qputenv("QT_VIRTUALKEYBOARD_DESKTOP_DISABLE","1");
     QGuiApplication app(argc,argv);HomeUiTests tests;return QTest::qExec(&tests,argc,argv);
 }

@@ -245,3 +245,77 @@ See [MIRACAST.md](MIRACAST.md). Run `python3 tools/test-cast.py`, `cast-tests`,
 Changes to shared audio ownership also need the mocked Realtime/Live and Calls
 checks. Offline tests must never take a real Wi-Fi interface offline; keep the
 network lease/recovery tests separate from user-authorised phone casting.
+
+## Games
+
+See [GAMES.md](GAMES.md). Run `games-tests`, `layout-tests`, mocked voice/Live
+checks, and the `gamesNativePageAndControllerDialog` and
+`gamesOwnAudioAndRestoreWake` UI cases. These use a local sleeping process,
+no controller discovery, paid API, or microphone. Hardware tests must separately
+check pairing, mappings, fullscreen graphics/audio, exit and saved progress.
+Optional game sources, downloaded mappings and built binaries remain ignored.
+
+OpenGW integration checks also cover a writable asset/profile directory and
+persistent settings, plus scrolling to the third game in both orientations.
+The game build runs its numeric boundary regression. Test the actual ARM
+executable with dummy SDL devices and `--self-test` (QEMU is available in the
+builder), then check real rendering separately. The OpenGW fork's self-test
+covers controller layout, audio initialisation, high scores, pause/settings and
+simulation. Never treat those headless checks as proof of hardware rendering.
+
+Check gamepad input from the initial menu as well as during gameplay. Automated
+gameplay can bypass controller-initialisation bugs in menu-only paths. OpenGW’s
+menu-controller regression opens New Game through SDL virtual-controller button
+events before gameplay polls a stick.
+
+Gunroar builds run `app/games/tests/gunroar-pad-test.c` with a virtual SDL pad:
+initial-menu A, movement, twin-stick aiming, pause/back, deadzone, disconnect and
+reconnect. `games-tests` checks both new IDs use writable profiles, save files
+survive replay, and untrusted catalogue arguments are ignored. Hardware render
+checks can use the optional `render-probe.c` LD_PRELOAD helper with
+`THINKSMART_GAME_PROBE_DIR` pointing to a private temporary directory; it creates
+a virtual pad, captures frames and exits after 300 frames (600 for the optional arcade coin/start/input probe). Never ship the probe
+or generated game screenshots as a dashboard asset. An Xvfb server without a
+window manager may clip SDL fullscreen windows; verify actual Wayland rendering
+on the device separately from host build/input tests.
+
+MAME launch wrappers are checked by `python3 tools/test-games.py` inside the
+builder: fixed curated system, ignored caller arguments, trusted engine/ROM
+paths and a preserved working directory. `games-tests` covers missing engine,
+core and ROM files, plus writable profiles and controller launch guards.
+Build/run `app/games/tests/arcade-player-test.cpp` against SDL2 in the Games
+builder for virtual-pad coin/start/fire, pause, disconnect/reconnect, pixel
+format rejection and normal emulated CPU clock checks. Stick-click regressions
+check that L3/R3 never reach the core, while movement/fire still work.
+
+`tools/build-mame.py` loads each packaged ROM and executes one frame through
+the actual MAME 2003-Plus core under QEMU for ARM64 builds. This is a compatibility
+check, not a performance measurement. The player has development-only
+`--bench-frames N` (headless, no audio) and `--render-frames N` modes. These send
+synthetic coin/start/fire input; a later Start pulse allows for longer boot
+sequences. Use private profiles, verify a capture actually shows gameplay, and
+include time after boot in benchmarks. `THINKSMART_GAME_PROBE_DIR` captures
+selected frames; `THINKSMART_ARCADE_MUTE=1` avoids speaker output during rendering
+checks. The dashboard's fixed wrappers never forward those test arguments.
+
+Test on the physical device with no active game/call/cast/conversation. Check
+Wayland presentation, rotated picture orientation, coin/start/fire mappings,
+sound and SIGTERM saving config/NVRAM. Synthetic or virtual input does not replace
+physical controller verification. Keep captures and all ROMs private, and do not
+open the microphone for emulator tests. No emulator binary or game artwork
+belongs in public dashboard assets.
+
+Games navigation regressions cover saved last-played order after launch (and no
+history write on denied audio handoff), active-page/controller-only helper
+lifetime, neutral input after transitions, press edges, held-direction repeat,
+disconnect and dialog suppression. `gamesControllerBrowsesLaunchesAndRespectsDialogs`
+exercises actual QML selection, scrolling, launch guards, sorting after return,
+controller setup and global settings popups with local stub games. No actual
+game, microphone or paid API is required for those checks.
+
+Run `gamesControllerBrowsesLaunchesAndRespectsDialogs` separately: its test
+entry point enables Qt Virtual Keyboard, matching the device, and feeds the
+controller state through JSON conversion. A hidden InputPanel can keep the
+shared Overlay visible; only visible overlay children should suppress Games
+navigation. The regression covers both this hidden-keyboard case and genuinely
+visible controller/settings dialogs.

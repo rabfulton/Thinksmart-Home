@@ -39,7 +39,9 @@ ApplicationWindow {
     readonly property color quiet: Theme.muted
     readonly property color gold: Theme.accent
     function openApplicationView(app) {
-        const index=pageIndex(app)>=0?pageIndex(app):pageForModule(app)
+        // Widget page IDs are user-defined and can also be application names.
+        // Only a dedicated module page substitutes for the expanded app view.
+        const index=app === "home" ? pageIndex("home") : pageForModule(app)
         if(index>=0)showDashboardPage(index);else selectedApp=app
     }
     Connections {
@@ -122,7 +124,7 @@ ApplicationWindow {
         Text { visible: !(window.inCallView || window.inCastView) && home.configProblem.length > 0; text: home.configProblem; color: Theme.danger; wrapMode: Text.WordWrap; Layout.fillWidth: true }
         StackLayout {
             Layout.fillWidth: true; Layout.fillHeight: true
-            currentIndex: window.selectedApp === "cast" ? 16 : window.selectedApp === "calls" ? 15 : window.selectedApp === "chess" ? 12 : window.selectedApp === "notes" ? 13 : window.selectedApp === "news" ? 14 : window.selectedApp === "recipes" ? 11 : window.selectedApp === "tvarchive" ? 10 : window.selectedApp === "audiobooks" ? 9 : window.selectedApp === "markets" ? 8 : window.selectedApp === "iptv" ? 7 : window.selectedApp === "solar" ? 2 : (window.selectedApp === "music" ? 3 : (window.selectedApp === "video" ? 4 : (window.selectedApp === "weather" ? 5 : (window.selectedApp === "radio" ? 6 : (window.selectedApp.length ? 1 : 0)))))
+            currentIndex: window.selectedApp === "games" ? 17 : window.selectedApp === "cast" ? 16 : window.selectedApp === "calls" ? 15 : window.selectedApp === "chess" ? 12 : window.selectedApp === "notes" ? 13 : window.selectedApp === "news" ? 14 : window.selectedApp === "recipes" ? 11 : window.selectedApp === "tvarchive" ? 10 : window.selectedApp === "audiobooks" ? 9 : window.selectedApp === "markets" ? 8 : window.selectedApp === "iptv" ? 7 : window.selectedApp === "solar" ? 2 : (window.selectedApp === "music" ? 3 : (window.selectedApp === "video" ? 4 : (window.selectedApp === "weather" ? 5 : (window.selectedApp === "radio" ? 6 : (window.selectedApp.length ? 1 : 0)))))
             PathView {
                 id: dashboardPages; objectName: "dashboardPages"
                 clip: true; currentIndex: window.pageIndex("home"); model: window.pageNames.length; pathItemCount: count
@@ -232,6 +234,8 @@ ApplicationWindow {
 
             Loader { active: home.modules.calls && window.selectedApp === "calls"; sourceComponent: Component { CallsPage { objectName: "callsAppPage"; keyboardHeight: virtualKeyboard.item ? virtualKeyboard.item.visibleHeight : 0; active: window.selectedApp === "calls" && !screenControl.sleeping; onBack: window.selectedApp="" } } }
             Loader { active: home.modules.cast; sourceComponent: Component { CastPage { objectName: "castAppPage"; active: window.selectedApp === "cast" && !screenControl.sleeping; onBack: window.selectedApp="" } } }
+            Loader { active: home.modules.games && window.selectedApp === "games"; sourceComponent: Component { GamesPage { objectName: "gamesAppPage"; active: window.selectedApp === "games" && !screenControl.sleeping; onBack: window.selectedApp="" } } }
+
 
         }
         Rectangle {
@@ -254,16 +258,16 @@ ApplicationWindow {
                         color: home.state === "error" ? Theme.danger : Theme.muted; font.pixelSize: 15; Layout.fillWidth: true; elide: Text.ElideRight
                     }
                 }
-                UiButton { objectName: "mediaPreviousButton"; visible: window.musicQueueControls || home.source === "bluetooth" || home.source === "navidrome" || home.source === "audiobooks"; enabled: !home.calls.busy && !home.cast.busy && (home.source!=="navidrome" || musicLibrary.queueCanPrevious); iconName: "previous"; description: "Previous track"; onClicked: if(window.musicQueueControls)musicLibrary.advance(-1);else home.previous() }
+                UiButton { objectName: "mediaPreviousButton"; visible: window.musicQueueControls || home.source === "bluetooth" || home.source === "navidrome" || home.source === "audiobooks"; enabled: !home.calls.busy && !home.cast.busy && !home.games.busy && (home.source!=="navidrome" || musicLibrary.queueCanPrevious); iconName: "previous"; description: "Previous track"; onClicked: if(window.musicQueueControls)musicLibrary.advance(-1);else home.previous() }
                 UiButton {
-                    objectName: "radioPlayButton"; enabled: !home.calls.busy && !home.cast.busy
+                    objectName: "radioPlayButton"; enabled: !home.calls.busy && !home.cast.busy && !home.games.busy
                     readonly property bool stopping: home.state === "playing" || home.state === "connecting"
                     implicitWidth: 128; primary: home.state === "connecting"
                     iconName: stopping ? "stop" : "play"
                     description: stopping ? "Stop playback" : "Play"
                     onClicked: if(stopping)home.stop();else if(window.musicQueueControls)musicLibrary.playQueue();else home.play()
                 }
-                UiButton { objectName: "mediaNextButton"; visible: window.musicQueueControls || home.source === "bluetooth" || home.source === "navidrome" || home.source === "audiobooks"; enabled: !home.calls.busy && !home.cast.busy && (home.source!=="navidrome" || musicLibrary.queueCanNext); iconName: "next"; description: "Next track"; onClicked: if(window.musicQueueControls)musicLibrary.advance(1);else home.next() }
+                UiButton { objectName: "mediaNextButton"; visible: window.musicQueueControls || home.source === "bluetooth" || home.source === "navidrome" || home.source === "audiobooks"; enabled: !home.calls.busy && !home.cast.busy && !home.games.busy && (home.source!=="navidrome" || musicLibrary.queueCanNext); iconName: "next"; description: "Next track"; onClicked: if(window.musicQueueControls)musicLibrary.advance(1);else home.next() }
                 Rectangle { width: 1; height: 36; color: Theme.border }
                 UiButton { iconName: "volume"; selected: home.muted; description: home.muted ? "Unmute" : "Mute"; onClicked: home.toggleMute() }
                 Slider {

@@ -1,0 +1,5 @@
+Gunroar SDL2 fullscreen and direct-controller integration patch.
+Upstream: https://github.com/Cebion/gunroar_pm
+Revision: 4e3ad5d1d305e1c0bab380d0d4c3ebe671d26abb
+Modified upstream files retain Kenta Cho BSD-2-Clause terms.
+Separate controller bridge and tests are original MIT code.

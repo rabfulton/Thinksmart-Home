@@ -1,0 +1,66 @@
+--- a/controls.h
++++ b/controls.h
+@@ -11,6 +11,7 @@
+ 
+     controls();
+     ~controls();
++    void update();
+ 
+     Point3d getLeftStick(int player);
+     Point3d getRightStick(int player);
+--- a/platform/controls_sdl.cpp
++++ b/platform/controls_sdl.cpp
+@@ -46,6 +46,7 @@
+     return p;
+ }
+ }
++void controls::update() { refresh(); }
+ controls::controls() : mNumJoysticks(0) { for (auto& p : mControllers) p = nullptr; }
+ controls::~controls() { for (auto& p : pads) if (p) SDL_GameControllerClose(p); }
+ Point3d controls::getLeftStick(int p) {
+--- a/platform/main_sdl.cpp
++++ b/platform/main_sdl.cpp
+@@ -141,6 +141,7 @@
+         previous = begin;
+         // Limit catch-up after suspend or a slow frame.
+         if (accumulator > step * 5) accumulator = step * 5;
++        game::mControls.update(); // Open controllers before menus consume their events.
+         SDL_Event event;
+         while (SDL_PollEvent(&event)) {
+             const bool inMenu = game::mGameMode == game::GAMEMODE_MAINMENU ||
+--- a/platform/controls_self_test.h
++++ b/platform/controls_self_test.h
+@@ -1,5 +1,6 @@
+ #pragma once
+ #include <unistd.h>
++#include "mainMenu.h"
+ 
+ // Exercise actual SDL axis mappings and the on-disk preference without a window.
+ inline bool controlsSelfTest() {
+@@ -12,6 +13,26 @@
+     SDL_GameControllerAddMapping(mapping);
+     SDL_Joystick* joystick = SDL_JoystickOpen(device);
+     if (!joystick) { SDL_JoystickDetachVirtual(device); return false; }
++    // Menus must work before any gameplay getter has opened the controller.
++    game::mControls.update();
++    const auto previousMode = game::mGameMode;
++    mainMenu::open();
++    SDL_Event event;
++    while (SDL_PollEvent(&event)) {} // Ignore discovery/initial state events.
++    SDL_JoystickSetVirtualButton(joystick, 0, 1);
++    SDL_PumpEvents();
++    while (SDL_PollEvent(&event)) mainMenu::handleEvent(event);
++    const bool menuOpened = game::mGameMode == game::GAMEMODE_CHOOSE_GAMETYPE;
++    SDL_JoystickSetVirtualButton(joystick, 0, 0);
++    SDL_PumpEvents();
++    while (SDL_PollEvent(&event)) {}
++    game::mGameMode = previousMode;
++    if (!menuOpened) {
++        SDL_JoystickClose(joystick);SDL_JoystickDetachVirtual(device);
++        std::fputs("Controller main-menu startup self-test FAILED\n", stderr);
++        return false;
++    }
++    std::fputs("Controller main-menu startup self-test passed\n", stderr);
+     SDL_JoystickSetVirtualAxis(joystick, 0, 32767);
+     SDL_JoystickSetVirtualAxis(joystick, 3, -32767);
+     SDL_JoystickUpdate();

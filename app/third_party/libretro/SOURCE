@@ -1,0 +1,5 @@
+Libretro API header, MIT.
+Source: https://github.com/libretro/mame2003-plus-libretro
+Revision: 1bfe3c273ac2bb5ee3ca37e589127b83a8341305
+Path: src/libretro-common/include/libretro.h
+Only the API header is included; no emulator implementation is vendored.

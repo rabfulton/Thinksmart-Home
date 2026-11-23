@@ -1,0 +1,66 @@
+--- a/sources/src/abagames/util/sdl/pad.d
++++ b/sources/src/abagames/util/sdl/pad.d
+@@ -14,6 +14,7 @@
+ private import std.string;
+ private import std.stdio;
+ private import bindbc.sdl;
++extern(C) ubyte* thinksmart_keyboard(int twin);
+ private import abagames.util.sdl.input;
+ private import abagames.util.sdl.recordableinput;
+ 
+@@ -41,7 +42,7 @@
+   }
+ 
+   public void handleEvents() {
+-    keys = SDL_GetKeyboardState(null);
++    keys = thinksmart_keyboard(0);
+   }
+ 
+   public PadState getState() {
+--- a/sources/src/abagames/util/sdl/twinstick.d
++++ b/sources/src/abagames/util/sdl/twinstick.d
+@@ -15,6 +15,7 @@
+ private import std.stdio;
+ private import std.math;
+ private import bindbc.sdl;
++extern(C) ubyte* thinksmart_keyboard(int twin);
+ private import abagames.util.vector;
+ private import abagames.util.sdl.input;
+ private import abagames.util.sdl.recordableinput;
+@@ -48,7 +49,7 @@
+   }
+ 
+   public void handleEvents() {
+-    keys = SDL_GetKeyboardState(null);
++    keys = thinksmart_keyboard(1);
+   }
+ 
+   public TwinStickState getState() {
+--- a/sources/src/abagames/util/sdl/screen3d.d
++++ b/sources/src/abagames/util/sdl/screen3d.d
+@@ -36,7 +36,7 @@
+ version (PANDORA_OR_PYRA) {
+   bool _windowMode = false;
+ } else {
+-  bool _windowMode = true;
++  bool _windowMode = false;
+ }
+ 
+   protected abstract void init();
+@@ -44,7 +44,7 @@
+ 
+   public override void initSDL() {
+     // Initialize SDL.
+-    if (SDL_Init(SDL_INIT_VIDEO) < 0) {
++    if (SDL_Init(SDL_INIT_VIDEO | SDL_INIT_GAMECONTROLLER) < 0) {
+       throw new SDLInitFailedException(
+         "Unable to initialize SDL: " ~ to!string(SDL_GetError()));
+     }
+@@ -71,6 +71,7 @@
+     glViewport(_screenStartX, _screenStartY, _screenWidth, _screenHeight);
+     glClearColor(0.0f, 0.0f, 0.0f, 0.0f);
+     resized(_screenWidth, _screenHeight);
++    SDL_GL_SetSwapInterval(1);
+     SDL_ShowCursor(SDL_DISABLE);
+     init();
+   }

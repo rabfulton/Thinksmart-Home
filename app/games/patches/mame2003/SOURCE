@@ -1,0 +1,7 @@
+MAME 2003-Plus Uo Poko World set addition.
+Revision: 1bfe3c273ac2bb5ee3ca37e589127b83a8341305
+Original emulator source retains its classic non-commercial MAME licence.
+Adds a separate World set without changing the Japan set or ROM verification.
+Program/EEPROM CRC/SHA1 metadata cross-checked against official MAME 0.264
+cave.cpp, revision 5b670ad51ff961c7a3e57f03affd02248e18f59b (BSD-3-Clause).
+No ROM bytes or EEPROM data are included in this patch.

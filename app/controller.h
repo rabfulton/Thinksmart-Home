@@ -18,6 +18,7 @@
 #include "recipes.h"
 #include "calls.h"
 #include "cast.h"
+#include "games.h"
 #include <QObject>
 #include <QProcess>
 #include <QLocalSocket>
@@ -39,6 +40,7 @@ class Controller:public QObject {
     Q_PROPERTY(RecipeBook *recipes READ recipes CONSTANT)
     Q_PROPERTY(CallsClient *calls READ calls CONSTANT)
     Q_PROPERTY(ScreenCast *cast READ cast CONSTANT)
+    Q_PROPERTY(GamesClient *games READ games CONSTANT)
     Q_PROPERTY(SystemStats *systemStats READ systemStats CONSTANT)
     Q_PROPERTY(QString themeName READ themeName NOTIFY themeChanged)
     Q_PROPERTY(QVariantMap themePalette READ themePalette NOTIFY themeChanged)
@@ -111,12 +113,13 @@ public:
     RecipeBook *recipes(){return &m_recipes;}
     CallsClient *calls(){return &m_calls;}
     ScreenCast *cast(){return &m_cast;}
+    GamesClient *games(){return &m_games;}
     SystemStats *systemStats(){return &m_systemStats;}
     AudioLab *audioLab(){return &m_audioLab;}
     VoiceAssistant *assistant(){return &m_assistant;}
     void releaseAudio(bool force=false);
     bool audioReleased()const;
-    bool wakeWordAllowed()const{return !m_calls.busy()&&!m_cast.busy()&&!m_restartPending&&m_alarmText.isEmpty()&&!m_audioLab.running()&&(sharedAudioEnabled()||(!m_wantPlay&&!m_switching));}
+    bool wakeWordAllowed()const{return !m_calls.busy()&&!m_cast.busy()&&!m_games.busy()&&!m_restartPending&&m_alarmText.isEmpty()&&!m_audioLab.running()&&(sharedAudioEnabled()||(!m_wantPlay&&!m_switching));}
     Q_INVOKABLE void play();
     Q_INVOKABLE void pause();
     Q_INVOKABLE void stop();
@@ -154,6 +157,9 @@ signals:
     void audioSetupRequested();
     void dashboardRestartRequested();
 private:
+#ifdef THINKSMART_VOICE_TESTING
+    friend class HomeUiTests;
+#endif
     bool m_restartPending=false;
     PersonalStore m_personal;
     MemoryStore m_memory;
@@ -167,6 +173,10 @@ private:
     RecipeBook m_recipes;
     CallsClient m_calls;
     ScreenCast m_cast;
+    GamesClient m_games;
+    QTimer m_gamesHandoff,m_gamesActivity,m_gameExitHold;
+    QSet<int> m_gameVolumeKeys;
+    QElapsedTimer m_gamesClock;
     QTimer m_castHandoff,m_castActivity;
     QElapsedTimer m_castClock;
     QTimer m_callHandoff,m_callActivity,m_callRing;
@@ -195,6 +205,7 @@ private:
     void setState(const QString &s,const QString &message);
     void applyVolume();
     void watchKeys(const char *path);
+    void handleVolumeKey(int code,int value);
     void handleClient(QLocalSocket *client);
     ScreenController *m_display;
     WeatherClient *m_weather=nullptr;

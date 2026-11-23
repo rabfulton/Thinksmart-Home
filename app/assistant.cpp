@@ -309,7 +309,7 @@ QString VoiceAssistant::previewPath()const{
 }
 bool VoiceAssistant::previewAvailable()const{return QFileInfo(previewPath()).isReadable();}
 void VoiceAssistant::previewVoice(){
-    if(!DeviceConfig::enabled("assistant")||m_controller->calls()->busy()||m_controller->cast()->busy()||m_active||m_display->sleeping()||m_display->powerPending()||m_controller->audioLab()->running())return;
+    if(!DeviceConfig::enabled("assistant")||m_controller->calls()->busy()||m_controller->cast()->busy()||m_controller->games()->busy()||m_active||m_display->sleeping()||m_display->powerPending()||m_controller->audioLab()->running())return;
     if(!previewAvailable()){stopVoicePreview();m_previewProblem="No saved preview for this voice.";emit changed();return;}
     m_previewProblem.clear();m_preview.play(previewPath());m_display->activity();
 }
@@ -330,7 +330,7 @@ void VoiceAssistant::setVad(const QString &value){
     m_vad=value;QSettings().setValue("assistant/vad",value);emit changed();
 }
 void VoiceAssistant::start(){
-    if(!m_enabled||m_active||m_controller->calls()->busy()||m_controller->cast()->busy()||m_audio.state()!=QProcess::NotRunning)return;
+    if(!m_enabled||m_active||m_controller->calls()->busy()||m_controller->cast()->busy()||m_controller->games()->busy()||m_audio.state()!=QProcess::NotRunning)return;
     stopVoicePreview();
     loadConfiguration(!sharedAudioEnabled());if(!m_configured||!m_prompts.ready())return;
     if(isLive()&&!sharedAudioEnabled()){fail("Live requires the shared audio setup. Enable shared audio first.");return;}

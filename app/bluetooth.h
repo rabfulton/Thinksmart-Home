@@ -54,6 +54,8 @@ class BluetoothAudio:public QObject {
     Q_PROPERTY(QString confirmationName READ confirmationName NOTIFY changed)
     Q_PROPERTY(QString confirmationCode READ confirmationCode NOTIFY changed)
     Q_PROPERTY(bool confirmationPending READ confirmationPending NOTIFY changed)
+    Q_PROPERTY(QVariantList controllers READ controllers NOTIFY changed)
+    Q_PROPERTY(bool controllerScanning READ controllerScanning NOTIFY changed)
     Q_PROPERTY(QVariantList devices READ devices NOTIFY changed)
 public:
     explicit BluetoothAudio(QObject *parent=nullptr);
@@ -73,6 +75,15 @@ public:
     QString confirmationCode() const{return m_confirmationCode;}
     bool confirmationPending() const{return !m_confirmationName.isEmpty();}
     QVariantList devices() const{return m_devices;}
+    QVariantList controllers()const{return m_controllers;}
+    bool controllerScanning()const{return m_controllerTimer.isActive();}
+    static bool isController(const QVariantMap &properties);
+    Q_INVOKABLE void setControllerSetup(bool active);
+    Q_INVOKABLE void scanControllers();
+    Q_INVOKABLE void pairController(const QString &path);
+    Q_INVOKABLE void disconnectController(const QString &path);
+    Q_INVOKABLE void forgetController(const QString &path);
+    bool knownController(const QString &path)const;
     bool allowedDevice(const QString &path) const;
     void askConfirmation(const QString &device,const QString &pin);
     void cancelConfirmation();
@@ -91,6 +102,9 @@ public:
 signals:
     void changed();
 private:
+#ifdef THINKSMART_VOICE_TESTING
+    friend class HomeUiTests;
+#endif
     friend class PairingAgent;
     void registerAgent();
     void setAdapter(const QString &key,const QVariant &value);
@@ -98,9 +112,9 @@ private:
     QDBusConnection m_bus;
     PairingAgent m_agent;
     QProcess m_receiver;
-    QTimer m_poll,m_pairTimer;
+    QTimer m_poll,m_pairTimer,m_controllerTimer,m_controllerPoll;
     BluezObjects m_objects;
-    QVariantList m_devices;
+    QVariantList m_devices,m_controllers;
     QSet<QString> m_approved;
     QString m_adapter,m_device,m_player,m_phoneName,m_trackTitle,m_trackArtist,m_playState,m_problem,m_confirmationName,m_confirmationCode;
     bool m_active=false,m_registered=false,m_refreshing=false,m_streaming=false;

@@ -32,6 +32,7 @@ module registrations.
 | --- | --- | --- |
 | `assistant` | Voice settings/conversations, local wake word and orb | OpenAI credentials; optional audio/wake setup in [VOICE.md](VOICE.md) |
 | `calls` | Private audio/video calls, local camera preview, compact contacts, fullscreen controls and ringing/video settings | [Calling guide](CALLS.md); Baresip, Tailscale peer configuration and optional upstream camera stack; off by default |
+| `games` | Controller game launcher, recently played, Bluetooth pairing and input testing | [Games guide](GAMES.md); optional SDL2 game packages; off by default |
 | `cast` | Phone screen mirroring, fullscreen video and automatic Wi-Fi restoration | [Miracast guide](MIRACAST.md); optional MiracleCast receiver and P2P Wi-Fi; off by default |
 | `tvarchive` | Classic TV series/episodes, saved progress, random play and autoplay | [TV Archive guide](TV-ARCHIVE.md); no key; disabled by default |
 | `audiobooks` | LibriVox widget, discovery, chapter playback and saved positions | [Audiobook guide](AUDIOBOOKS.md); no key; disabled by default |

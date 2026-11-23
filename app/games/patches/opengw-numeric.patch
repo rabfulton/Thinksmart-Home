@@ -1,0 +1,52 @@
+--- a/entity.cpp
++++ b/entity.cpp
+@@ -19,6 +19,10 @@
+ entity::entity()
+     : mType(ENTITY_TYPE_UNDEF)
+ {
++    mAngle = 0;
++    mRotationRate = 0;
++    mRadius = 0;
++    mScale = 1;
+     mEnemyPoolIndex = -1;
+     setState(ENTITY_STATE_INACTIVE);
+     mSpawnTime = 40;
+--- a/sincos.cpp
++++ b/sincos.cpp
+@@ -1,5 +1,6 @@
+ #define _USE_MATH_DEFINES
+ #include <math.h>
++#include <cmath>
+ #include "sincos.h"
+ #include "mathutils.h"
+ 
+@@ -29,16 +30,21 @@
+     }
+ }
+ 
+-float get_sin(float i)
++static int table_index(float angle)
+ {
+-    i = mathutils::wrapRadians(i);
+-    i = i/RADIAN;
+-    return sin_table[(int)(i*NUM_ENTRIES)];
++    if (!std::isfinite(angle)) return 0;
++    const float wrapped = mathutils::wrapRadians(angle);
++    const int index = static_cast<int>((wrapped / RADIAN) * NUM_ENTRIES);
++    // A tiny negative angle can round to exactly one turn when wrapped.
++    return index >= 0 && index < NUM_ENTRIES ? index : 0;
+ }
+ 
+-float get_cos(float i)
++float get_sin(float angle)
+ {
+-    i = mathutils::wrapRadians(i);
+-    i = i/RADIAN;
+-    return cos_table[(int)(i*NUM_ENTRIES)];
++    return sin_table[table_index(angle)];
+ }
++
++float get_cos(float angle)
++{
++    return cos_table[table_index(angle)];
++}

@@ -1,0 +1,11 @@
+FROM thinksmart-qt-builder:debian13
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    libsdl2-dev:amd64 libsdl2-dev:arm64 \
+    libsdl2-mixer-dev:amd64 libsdl2-mixer-dev:arm64 \
+    && rm -rf /var/lib/apt/lists/*
+
+# Gunroar's source port uses D; LÖVE is also used for local Ascent DX checks.
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    gdc gdc-aarch64-linux-gnu \
+    libglu1-mesa-dev:amd64 libglu1-mesa-dev:arm64 love:amd64 \
+    && rm -rf /var/lib/apt/lists/*

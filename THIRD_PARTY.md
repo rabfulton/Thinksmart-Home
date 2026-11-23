@@ -8,6 +8,7 @@ drivers, models or linked libraries. Preserve their notices when redistributing.
 
 | Files | Upstream / terms | Included notice |
 | --- | --- | --- |
+| `app/third_party/libretro/` | Libretro API header from the pinned MAME 2003-Plus tree; MIT | [LICENSE](app/third_party/libretro/LICENSE), [SOURCE](app/third_party/libretro/SOURCE) |
 | `app/third_party/chess/` | Disservin chess-library 0.9.11; MIT | [LICENSE](app/third_party/chess/LICENSE), [SOURCE](app/third_party/chess/SOURCE) |
 | `app/third_party/microfrontend/tensorflow/` | TensorFlow Lite Micro frontend, via pinned rhasspy/pymicro-features; Apache-2.0 | [LICENSE](app/third_party/microfrontend/LICENSE), [provenance](app/third_party/microfrontend/SOURCE.json); copyright headers retained |
 | `app/third_party/microfrontend/kissfft/` | KissFFT; BSD-style licence | [LICENSE](app/third_party/microfrontend/kissfft/LICENSE) |
@@ -15,6 +16,50 @@ drivers, models or linked libraries. Preserve their notices when redistributing.
 | `app/assets/chess/` | Colin M. L. Burnett chess artwork; selected BSD-3-Clause terms | [LICENSE and source links](app/assets/chess/LICENSE) |
 
 ## Dependencies fetched or installed separately
+
+- **Optional games:** checksum-pinned build recipes download Hydra Castle Labyrinth
+  (upstream GPL-2.0), ccleste (no explicit licence in the pinned repository;
+  redistribution permission unresolved), and Full Tilt! Pinball (MIT engine,
+  original game data supplied separately). No complete game source tree, executable or assets
+  are included in this repository's public export. The installer preserves
+  available notices and records the exact source revision. The SDL2 Hydra input
+  patch retains GPL-2.0 terms; see its [provenance](app/games/patches/SOURCE).
+  Its bundled xBRZ scaler retains GPL-3.0 terms and the upstream MAME linking
+  exception; both scaler notices are kept in installed game packages.
+  The virtual-controller regression is separate original MIT test code.
+  See [GAMES.md](docs/GAMES.md).
+- **OpenGW:** the optional SDL2 ARM port by Felipe Comparim, based on Peter
+  Hirschberg’s Open Geometry Wars r42, retains GPL-3.0. The installer keeps its
+  COPYING/LICENSE notices and LodePNG zlib attribution. Source is pinned in the
+  Games build catalogue. Our numeric-initialisation/lookup patch retains GPL-3.0;
+  see its [provenance](app/games/patches/opengw/SOURCE). No game binary, complete
+  source tree, artwork or audio is exported.
+- **Gunroar:** optional Kenta Cho game via the pinned Cebion SDL2/D port;
+  BSD-2-Clause, with Boost-1.0 SDL bindings. Its source patch retains the original
+  terms; see [provenance](app/games/patches/gunroar/SOURCE) and
+  [licence](app/games/patches/gunroar/LICENSE). The separate controller bridge,
+  launcher and tests are original MIT code. Downloaded game source/assets are
+  excluded from public exports.
+- **Ascent DX:** proprietary game by Apskeppet AB/Johan Peitz, with music/sound
+  by Brent Houston. Only our MIT LÖVE adapter and build recipe are included.
+  Users supply the PortMaster ZIP privately; its permission to distribute via
+  PortMaster is not a general open-source licence. Game code, art, audio and
+  PortMaster's permission correspondence are never exported. LÖVE is a
+  separately installed zlib-licensed runtime, with its own dependency notices.
+- **MAME 2003-Plus:** optional emulator core, pinned by revision/checksum in
+  `app/data/games/mame.json`. It retains the classic MAME non-commercial licence,
+  with individual upstream/backport notices; it is not MIT or GPL-2.0. Installed
+  packages include `LICENSE.core.md` and exact source provenance. The Uo Poko
+  World-set patch retains the emulator source's terms; see its
+  [provenance](app/games/patches/mame2003/SOURCE) and
+  [licence](app/games/patches/mame2003/LICENSE). ROM checksum metadata was checked
+  against BSD-3-Clause official MAME source. Our separate SDL player, launchers,
+  build tools and tests are original MIT code. No complete emulator source tree,
+  binary, ROM content or game artwork is included in the public export.
+- **SDL_GameControllerDB:** optional zlib-licensed controller mappings fetched
+  and checksum-verified by `tools/build-games.py`; its licence is installed
+  alongside the database. SDL2 and SDL2_mixer are system dependencies under
+  their upstream zlib terms. Our launcher, build tools and input helper are MIT.
 
 - **MiracleCast:** optional Miracast receiver, pinned and checksum-verified by
   `tools/fetch-cast.py`, under LGPL-2.1-or-later. The installer retains its

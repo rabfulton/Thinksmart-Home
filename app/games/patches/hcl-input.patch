@@ -1,0 +1,136 @@
+--- a/src/sdl2/input.c
++++ b/src/sdl2/input.c
+@@ -28,36 +28,41 @@
+ 
+ int useJoystick = 1;
+ 
++void Input_CloseJoystick();
++
+ void Input_InitJoystick()
+ {
+-	SDL_InitSubSystem(SDL_INIT_GAMECONTROLLER | SDL_INIT_JOYSTICK);
+-	int n = SDL_NumJoysticks();
+-	if (n) {
+-		if(SDL_IsGameController(0)) {
+-			controller = SDL_GameControllerOpen(0);
+-			SDL_GameControllerEventState(SDL_ENABLE);
+-			const char *name = SDL_GameControllerNameForIndex(0);
+-			printf("Using controller %s\n", name?name:"with no name");
+-		} else {
+-			joy1 = SDL_JoystickOpen(0);
+-			SDL_JoystickEventState(SDL_ENABLE);
+-			const char *name = SDL_JoystickName(joy1);
+-			printf("Using joystick %s\n", name?name:"with no name");
+-		}
+-	} else {
+-		joy1 = NULL;
+-		controller = NULL;
+-	}
++    if (!SDL_WasInit(SDL_INIT_GAMECONTROLLER)) SDL_InitSubSystem(SDL_INIT_GAMECONTROLLER);
++    if (controller && SDL_GameControllerGetAttached(controller)) return;
++    if (joy1 && SDL_JoystickGetAttached(joy1)) return;
++    Input_CloseJoystick();
++    for (int i = 0; i < SDL_NumJoysticks(); ++i) {
++        if (SDL_IsGameController(i)) {
++            controller = SDL_GameControllerOpen(i);
++            if (controller) break;
++        }
++    }
++    if (!controller && SDL_NumJoysticks()) joy1 = SDL_JoystickOpen(0);
++    SDL_GameControllerEventState(SDL_ENABLE);
++    SDL_JoystickEventState(SDL_ENABLE);
+ }
+ 
+ void Input_CloseJoystick()
+ {
+-	if(joy1)
+-		SDL_JoystickClose(joy1);
+-	joy1 = NULL;
+-	if(controller)
+-		SDL_GameControllerClose(controller);
+-	controller = NULL;
++    if (controller) SDL_GameControllerClose(controller);
++    if (joy1) SDL_JoystickClose(joy1);
++    joy1 = NULL;
++    controller = NULL;
++    jUp = jDown = jLeft = jRight = 0;
++    jFaceUp = jFaceDown = jFaceLeft = jFaceRight = 0;
++    jL = jR = jStart = jSelect = jAccept = jDecline = 0;
++    axisX = axisY = 0;
++}
++
++static SDL_JoystickID Input_Instance()
++{
++    SDL_Joystick *joystick = controller ? SDL_GameControllerGetJoystick(controller) : joy1;
++    return joystick ? SDL_JoystickInstanceID(joystick) : -1;
+ }
+ 
+ void Input_KeyEvent(SDL_Event* evt)
+@@ -104,7 +109,7 @@
+ void Input_JoyAxisEvent(SDL_Event* evt) {
+ 	if(controller)
+ 		return;
+-	if(evt->jaxis.which!=0)
++	if(evt->jaxis.which!=Input_Instance())
+ 		return;
+ 	#define DEADZONE 32
+ 	if(evt->jaxis.axis==0) {
+@@ -124,7 +129,7 @@
+ void Input_JoyEvent(SDL_Event* evt) {
+ 	if(controller)
+ 		return;
+-	if(evt->jbutton.which!=0)
++	if(evt->jbutton.which!=Input_Instance())
+ 		return;
+ 	int w = (evt->type==SDL_JOYBUTTONDOWN)?1:0;
+ 	switch(evt->jbutton.button)
+@@ -143,7 +148,7 @@
+ void Input_JoyHatEvent(SDL_Event* evt) {
+ 	if(controller)
+ 		return;
+-	if(evt->jhat.which!=0)
++	if(evt->jhat.which!=Input_Instance())
+ 		return;
+ 	if(evt->jhat.hat!=0)
+ 		return;
+@@ -155,7 +160,7 @@
+ }
+ 
+ void Input_ControlButtonEvent(SDL_Event* evt) {
+-	if(evt->cbutton.which!=0)
++	if(evt->cbutton.which!=Input_Instance())
+ 		return;
+ 	int w = (evt->cbutton.state==SDL_PRESSED)?1:0;
+ 	switch(evt->cbutton.button)
+@@ -182,7 +187,7 @@
+ #define STICK_Y SDL_CONTROLLER_AXIS_LEFTY
+ #endif
+ void Input_ControlAxisEvent(SDL_Event* evt) {
+-	if(evt->caxis.which!=0)
++	if(evt->caxis.which!=Input_Instance())
+ 		return;
+ 	#define DEADZONE 32
+ 	if(evt->caxis.axis==STICK_X) {
+--- a/src/sdl2/system.c
++++ b/src/sdl2/system.c
+@@ -4,6 +4,7 @@
+ 
+ char quitGame = 0;
+ 
++void Input_InitJoystick();
+ void Input_KeyEvent(SDL_Event* evt);
+ void Input_JoyEvent(SDL_Event* evt);
+ void Input_JoyAxisEvent(SDL_Event* evt);
+@@ -18,6 +19,12 @@
+     {
+         switch(evt.type)
+         {
++            case SDL_JOYDEVICEADDED:
++            case SDL_JOYDEVICEREMOVED:
++            case SDL_CONTROLLERDEVICEADDED:
++            case SDL_CONTROLLERDEVICEREMOVED:
++                Input_InitJoystick();
++                break;
+             case SDL_QUIT:
+                 quitGame = 1;
+                 return 0;

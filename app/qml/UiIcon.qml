@@ -19,6 +19,7 @@ Canvas {
         function line(x,y,a,b) { c.moveTo(x,y); c.lineTo(a,b) }
         c.beginPath()
         switch(name) {
+        case "gamepad": c.lineWidth=strokeWidth>0 ? strokeWidth : 1.15;c.moveTo(7,6);c.lineTo(17,6);c.bezierCurveTo(22,6,24,20,19,18);c.lineTo(15,15);c.lineTo(9,15);c.lineTo(5,18);c.bezierCurveTo(0,20,2,6,7,6);line(6,9,6,13);line(4,11,8,11);c.moveTo(18,9);c.arc(17,9,1,0,Math.PI*2);c.moveTo(21,12);c.arc(20,12,1,0,Math.PI*2);break
         case "call": c.moveTo(5,3);c.lineTo(9,3);c.lineTo(11,8);c.lineTo(8,10);c.quadraticCurveTo(10,14,14,16);c.lineTo(16,13);c.lineTo(21,15);c.lineTo(21,19);c.quadraticCurveTo(20,23,15,20);c.quadraticCurveTo(5,15,3,7);c.quadraticCurveTo(2,3,5,3);break
         case "camera": c.rect(2,5,13,14);line(15,9,22,5);line(22,5,22,19);line(22,19,15,15);break
         case "news": c.lineWidth=0.65; c.rect(3,3,18,18); c.rect(6,6,5,6); line(14,6,18,6); line(14,9,18,9); line(6,15,18,15); line(6,18,18,18); break

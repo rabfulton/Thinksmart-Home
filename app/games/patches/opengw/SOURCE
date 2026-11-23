@@ -1,0 +1,9 @@
+OpenGW r42 SDL2 ARM port integration patch.
+Upstream: https://github.com/felipecomparim/opengw-rgb30-macos
+Revision: 1538cc8859a12857a38df2d030b3dfc2f19ff955
+Modified entity/trigonometry code retains upstream GPL-3.0 terms.
+Initialise entity rotations and safely index lookup tables at wrap boundaries.
+Our separate numeric regression test is MIT.
+Controller integration: open/refresh controllers before main-menu event processing.
+Includes a virtual-controller event test of New Game before any gameplay getter.
+This patch retains the upstream GPL-3.0 terms.

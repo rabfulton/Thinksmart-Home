@@ -1,0 +1,8 @@
+{
+  "version": "MAME 2003-Plus",
+  "revision": "1bfe3c273ac2bb5ee3ca37e589127b83a8341305",
+  "archive": "https://codeload.github.com/libretro/mame2003-plus-libretro/tar.gz/1bfe3c273ac2bb5ee3ca37e589127b83a8341305",
+  "sha256": "0f3490e18b85a554f7749f9dc7dcd0b9b7a56988adebba75dbcccc2af6e52f40",
+  "repository": "https://github.com/libretro/mame2003-plus-libretro",
+  "license": "Classic MAME non-commercial licence; see LICENSE.core.md"
+}
