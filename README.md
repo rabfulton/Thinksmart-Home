@@ -9,9 +9,9 @@ Choose your modules, arrange up to six widgets per page, and use the device in
 landscape or portrait. A coding agent can build and customise your installation
 from this repository; your accounts, prompts and household settings stay private.
 
-![ThinkSmart Home dashboard](docs/screenshots/home-landscape.png)
+![ThinkSmart Home: a ThinkSmart View showing the AI assistant, with voice, media, everyday tools and customisation features](docs/screenshots/thinksmart-home-hero.png)
 
-*Screenshots use demonstration data.*
+*Product illustration with a demo screen. Screenshots below use demonstration data.*
 
 ## Start with your coding agent
 

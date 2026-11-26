@@ -128,7 +128,11 @@ content and are fetched at runtime. Follow the relevant services' terms.
 Voice-preview recordings, personal wake recordings, personalised model weights
 and demo firmware images are excluded from the public export. Users may install
 their own appropriately licensed previews and models locally. The included PNG
-screenshots are rendered from our UI with synthetic demonstration data.
+screenshots are rendered from our UI with synthetic demonstration data. The
+README hero, `docs/screenshots/thinksmart-home-hero.png`, is an AI-generated
+product illustration using the demo assistant screenshot as a visual reference;
+it is not a photograph or an exact screen capture. Lenovo and ThinkSmart names
+and marks remain their owners' trademarks. See the [hero production notes](docs/README-HERO.md).
 
 Useful upstream projects:
 [ThinkSmart Debian](https://github.com/m0s4ik/thinksmart-view-debian),
