@@ -45,7 +45,17 @@ private slots:
         controller(false);GamesClient games;games.setActive(true);QVERIFY(!games.controllerConnected());controller(true);QTRY_VERIFY(games.controllerConnected());
         QTRY_COMPARE(games.m_monitor.state(),QProcess::Running);controller(false);QTRY_VERIFY(!games.controllerConnected());QTRY_COMPARE(games.m_monitor.state(),QProcess::NotRunning);
         controller(true);QTRY_VERIFY(games.controllerConnected());QTRY_COMPARE(games.m_monitor.state(),QProcess::Running);
-        games.setActive(false);QVERIFY(games.m_controllerWatch.directories().isEmpty());QTRY_COMPARE(games.m_monitor.state(),QProcess::NotRunning);QVERIFY(!games.m_navigationRepeat.isActive());
+        games.setActive(false);QVERIFY(!games.m_controllerWatch.directories().isEmpty());QTRY_COMPARE(games.m_monitor.state(),QProcess::NotRunning);QVERIFY(!games.m_navigationRepeat.isActive());
+    }
+    void idleHotplugNotifiesOnceWithoutPollingOrAutoplay(){
+        controller(false);GamesClient games;QSignalSpy arrived(&games,&GamesClient::controllerArrived),audio(&games,&GamesClient::audioRequested);
+        QVERIFY(!games.m_controllerWatch.directories().isEmpty());
+        controller(true);QTRY_COMPARE(arrived.size(),1);QVERIFY(games.controllerConnected());
+        games.checkController();games.updateControllerWatch();QCOMPARE(arrived.size(),1);
+        QCOMPARE(games.m_monitor.state(),QProcess::NotRunning);QCOMPARE(audio.size(),0);QVERIFY(!games.busy());
+        GamesClient alreadyConnected;QSignalSpy startup(&alreadyConnected,&GamesClient::controllerArrived);
+        alreadyConnected.checkController();QCOMPARE(startup.size(),0);
+        controller(false);QTRY_VERIFY(!games.controllerConnected());controller(true);QTRY_COMPARE(arrived.size(),2);
     }
     void lastPlayedOrderPersistsOnlyAfterLaunch(){
         QDir().mkpath(dir.filePath("hcl"));write("hcl/game","#!/bin/sh\nexec sleep 30\n");QFile::setPermissions(dir.filePath("hcl/game"),QFile::ReadOwner|QFile::WriteOwner|QFile::ExeOwner);

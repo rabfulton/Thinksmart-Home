@@ -5,8 +5,9 @@
 #include <QJsonObject>
 #include <QVariantList>
 #include <QFileSystemWatcher>
+#include <QSet>
 
-// Trusted installed catalogue, separate processes, and no work while idle.
+// Trusted installed catalogue; idle hotplug notifications do not run an input engine.
 class GamesClient:public QObject {
     Q_OBJECT
     Q_PROPERTY(bool enabled READ enabled CONSTANT)
@@ -41,6 +42,7 @@ signals:
     void audioRequested();
     void gameEnded();
     void navigationAction(const QString &action);
+    void controllerArrived();
 private:
 #ifdef THINKSMART_VOICE_TESTING
     friend class HomeUiTests;
@@ -69,6 +71,8 @@ private:
     int m_navigationDirection=0;
     bool m_navigationArmed=false,m_navigationAccept=false,m_navigationBack=false,m_monitorStopping=false;
     QFileSystemWatcher m_controllerWatch;
+    QSet<QString> m_controllerNodes;
+    bool m_controllerNodesKnown=false;
     QByteArray m_buffer;
 #ifdef THINKSMART_GAMES_TESTING
     friend class GamesTests;

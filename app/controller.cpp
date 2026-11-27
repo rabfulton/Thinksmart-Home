@@ -31,6 +31,10 @@ Controller::Controller(ScreenController *display,QObject *parent):QObject(parent
         m_calls.setPreviewActive(false);m_display->wake();releaseAudio();m_gamesClock.start();m_gamesHandoff.start();m_gamesActivity.start();
     });
     connect(&m_games,&GamesClient::changed,this,[this](){if(!m_games.busy()){m_gamesHandoff.stop();m_gamesActivity.stop();m_gameExitHold.stop();m_gameVolumeKeys.clear();}emit changed();});
+    connect(&m_games,&GamesClient::controllerArrived,this,[this](){
+        if(m_calls.busy()||m_cast.busy()||m_games.busy()||m_assistant.active()||m_audioLab.running()||m_restartPending||!m_alarmText.isEmpty()||(m_video&&m_wantPlay))return;
+        m_display->wake();emit openAppRequested("games");
+    });
     connect(&m_gamesHandoff,&QTimer::timeout,this,[this](){
         if(audioReleased()){m_gamesHandoff.stop();m_games.audioReady(true);}
         else if(m_gamesClock.elapsed()>3000){m_gamesHandoff.stop();m_games.audioReady(false);}

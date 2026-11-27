@@ -33,7 +33,7 @@ GamesClient::GamesClient(QObject *parent):QObject(parent),m_enabled(DeviceConfig
     connect(&m_controllerWatch,&QFileSystemWatcher::directoryChanged,this,[this](){
         updateControllerWatch();
         // udev may finish assigning permissions just after creating the node.
-        QTimer::singleShot(250,this,[this](){if(m_active||m_testing||busy())updateControllerWatch();});
+        QTimer::singleShot(250,this,[this](){if(m_enabled)updateControllerWatch();});
     });
     m_kill.setSingleShot(true);m_kill.setInterval(2000);
     connect(&m_kill,&QTimer::timeout,this,[this](){m_game.kill();});
@@ -57,7 +57,7 @@ GamesClient::GamesClient(QObject *parent):QObject(parent),m_enabled(DeviceConfig
     connect(&m_monitor,qOverload<int,QProcess::ExitStatus>(&QProcess::finished),this,[this](){
         resetNavigation();const bool restart=m_monitorStopping;m_monitorStopping=false;if(restart)updateMonitor();
     });
-    if(m_enabled)refresh();
+    if(m_enabled){refresh();updateControllerWatch();}
 }
 GamesClient::~GamesClient(){
     for(auto p:{&m_monitor,&m_game}){p->disconnect(this);if(p->state()!=QProcess::NotRunning){p->terminate();if(!p->waitForFinished(500)){p->kill();p->waitForFinished(500);}}}
@@ -171,7 +171,7 @@ bool GamesClient::capability(const QByteArray &value,int bit){
     bool ok=false;const auto flags=words[word].toULongLong(&ok,16);return ok&&(flags&(quint64(1)<<(bit%bits)));
 }
 bool GamesClient::checkController(){
-    bool connected=false;
+    QSet<QString> controllers;
     if(m_enabled)for(const auto &name:QDir(inputPath()).entryList({"event*"},QDir::Dirs|QDir::NoDotAndDotDot)){
         if(!QFileInfo(nodePath()+"/"+name).isReadable())continue;
         const auto base=inputPath()+"/"+name+"/device/capabilities/";
@@ -180,14 +180,17 @@ bool GamesClient::checkController(){
         const bool hasAxes=(capability(axisBits,ABS_X)&&capability(axisBits,ABS_Y))||(capability(axisBits,ABS_HAT0X)&&capability(axisBits,ABS_HAT0Y));
         const bool dpad=capability(keyBits,BTN_DPAD_UP)&&capability(keyBits,BTN_DPAD_DOWN)&&capability(keyBits,BTN_DPAD_LEFT)&&capability(keyBits,BTN_DPAD_RIGHT);
         if(!hasAxes&&!dpad)continue;
-        for(int key=BTN_JOYSTICK;key<BTN_DIGI;++key)if(capability(keyBits,key)){connected=true;break;}
-        if(connected)break;
+        for(int key=BTN_JOYSTICK;key<BTN_DIGI;++key)if(capability(keyBits,key)){controllers.insert(name);break;}
     }
+    const bool connected=!controllers.isEmpty();
+    const bool arrived=m_controllerNodesKnown&&std::any_of(controllers.begin(),controllers.end(),[this](const QString &node){return !m_controllerNodes.contains(node);});
+    m_controllerNodes=controllers;m_controllerNodesKnown=true;
     if(m_controllerConnected!=connected){m_controllerConnected=connected;if(connected&&m_problem=="Connect a controller before starting a game.")m_problem.clear();emit changed();}
+    if(arrived)emit controllerArrived();
     return connected;
 }
 void GamesClient::updateControllerWatch(){
-    if(m_enabled&&(m_active||m_testing||busy())){
+    if(m_enabled){
         if(m_controllerWatch.directories().isEmpty()&&QDir(nodePath()).exists())m_controllerWatch.addPath(nodePath());
         checkController();
     }else{

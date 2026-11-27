@@ -196,10 +196,15 @@ Hydra Castle; check other controller modes with the live tester.
 Play is disabled until a controller is connected. The launcher checks kernel
 input-device presence again immediately before starting a game, so a disconnect
 between displaying the list and tapping Play cannot bypass this check. Linux
-input-device notifications detect connection changes while Games is open. The
-shared SDL input helper reads buttons/sticks only during active controller
-browsing, testing or gameplay. Disabling Games or leaving its view removes the
-idle input watch and stops the helper when no game is running.
+input-device notifications detect controller connections even while the screen
+is asleep. With Games enabled, connecting a paired Bluetooth controller wakes
+the display and opens Games. It does not start a game, interrupt an active call,
+cast, game, voice conversation or video, or wake for an already-connected pad
+when the dashboard starts. This wakes screen sleep, not a powered-off device.
+The shared SDL input helper reads buttons/sticks only during active controller
+browsing, testing or gameplay. Leaving Games stops the helper when no game is
+running; only the lightweight connection notification remains. Disabling Games
+also removes that notification watch.
 
 The tester displays the detected controller and live input. Pair before
 starting a game: some older game ports only check for a controller at launch.

@@ -443,11 +443,27 @@ exec sleep 20
             QCOMPARE(controller1.height(),qreal(80));QVERIFY(controller2.top()>=controller1.bottom()+8);
             shot("games-controllers-"+orientation);
             media->phone()->cancelConfirmation();object("gamesControllersDialog")->setProperty("visible",false);
-            click("gamesBackButton");QTRY_COMPARE(window->property("selectedApp").toString(),QString());QVERIFY(media->games()->m_controllerWatch.directories().isEmpty());
+            click("gamesBackButton");QTRY_COMPARE(window->property("selectedApp").toString(),QString());QVERIFY(!media->games()->m_controllerWatch.directories().isEmpty());
         }
         QVERIFY(media->openApplication("games"));QTRY_COMPARE(window->property("selectedApp").toString(),QString("games"));
         QVERIFY(layout.open(QIODevice::ReadOnly));QCOMPARE(layout.readAll(),saved);
         QVERIFY2(warnings.isEmpty(),qPrintable(warnings.join("\n")));
+    }
+    void gamesControllerConnectionWakesAndOpens(){
+        QFile::remove(directory.filePath("games/input-nodes/event0"));QTRY_VERIFY(!media->games()->controllerConnected());
+        media->openAppRequested("home");QTRY_COMPARE(window->property("selectedApp").toString(),QString());
+        screen->sleep();QVERIFY(screen->sleeping());
+        write("games/input-nodes/event0","");QTRY_VERIFY(!screen->sleeping());
+        QTRY_COMPARE(window->property("selectedApp").toString(),QString("games"));
+        QVERIFY(!media->games()->busy());QVERIFY(!media->assistant()->active());
+        // Sleeping with an already-connected pad must stay asleep on rescans.
+        screen->sleep();media->games()->checkController();QVERIFY(screen->sleeping());
+        // Calls retain their screen and sleep state on controller arrival.
+        QFile::remove(directory.filePath("games/input-nodes/event0"));QTRY_VERIFY(!media->games()->controllerConnected());
+        const auto previousState=media->calls()->m_state;
+        const auto restoreState=qScopeGuard([&](){media->calls()->m_state=previousState;});
+        media->calls()->m_state="connected";write("games/input-nodes/event0","");QTRY_VERIFY(media->games()->controllerConnected());
+        QVERIFY(screen->sleeping());screen->wake();
     }
     void gamesControllerBrowsesLaunchesAndRespectsDialogs(){
         screen->wake();QVERIFY(media->openApplication("games"));QTRY_VERIFY(object("gamesLibraryList"));QTest::qWait(100);
