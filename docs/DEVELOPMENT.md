@@ -339,3 +339,20 @@ holds in both orders, independent sides, multiple controllers, disconnect, focus
 loss and UI capture. The engine routes these inputs through one aggregation
 helper so one release cannot cancel another held control. The optional probe
 initialises virtual trigger axes at rest and exercises overlapping holds.
+
+
+`puzzles-tests` checks disabled inactivity, touch entry, pencil toggling,
+undo/redo, separate saves and damaged-save recovery.
+`home-ui-tests puzzlesTouchAndLayout` checks real number-pad/board taps, new-game
+confirmation and landscape/portrait placement with local puzzle engines.
+
+`game2048-tests` checks all four directions, one merge per tile per turn, exact
+undo/redo and restart persistence, blocked moves, wins/game-over and damaged-save
+recovery. Puzzle tests also check the saved last-played ordering and migration
+from the prior last-game field. The focused display inhibitor test checks that
+auto dim/sleep pauses without changing timers or blocking manual screen-off.
+
+Net is covered by `puzzles-tests netRotationsLocksAndResume` and
+`home-ui-tests puzzlesNetTouchAndLayout`: rotations/inverse turns, locked-tile
+protection, touch-and-hold without an extra turn, undo/redo, independent
+resume/last-played ordering, wrapping generation and both orientations.

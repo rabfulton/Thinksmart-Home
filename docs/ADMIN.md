@@ -146,3 +146,12 @@ with `THINKSMART_TVARCHIVE_PROXY`; see [TV Archive](TV-ARCHIVE.md).
 Navidrome music queues: `~thinksmart/.local/share/ThinkSmart/Home/music/queue-*.json`
 (private metadata and selected track index, separated by server/account). They
 survive app upgrades and are managed under Music → Queue. See [Music](MUSIC.md).
+
+Puzzle progress and settings live in
+`~thinksmart/.local/share/ThinkSmart/Home/puzzles/`, with one upstream save per
+game and `state.json` for touch controls. Preserve this directory during upgrades;
+see [Puzzles](PUZZLES.md) for recovery and checks.
+
+Puzzles also stores 2048 board/score/best/undo history in `2048.json`; `state.json`
+includes last-played ordering. The screen-awake lock is temporary and does not
+change the saved display timers. See [Puzzles](PUZZLES.md).

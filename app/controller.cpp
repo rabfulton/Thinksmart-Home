@@ -320,7 +320,7 @@ void Controller::handleClient(QLocalSocket *client){
         else if(request=="next")next();else if(request=="previous")previous();
         else if(request.startsWith("open-app ")) {
             const QString app=request.mid(9);
-            if(QStringList{"assistant","weather","solar","radio","music","video","news","home","chess","notes","iptv","markets","audiobooks","tvarchive","recipes","calls","cast","games"}.contains(app)&&DeviceConfig::appEnabled(app)){m_display->wake();emit openAppRequested(app);}else valid=false;
+            if(QStringList{"assistant","weather","solar","radio","music","video","news","home","chess","notes","iptv","markets","audiobooks","tvarchive","recipes","calls","cast","games","puzzles"}.contains(app)&&DeviceConfig::appEnabled(app)){m_display->wake();emit openAppRequested(app);}else valid=false;
         }
         else if(request=="screen-off")m_display->sleep();
         else if(request=="wake")m_display->wake();
@@ -338,7 +338,7 @@ void Controller::handleClient(QLocalSocket *client){
         }
         else if(request!="status")valid=false;
         QJsonObject result{{"video",QJsonObject{{"visible",m_videoPlayer.visible()},{"decoder",m_videoPlayer.decoder()},{"controlError",m_videoPlayer.controlError()},{"diagnostics",m_videoPlayer.diagnostics()}}},{"position",m_position},{"duration",m_duration},{"state",state()},{"message",message()},{"source",m_source},{"radioId",m_radioId},{"title",title()},{"bluetooth",m_phone.snapshot()},{"audioLab",m_audioLab.snapshot()},{"assistant",m_assistant.snapshot()},{"volume",m_volume},{"muted",m_muted},{"display",m_display->status()}};
-        result.insert("system",m_systemStats.snapshot());result.insert("calls",m_calls.snapshot());result.insert("cast",m_cast.snapshot());result.insert("games",m_games.snapshot());
+        result.insert("system",m_systemStats.snapshot());result.insert("calls",m_calls.snapshot());result.insert("cast",m_cast.snapshot());result.insert("games",m_games.snapshot());result.insert("puzzles",m_puzzles.snapshot());
         if(!valid)result.insert("error","Unknown command or invalid argument");
         client->write(QJsonDocument(result).toJson(QJsonDocument::Compact)+'\n');client->disconnectFromServer();
     });

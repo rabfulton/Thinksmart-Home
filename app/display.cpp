@@ -45,7 +45,7 @@ ScreenController::ScreenController(QObject *parent):QObject(parent) {
     connect(&m_socket,&QLocalSocket::disconnected,this,[fail](){fail("Screen controls disconnected");});
     m_tick.setInterval(250);
     connect(&m_tick,&QTimer::timeout,this,[this](){
-        if(m_sleeping||m_powerPending)return;
+        if(m_sleeping||m_powerPending||m_idleInhibited)return;
         const qint64 elapsed=m_idle.elapsed();
         if(m_sleepSeconds>0&&elapsed>=m_sleepSeconds*1000LL) {sleep();return;}
         const bool dim=m_dimSeconds>0&&elapsed>=m_dimSeconds*1000LL;
@@ -62,7 +62,7 @@ ScreenController::~ScreenController(){
 }
 QJsonObject ScreenController::status() const {
     return {{"sleeping",m_sleeping},{"dimmed",m_dimmed},{"brightness",m_brightness},
-            {"dimSeconds",m_dimSeconds},{"sleepSeconds",m_sleepSeconds},{"powerPending",m_powerPending},
+            {"idleInhibited",m_idleInhibited},{"dimSeconds",m_dimSeconds},{"sleepSeconds",m_sleepSeconds},{"powerPending",m_powerPending},
             {"backlightPending",m_busy||m_applied!=m_target},{"error",m_error}};
 }
 void ScreenController::updateTarget() {
@@ -77,6 +77,9 @@ void ScreenController::flush() {
     m_reply.clear();m_busy=true;m_socket.abort();
     m_socket.connectToServer(qEnvironmentVariable("THINKSMART_POWER_SOCKET","/run/thinksmart-power/control.sock"));
     m_deadline.start();
+}
+void ScreenController::setIdleInhibited(bool value) {
+    if(m_idleInhibited==value)return;m_idleInhibited=value;activity();emit changed();
 }
 void ScreenController::activity() {
     if(m_sleeping||m_powerPending)return;

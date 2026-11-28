@@ -57,6 +57,7 @@ tools used by this project, ready for your own software and interface.
 | [TV / IPTV](docs/IPTV.md) | Internet TV directory, saved streams and fullscreen playback | Internet or your own stream links |
 | [News](docs/NEWS.md) | One or two configurable feeds, publisher presets and Hacker News comments | Internet; cached reading |
 | [Games](docs/GAMES.md) | Local controller games and optional MAME arcade titles | Optional game packages; Bluetooth or USB controller |
+| [Puzzles](docs/PUZZLES.md) | Native touchscreen Sudoku, Keen, Net and 2048, with saved progress | Offline; no keyboard or controller |
 | [Chess](docs/MODULES.md) | Theme-aware board, adjustable engine strength and either playing side | Local Arasan engine |
 | [Notes](docs/PERSONAL.md) | Saved notes, touch deletion and optional voice dictation | Local storage; Assistant for dictation |
 | [Bluetooth speaker](docs/MODULES.md) | Play audio from your phone through the device | BlueZ and BlueALSA |

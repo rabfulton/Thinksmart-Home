@@ -96,6 +96,14 @@ private slots:
         QTRY_VERIFY_WITH_TIMEOUT(display.sleeping(),4000);QTRY_COMPARE(actual(),0);
         display.wake();QVERIFY(!display.dimmed());QTRY_COMPARE(actual(),2048);
     }
+    void idleInhibitorKeepsAwakeWithoutChangingTimers(){
+        ScreenController display;QVERIFY(display.setIdleTimers(1,2));display.wake();display.setIdleInhibited(true);
+        QTest::qWait(2250);QVERIFY(!display.dimmed());QVERIFY(!display.sleeping());
+        QCOMPARE(display.dimSeconds(),1);QCOMPARE(display.sleepSeconds(),2);
+        display.sleep();QVERIFY(display.sleeping()); // Manual sleep still works.
+        display.setIdleInhibited(false);QVERIFY(display.sleeping());
+        display.wake();QTRY_VERIFY_WITH_TIMEOUT(display.sleeping(),3000);
+    }
     void settingsValidateAndPersist() {
         {
             ScreenController display;

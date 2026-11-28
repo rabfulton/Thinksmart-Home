@@ -13,6 +13,7 @@ public:
         {"radio","Radio","Favourites and worldwide internet stations","radio",{},"radio."},
         {"weather","Weather","Local weather and forecasts","weather",{},"weather."},
         {"news","News","World, finance and Hacker News","news","news",{}},
+        {"puzzles","Puzzles","Touchscreen Sudoku, Keen, Net and 2048, with saved progress","puzzles","puzzles",{},false},
         {"chess","Chess","Local chess game and engine","chess","chess",{}},
         {"notes","Notes","Notes, dictation and personal actions","notes","notes","notes."},
         {"bluetooth","Bluetooth speaker","Phone audio; needs BlueZ and BlueALSA","music",{},{}},

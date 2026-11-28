@@ -18,7 +18,8 @@
     "recipes": false,
     "calls": false,
     "cast": false,
-    "games": false
+    "games": false,
+    "puzzles": false
   },
   "weather": {
     "name": "London",

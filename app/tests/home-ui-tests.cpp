@@ -187,6 +187,9 @@ exec sleep 20
         QDir(directory.filePath("personal")).removeRecursively();
         const bool publicScreenshots=QByteArray(QTest::currentTestFunction())=="capturePublicScreenshots";
         QJsonObject modules;
+        if(QByteArray(QTest::currentTestFunction()).startsWith("puzzles"))modules.insert("puzzles",true);
+        qputenv("THINKSMART_PUZZLES_DIR",directory.filePath("puzzles").toUtf8());
+        QDir(directory.filePath("puzzles")).removeRecursively();
         if(QByteArray(QTest::currentTestFunction()).startsWith("games"))modules.insert("games",true);
         qputenv("THINKSMART_GAMES_ROOT",directory.filePath("games").toUtf8());
         if(QByteArray(QTest::currentTestFunction()).startsWith("games")){
@@ -406,6 +409,61 @@ exec sleep 20
             auto video=window->findChild<QObject*>("callVideo");QVERIFY(video);QVERIFY(!video->property("active").toBool());
         }
         QVERIFY(!media->calls()->busy());QVERIFY(!media->assistant()->active());click("callsBack");QTRY_COMPARE(window->property("selectedApp").toString(),QString(""));
+    }
+    void puzzlesTouchAndLayout(){
+        screen->wake();media->openApplication("puzzles");QTRY_COMPARE(window->property("selectedApp").toString(),QString("puzzles"));
+        auto client=media->puzzles();QVERIFY(client->choosing());QVERIFY(!client->ready());
+        for(const auto &size:{QSize(1280,800),QSize(800,1280)}){
+            window->resize(size);QTest::qWait(100);click("puzzleChoice_keen");
+            QTRY_VERIFY_WITH_TIMEOUT(client->ready()&&!client->busy(),10000);QCOMPARE(client->order(),6);
+            auto board=qobject_cast<QQuickItem *>(object("puzzleBoard"));auto controls=qobject_cast<QQuickItem *>(object("puzzleControls"));QVERIFY(board);QVERIFY(controls);
+            QCOMPARE(qRound(board->width()),qRound(board->height()));QVERIFY(board->width()>500);
+            auto boardPos=board->mapToScene(QPointF());auto panelPos=controls->mapToScene(QPointF());
+            if(size.width()>size.height()){QVERIFY(panelPos.x()>=boardPos.x()+board->width());QVERIFY(board->height()>window->height()*.7);QVERIFY(controls->width()>=390);}
+            else QVERIFY(panelPos.y()>=boardPos.y()+board->height());
+            for(const auto *name:{"puzzlesHelp","puzzleKeepAwake","puzzleNumber_4","puzzleErase","puzzlePencil","puzzleUndo","puzzleRedo","puzzleNew"}){
+                auto item=qobject_cast<QQuickItem *>(object(name));QVERIFY(item);const auto pos=item->mapToScene(QPointF());QVERIFY(pos.x()>=0);QVERIFY(pos.y()>=0);QVERIFY(pos.x()+item->width()<=window->width());QVERIFY(pos.y()+item->height()<=window->height());QVERIFY(item->height()>=60);
+            }
+            click("puzzleKeepAwake");QVERIFY(client->keepAwake());QVERIFY(screen->idleInhibited());
+            click("puzzleNumber_4");client->setPencil(false);click("puzzlePencil");
+            const auto cell=board->mapToScene(QPointF(board->width()/12,board->height()/12)).toPoint();
+            QTest::mouseClick(window,Qt::LeftButton,Qt::NoModifier,cell);QTRY_VERIFY(client->canUndo());click("puzzleUndo");QVERIFY(client->canRedo());click("puzzleRedo");
+            click("puzzleNew");QTest::qWait(60);click("puzzleConfirmNew");QTRY_VERIFY_WITH_TIMEOUT(!client->busy(),10000);QCOMPARE(client->order(),6);
+            const auto capture=qEnvironmentVariable("THINKSMART_CAPTURE_DIR");
+            auto shot=[&](const QString &name){if(capture.isEmpty())return;QDir().mkpath(capture);QTest::qWait(100);QVERIFY(window->grabWindow().save(capture+QString("/%1-%2.png").arg(name).arg(size.width())));};shot("keen");
+            click("puzzleChooseBack");QVERIFY(client->choosing());QVERIFY(!screen->idleInhibited());QCOMPARE(client->games()[0].toMap().value("id").toString(),QString("keen"));
+            click("puzzleChoice_solo");QTRY_VERIFY_WITH_TIMEOUT(client->ready()&&!client->busy(),10000);shot("sudoku");click("puzzleChooseBack");
+            click("puzzleChoice_2048");QVERIFY(client->tiles()->ready());click("puzzleNew");QTest::qWait(60);click("puzzleConfirmNew");
+            auto tileBoard=qobject_cast<QQuickItem *>(object("board2048"));QVERIFY(tileBoard);
+            const auto start=tileBoard->mapToScene(QPointF(tileBoard->width()*.7,tileBoard->height()*.5)).toPoint();
+            const auto end=tileBoard->mapToScene(QPointF(tileBoard->width()*.2,tileBoard->height()*.5)).toPoint();
+            const auto touch=QTest::createTouchDevice();
+            QTest::touchEvent(window,touch).press(0,start,window);
+            QTest::touchEvent(window,touch).move(0,end,window);QTest::qWait(30);
+            QTest::touchEvent(window,touch).release(0,end,window);QCoreApplication::processEvents();
+            if(!client->tiles()->canUndo()){QTest::mousePress(window,Qt::LeftButton,Qt::NoModifier,end);QTest::mouseMove(window,start,40);QTest::mouseRelease(window,Qt::LeftButton,Qt::NoModifier,start);}
+            QTRY_VERIFY(client->tiles()->canUndo());click("puzzleUndo");QVERIFY(client->tiles()->canRedo());click("puzzleRedo");shot("2048");
+            click("puzzleKeepAwake");QVERIFY(screen->idleInhibited());click("puzzleChooseBack");QVERIFY(!screen->idleInhibited());
+            QCOMPARE(client->games()[0].toMap().value("id").toString(),QString("2048"));shot("puzzle-picker");
+        }
+        click("puzzlesBack");QTRY_COMPARE(window->property("selectedApp").toString(),QString());QVERIFY(!client->active());QVERIFY(!screen->idleInhibited());
+    }
+    void puzzlesNetTouchAndLayout(){
+        screen->wake();media->openApplication("puzzles");auto client=media->puzzles();
+        for(const auto &size:{QSize(1280,800),QSize(800,1280)}){
+            window->resize(size);QTest::qWait(80);click("puzzleChoice_net");QTRY_VERIFY_WITH_TIMEOUT(client->ready()&&!client->busy(),10000);
+            auto board=qobject_cast<QQuickItem *>(object("puzzleBoard"));QVERIFY(board);QVERIFY(board->width()>500);
+            for(const auto *name:{"netClockwise","netAnticlockwise","netLock","puzzleNew"}){auto item=qobject_cast<QQuickItem *>(object(name));QVERIFY(item);QVERIFY(item->isVisible());const auto rect=item->mapRectToScene(QRectF(0,0,item->width(),item->height()));QVERIFY(QRectF(0,0,window->width(),window->height()).contains(rect));}
+            click("netClockwise");const auto original=client->image();const QPoint cell=board->mapToScene(QPointF(board->width()*.1,board->height()*.1)).toPoint();
+            QTest::mouseClick(window,Qt::LeftButton,Qt::NoModifier,cell);QVERIFY(client->image()!=original);
+            click("netAnticlockwise");QTest::mouseClick(window,Qt::LeftButton,Qt::NoModifier,cell);QCOMPARE(client->image(),original);
+            const auto touch=QTest::createTouchDevice();QTest::touchEvent(window,touch).press(0,cell,window);QTest::qWait(650);QTest::touchEvent(window,touch).release(0,cell,window);QCoreApplication::processEvents();
+            const auto locked=client->image();QVERIFY(locked!=original);QTest::mouseClick(window,Qt::LeftButton,Qt::NoModifier,cell);QCOMPARE(client->image(),locked);
+            click("netLock");QTest::mouseClick(window,Qt::LeftButton,Qt::NoModifier,cell);QCOMPARE(client->image(),original);
+            click("puzzleUndo");QCOMPARE(client->image(),locked);click("puzzleRedo");QCOMPARE(client->image(),original);
+            const auto capture=qEnvironmentVariable("THINKSMART_CAPTURE_DIR");if(!capture.isEmpty()){QDir().mkpath(capture);QTest::qWait(80);QVERIFY(window->grabWindow().save(capture+QString("/net-%1.png").arg(size.width())));}
+            click("puzzleChooseBack");QVERIFY(client->choosing());QCOMPARE(client->games()[0].toMap().value("id").toString(),QString("net"));
+        }
     }
     void gamesNativePageAndControllerDialog(){
         screen->wake();QFile layout(DashboardConfig::path());QVERIFY(layout.open(QIODevice::ReadOnly));const auto saved=layout.readAll();layout.close();

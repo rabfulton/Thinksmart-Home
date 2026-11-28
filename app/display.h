@@ -10,6 +10,7 @@
 class ScreenController : public QObject {
     Q_OBJECT
     Q_PROPERTY(bool sleeping READ sleeping NOTIFY changed)
+    Q_PROPERTY(bool idleInhibited READ idleInhibited WRITE setIdleInhibited NOTIFY changed)
     Q_PROPERTY(bool dimmed READ dimmed NOTIFY changed)
     Q_PROPERTY(int brightness READ brightness NOTIFY changed)
     Q_PROPERTY(int dimSeconds READ dimSeconds NOTIFY changed)
@@ -20,6 +21,8 @@ class ScreenController : public QObject {
 public:
     explicit ScreenController(QObject *parent=nullptr);
     ~ScreenController() override;
+    bool idleInhibited() const { return m_idleInhibited; }
+    void setIdleInhibited(bool value);
     bool sleeping() const { return m_sleeping; }
     bool dimmed() const { return m_dimmed; }
     int brightness() const { return m_brightness; }
@@ -57,6 +60,6 @@ private:
     QSet<int> m_consumedKeys;
     QByteArray m_reply;
     QString m_error,m_pendingAction,m_sentAction,m_powerMessage;
-    bool m_sleeping=true,m_dimmed=false,m_swallowTouch=false,m_swallowMouse=false,m_powerPending=false,m_busy=false;
+    bool m_idleInhibited=false,m_sleeping=true,m_dimmed=false,m_swallowTouch=false,m_swallowMouse=false,m_powerPending=false,m_busy=false;
     int m_brightness=50,m_dimSeconds=60,m_sleepSeconds=300,m_target=0,m_applied=-1,m_sentBrightness=-1;
 };

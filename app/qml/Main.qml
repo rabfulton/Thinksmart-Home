@@ -72,8 +72,11 @@ ApplicationWindow {
     readonly property var currentPage: pageDefinitions[dashboardPages.currentIndex] || ({})
     readonly property bool browsingTv: selectedApp === "tvarchive" || selectedApp === "iptv" || (selectedApp === "" && currentPage.module === "iptv")
     readonly property bool musicQueueControls: home.modules.navidrome && musicLibrary.queueCount>0 && (home.source==="navidrome" || window.selectedApp==="music")
+    readonly property bool playingPuzzle: selectedApp === "puzzles" || (selectedApp === "" && currentPage.module === "puzzles")
     readonly property bool readingRecipe: selectedApp === "recipes" || (selectedApp === "" && currentPage.module === "recipes")
     readonly property bool pageRunning: selectedApp === "" && !dashboardPages.transitioning && !screenControl.sleeping
+    Binding { target: screenControl; property: "idleInhibited"; value: home.modules.puzzles && home.puzzles.active && !home.puzzles.choosing && home.puzzles.keepAwake }
+    Binding { target: home.puzzles; property: "active"; value: home.modules.puzzles && !screenControl.sleeping && (window.selectedApp === "puzzles" || (window.pageRunning && window.currentPage.module === "puzzles")) }
     Binding { target: chessGame; property: "active"; value: home.modules.chess && !screenControl.sleeping && (window.selectedApp === "chess" || (window.pageRunning && window.currentPage.module === "chess")) }
     Binding { target: home.newsSettings; property: "active"; value: home.modules.news && !screenControl.sleeping && (window.selectedApp === "news" || (window.pageRunning && window.currentPage.module === "news")) }
 
@@ -124,7 +127,7 @@ ApplicationWindow {
         Text { visible: !(window.inCallView || window.inCastView) && home.configProblem.length > 0; text: home.configProblem; color: Theme.danger; wrapMode: Text.WordWrap; Layout.fillWidth: true }
         StackLayout {
             Layout.fillWidth: true; Layout.fillHeight: true
-            currentIndex: window.selectedApp === "games" ? 17 : window.selectedApp === "cast" ? 16 : window.selectedApp === "calls" ? 15 : window.selectedApp === "chess" ? 12 : window.selectedApp === "notes" ? 13 : window.selectedApp === "news" ? 14 : window.selectedApp === "recipes" ? 11 : window.selectedApp === "tvarchive" ? 10 : window.selectedApp === "audiobooks" ? 9 : window.selectedApp === "markets" ? 8 : window.selectedApp === "iptv" ? 7 : window.selectedApp === "solar" ? 2 : (window.selectedApp === "music" ? 3 : (window.selectedApp === "video" ? 4 : (window.selectedApp === "weather" ? 5 : (window.selectedApp === "radio" ? 6 : (window.selectedApp.length ? 1 : 0)))))
+            currentIndex: window.selectedApp === "puzzles" ? 18 : window.selectedApp === "games" ? 17 : window.selectedApp === "cast" ? 16 : window.selectedApp === "calls" ? 15 : window.selectedApp === "chess" ? 12 : window.selectedApp === "notes" ? 13 : window.selectedApp === "news" ? 14 : window.selectedApp === "recipes" ? 11 : window.selectedApp === "tvarchive" ? 10 : window.selectedApp === "audiobooks" ? 9 : window.selectedApp === "markets" ? 8 : window.selectedApp === "iptv" ? 7 : window.selectedApp === "solar" ? 2 : (window.selectedApp === "music" ? 3 : (window.selectedApp === "video" ? 4 : (window.selectedApp === "weather" ? 5 : (window.selectedApp === "radio" ? 6 : (window.selectedApp.length ? 1 : 0)))))
             PathView {
                 id: dashboardPages; objectName: "dashboardPages"
                 clip: true; currentIndex: window.pageIndex("home"); model: window.pageNames.length; pathItemCount: count
@@ -150,7 +153,7 @@ ApplicationWindow {
                 // An axis-locked handler also supports touchscreen buttons and
                 // leaves vertical feed scrolling to the news lists.
                 DragHandler {
-                    id: swipe; target: null; yAxis.enabled: false; enabled: dashboardPages.count > 1
+                    id: swipe; target: null; yAxis.enabled: false; enabled: dashboardPages.count > 1 && !(window.currentPage.module === "puzzles" && !home.puzzles.choosing && home.puzzles.gameId === "2048")
                     property real origin: 0
                     property real draggedOffset: 0
                     onActiveChanged: {
@@ -176,8 +179,9 @@ ApplicationWindow {
                     width: dashboardPages.width; height: dashboardPages.height
                     property var pageData: window.pageDefinitions[index] || ({})
                     property bool pageActive: window.selectedApp === "" && dashboardPages.currentIndex === index && !screenControl.sleeping
-                    sourceComponent: pageData.kind === "widgets" ? homeComponent : pageData.module === "chess" ? chessComponent : pageData.module === "news" ? newsComponent : pageData.module === "notes" ? notesComponent : pageData.module === "iptv" ? iptvComponent : pageData.module === "markets" ? marketsComponent : pageData.module === "recipes" ? recipesComponent : null
+                    sourceComponent: pageData.kind === "widgets" ? homeComponent : pageData.module === "puzzles" ? puzzlesComponent : pageData.module === "chess" ? chessComponent : pageData.module === "news" ? newsComponent : pageData.module === "notes" ? notesComponent : pageData.module === "iptv" ? iptvComponent : pageData.module === "markets" ? marketsComponent : pageData.module === "recipes" ? recipesComponent : null
                 }
+                Component { id: puzzlesComponent; PuzzlesPage { objectName: "puzzlesFullPage"; active: parent.pageActive && !dashboardPages.transitioning } }
                 Component { id: recipesComponent; RecipesPage { objectName: "recipesFullPage"; active: parent.pageActive && !dashboardPages.transitioning } }
                 Component { id: marketsComponent; MarketsPage { objectName: "marketsFullPage"; active: parent.pageActive && !dashboardPages.transitioning; keyboardHeight: virtualKeyboard.item ? virtualKeyboard.item.visibleHeight : 0; onBack: window.showDashboardPage(window.pageIndex("home")) } }
                 Component { id: notesComponent; NotesPage { objectName: "notesPage" } }
@@ -235,13 +239,15 @@ ApplicationWindow {
             Loader { active: home.modules.calls && window.selectedApp === "calls"; sourceComponent: Component { CallsPage { objectName: "callsAppPage"; keyboardHeight: virtualKeyboard.item ? virtualKeyboard.item.visibleHeight : 0; active: window.selectedApp === "calls" && !screenControl.sleeping; onBack: window.selectedApp="" } } }
             Loader { active: home.modules.cast; sourceComponent: Component { CastPage { objectName: "castAppPage"; active: window.selectedApp === "cast" && !screenControl.sleeping; onBack: window.selectedApp="" } } }
             Loader { active: home.modules.games && window.selectedApp === "games"; sourceComponent: Component { GamesPage { objectName: "gamesAppPage"; active: window.selectedApp === "games" && !screenControl.sleeping; onBack: window.selectedApp="" } } }
+            Loader { active: home.modules.puzzles && window.selectedApp === "puzzles"; sourceComponent: Component { PuzzlesPage { objectName: "puzzlesAppPage"; active: window.selectedApp === "puzzles" && !screenControl.sleeping; showBack: true; onBack: window.selectedApp="" } } }
+
 
 
         }
         Rectangle {
             Layout.fillWidth: true; Layout.preferredHeight: 96
             objectName: "mediaBottomBar"
-            visible: !(window.inCallView || window.inCastView) && !window.browsingTv && !window.readingRecipe && (home.modules.calls || home.modules.radio || home.modules.bluetooth || home.modules.navidrome || home.modules.jellyfin || home.modules.iptv)
+            visible: !(window.inCallView || window.inCastView) && !window.browsingTv && !window.readingRecipe && !window.playingPuzzle && (home.modules.calls || home.modules.radio || home.modules.bluetooth || home.modules.navidrome || home.modules.jellyfin || home.modules.iptv)
             color: Theme.surface; border.color: Theme.border; radius: Theme.radius
             RowLayout {
                 anchors.fill: parent; anchors.margins: 16; spacing: 12
