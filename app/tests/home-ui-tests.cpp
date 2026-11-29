@@ -635,7 +635,10 @@ exec sleep 20
             QVERIFY(!game->word().contains('*'));QCOMPARE(game->selectionScore(),4);QTRY_COMPARE(object("fallSelectionScore")->property("text").toString(),QString("+4"));
             QTRY_COMPARE(glyphColor(),QColor(media->themePalette().value("accentInk").toString()));
             const auto capture=qEnvironmentVariable("THINKSMART_CAPTURE_DIR");if(!capture.isEmpty()){QDir().mkpath(capture);QVERIFY(window->grabWindow().save(capture+QString("/wildcards-%1-%2.png").arg(theme).arg(size.width())));}
-            click("fallEnter");QCOMPARE(game->score(),4);QCOMPARE(game->tilesLeft(),0);click("fallUndo");QCOMPARE(game->tilesLeft(),3);QVERIFY(game->cells()[57].toMap().value("wildcard").toBool());
+            click("fallEnter");QCOMPARE(game->score(),54);QTRY_COMPARE(object("fallCurrentScore")->property("text").toString(),QString("54"));QVERIFY(game->message().contains("+50 bonus"));QCOMPARE(game->tilesLeft(),0);click("fallUndo");QCOMPARE(game->tilesLeft(),3);QVERIFY(game->cells()[57].toMap().value("wildcard").toBool());
+            QTRY_VERIFY(object("fallStatus")->property("text").toString().contains("clear bonus +50"));
+            click("fallShuffle");QTRY_VERIFY(object("fallStatus")->property("text").toString().contains("clear bonus +40"));
+            click("fallUndo");QTRY_VERIFY(object("fallStatus")->property("text").toString().contains("clear bonus +50"));
         }
     }
     void puzzlesWordFallDiagonalJitterAndTapEditing(){

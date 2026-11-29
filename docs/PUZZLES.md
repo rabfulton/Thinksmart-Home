@@ -84,6 +84,8 @@ press **Enter**. Accepted words disappear and remaining tiles fall down.
 
 Normal/Endless score each word using letter values × (length − 2); wildcards
 contribute zero letter points. In Titan each wildcard counts as one letter.
+Clearing every tile in Normal/Endless adds 50 bonus points, reduced by 10 per
+shuffle that round, down to zero. The remaining bonus appears with the tile count.
 Each mode keeps its own board and best. **Retry** restores the starting board;
 **New** generates another. Both reset the round score and preserve bests.
 **Hint** selects a word, **Shuffle** rearranges remaining tiles and **Undo**

@@ -74,7 +74,7 @@ private slots:
     void dropLetter();
 private:
     friend class WordFallTests;
-    struct State {QString board,lastWord,lastPattern;int score=0,lastPoints=0,words=0;bool over=false;};
+    struct State {QString board,lastWord,lastPattern;int score=0,lastPoints=0,words=0,shufflePenalty=0,lastBonus=0;bool over=false;};
     struct Session {State state;QString initial;QList<State> undo;int best=0;qint64 activeMs=0;bool ready=false;};
     enum class Mode {Normal,Endless,Titan};
     std::array<Session,3> m_sessions;
@@ -93,6 +93,7 @@ private:
     const Session &current()const{return m_sessions[int(m_mode)];}
     bool allowed()const;
     bool playing()const;
+    int clearBonus()const;
     void refresh();
     void updateTimer();
     qint64 activeMs()const;
