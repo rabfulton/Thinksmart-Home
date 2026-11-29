@@ -6,8 +6,9 @@ import sys
 from pathlib import Path
 from urllib.parse import urlencode
 import websocket
+from local_paths import private_dir
 
-config = json.loads(Path(sys.argv[1] if len(sys.argv) > 1 else 'private/voice.json').read_text())
+config = json.loads(Path(sys.argv[1] if len(sys.argv) > 1 else private_dir()/'voice.json').read_text())
 if config.get('provider', 'openai') != 'openai':
     raise SystemExit('Only the OpenAI protocol is implemented')
 ws = None

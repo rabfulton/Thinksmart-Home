@@ -6,6 +6,7 @@ import math
 import os
 from pathlib import Path
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
+from local_paths import private_dir
 
 MODULES = ('assistant', 'radio', 'weather', 'news', 'chess', 'notes', 'bluetooth', 'vrm', 'navidrome', 'jellyfin', 'iptv', 'markets', 'audiobooks', 'tvarchive', 'recipes', 'calls', 'cast', 'games', 'puzzles')
 
@@ -38,7 +39,7 @@ def main():
     project = Path(__file__).resolve().parent.parent
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--config', type=Path, default=project / 'config/device.example.json')
-    parser.add_argument('--output', type=Path, default=project / 'private/device.json')
+    parser.add_argument('--output', type=Path, default=private_dir() / 'device.json')
     parser.add_argument('--enable', action='append', choices=MODULES, default=[])
     parser.add_argument('--disable', action='append', choices=MODULES, default=[])
     parser.add_argument('--check', action='store_true', help='Validate without writing or connecting to a device')

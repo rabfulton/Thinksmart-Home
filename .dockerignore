@@ -1,0 +1,12 @@
+.git
+private
+build
+upstream
+artifacts
+.venv*
+__pycache__
+admin.md
+SETUP.md
+spec.md
+*.pem
+*.key

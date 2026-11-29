@@ -1,15 +1,16 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd -- "$(dirname -- "$0")/.."
+source tools/local-paths.sh
 test -x build/home-arm64/thinksmart-home
 test -x build/home-arm64/thinksmart-power
 test -x build/home-arm64/thinksmart-actions
 test -x build/home-arm64/thinksmart-network
-python3 tools/configure-device.py --config private/device.json --check
+python3 tools/configure-device.py --config "$THINKSMART_PRIVATE_DIR/device.json" --check
 # Transfer only the application and its public configuration.
 tar -C build/home-arm64 -cf - thinksmart-home thinksmart-power thinksmart-actions thinksmart-network | ./tools/thinksmart-ssh 'install -d -m 755 /opt/thinksmart/staging; tar -xf - -C /opt/thinksmart/staging'
 tar -C app/deploy -cf - . | ./tools/thinksmart-ssh 'tar -xf - -C /opt/thinksmart/staging'
-cat private/device.json | ./tools/thinksmart-ssh 'cat > /opt/thinksmart/staging/device.json'
+cat "$THINKSMART_PRIVATE_DIR/device.json" | ./tools/thinksmart-ssh 'cat > /opt/thinksmart/staging/device.json'
 cat tools/thinksmartctl | ./tools/thinksmart-ssh 'cat > /opt/thinksmart/staging/thinksmartctl'
 cat app/radio-catalog.json | ./tools/thinksmart-ssh 'cat > /opt/thinksmart/staging/radio-catalog.json'
 tar -C app -cf - themes | ./tools/thinksmart-ssh 'tar -xf - -C /opt/thinksmart/staging'

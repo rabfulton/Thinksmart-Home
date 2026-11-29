@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd -- "$(dirname -- "$0")/.."
+source tools/local-paths.sh
 ./tools/fetch-wakeword.py
 docker build -t thinksmart-audio-builder:debian13 -f tools/Dockerfile.audio tools
 docker run --rm --network none --user "$(id -u):$(id -g)" --mount type=bind,src="$PWD",dst=/workspace \
@@ -16,7 +17,7 @@ docker run --rm --network none --user "$(id -u):$(id -g)" --mount type=bind,src=
     cmake --build build/wake-arm64 --target thinksmart-wakeword --parallel 4
   '
 # Optional private recordings are not part of the public source export.
-fixtures=${THINKSMART_WAKE_FIXTURES:-private/wakeword/fixtures}
+fixtures=${THINKSMART_WAKE_FIXTURES:-$THINKSMART_PRIVATE_DIR/wakeword/fixtures}
 if [[ -f $fixtures/sheila.wav && -f $fixtures/unrelated.wav ]]; then
     for fixture in sheila unrelated; do
         ffmpeg -v error -y -i "$fixtures/$fixture.wav" -af adelay=1000 -ar 16000 -ac 1 -f s16le "build/wakeword/$fixture.s16"

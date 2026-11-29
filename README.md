@@ -85,7 +85,8 @@ actions. The [module development guide](docs/MODULE-DEVELOPMENT.md) includes a
 starting prompt and contribution workflow.
 
 [Configuration](docs/CONFIGURATION.md) · [Pages and widgets](docs/PAGES-AND-MODULES.md) ·
-[Administration](docs/ADMIN.md) · [Development and tests](docs/DEVELOPMENT.md)
+[Administration](docs/ADMIN.md) · [Development and tests](docs/DEVELOPMENT.md) ·
+[Git workflow](docs/GIT-WORKFLOW.md)
 
 ## Screenshots
 

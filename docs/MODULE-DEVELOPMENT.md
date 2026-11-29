@@ -153,7 +153,7 @@ python3 tools/export-public.py --output build/public/my-module
 python3 tools/check-public.py build/public/my-module
 ```
 
-Review and commit the exported snapshot in your public fork, not the private
+Review and commit the change in your clean public fork, not the private
 working directory or its history. New tools must be deliberately added to the
 exporter's tool allowlist. Review any included assets for rights and private
 content. Our original code is MIT; preserve licences and notices for imported

@@ -1,5 +1,13 @@
 # Configuration
 
+Keep local data outside the public source checkout. Set
+`git config thinksmart.privateDirectory /path/to/your/private-directory` once,
+or set `THINKSMART_PRIVATE_DIR` in the environment. Resolve the selected path
+with `python3 tools/local_paths.py`; the fallback for existing standalone
+installations is ignored `private/`. Keep the directory mode 700 and credential
+files mode 600. The `private/...` paths below name files within this selected
+directory. See [Git workflow](GIT-WORKFLOW.md).
+
 Prepare your local settings without contacting a device:
 
 ```sh
@@ -13,7 +21,7 @@ default to enabled for compatibility, except IPTV, Markets, Audiobooks, TV Archi
 Recipes, Calls, Screen Cast, Games and Puzzles which default to disabled. The example explicitly lists every module.
 
 ```sh
-python3 tools/configure-device.py --config private/device.json --check
+python3 tools/configure-device.py --config "$(python3 tools/local_paths.py)/device.json" --check
 ```
 
 The installer deploys this non-secret file to `/etc/thinksmart/device.json`.
@@ -35,9 +43,10 @@ the initial trusted connection using your chosen known-hosts file; subsequent
 helper connections require an existing match:
 
 ```sh
-mkdir -p private
-chmod 700 private
-ssh -i ~/.ssh/id_ed25519 -o UserKnownHostsFile=private/known_hosts root@YOUR_DEVICE
+private_dir=$(python3 tools/local_paths.py)
+mkdir -p "$private_dir"
+chmod 700 "$private_dir"
+ssh -i ~/.ssh/id_ed25519 -o UserKnownHostsFile="$private_dir/known_hosts" root@YOUR_DEVICE
 ./tools/thinksmart-ssh 'hostname'
 ```
 

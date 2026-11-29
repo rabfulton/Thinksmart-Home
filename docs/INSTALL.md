@@ -60,14 +60,16 @@ own host keys, machine identity and Tailscale enrolment.
 ## 2. Choose modules and establish SSH
 
 ```sh
-mkdir -p private
-chmod 700 private
-cp config/ssh.env.example private/ssh.env
-chmod 600 private/ssh.env
+mkdir -p ../private
+chmod 700 ../private
+git config thinksmart.privateDirectory "$(cd ../private && pwd)"
+private_dir=$(python3 tools/local_paths.py)
+cp config/ssh.env.example "$private_dir/ssh.env"
+chmod 600 "$private_dir/ssh.env"
 python3 tools/configure-device.py
 ```
 
-Edit `private/ssh.env` for your device/key and `private/device.json` for your
+Edit `ssh.env` and `device.json` in that private directory for your device/key,
 modules and weather location. See [CONFIGURATION.md](CONFIGURATION.md) for
 initial host-key verification and [MODULES.md](MODULES.md) for dependencies.
 The example enables several integrations for compatibility; turn off those you

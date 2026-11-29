@@ -78,7 +78,15 @@ THINKSMART_PUBLIC_SCREENSHOT_SET=recipes,markets,chess ./tools/render-screenshot
 Review the generated PNGs before publishing; use no real household data, server
 artwork, account identifiers or microphone recordings.
 
-## Prepare a public snapshot
+## Git workflow and public snapshots
+
+Develop and commit in the clean public checkout. Keep machine configuration and
+personal prompts in the separately configured private directory. Install the
+commit/push checks once with `python3 tools/check-git.py --install-hooks`, then
+use ordinary `git add`, `git commit` and `git push`. Independent unfinished
+features belong on separate branches/worktrees. See [Git workflow](GIT-WORKFLOW.md).
+
+For a distributable source archive:
 
 ```sh
 python3 tools/export-public.py --output build/public/thinksmart-home
@@ -91,7 +99,8 @@ docs, recordings, preview collections, model weights and Git history. It does
 not publish anything. The check scans the actual export, validates linked local
 documentation/assets and flags credentials or forbidden file types/locations.
 
-Commit and publish only that reviewed snapshot. Keep imported licence notices
+Publish only reviewed public source. The Git hooks export and check staged and
+outgoing contents automatically. Keep imported licence notices
 and source provenance. Root MIT licensing applies to our original work; see
 [THIRD_PARTY.md](../THIRD_PARTY.md) before distributing linked binaries.
 

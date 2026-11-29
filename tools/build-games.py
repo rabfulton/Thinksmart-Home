@@ -12,6 +12,7 @@ import subprocess
 import tarfile
 import urllib.request
 import zipfile
+from local_paths import private_dir
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -33,7 +34,7 @@ def run(args):
 
 def build_ascent(game, arch, out):
     # This proprietary user-supplied package is never downloaded or exported.
-    package = ROOT/'private/portmaster-games'/game['package']
+    package = private_dir(ROOT)/'portmaster-games'/game['package']
     if not package.is_file() or hashlib.sha256(package.read_bytes()).hexdigest() != game['sha256']:
         raise ValueError('Supply the documented Ascent DX package in private/portmaster-games/')
     if out.exists():
@@ -69,7 +70,7 @@ def catalogue_row(game):
 
 def package_pinball_data(out):
     """Copy only user-supplied Space Cadet data; never fetch or export it."""
-    base=ROOT/'private/pinball'
+    base=private_dir(ROOT)/'pinball'
     candidates=[p for p in base.rglob('*') if p.is_file() and p.name.upper() in {'CADET.DAT','PINBALL.DAT'}] if base.exists() else []
     if not candidates:return {'available':False}
     candidates.sort(key=lambda p:(p.name.upper()!='CADET.DAT',len(p.parts)))
@@ -252,7 +253,7 @@ def build(config, arch):
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--config', type=Path, default=ROOT/'private/games.json')
+    parser.add_argument('--config', type=Path, default=private_dir(ROOT)/'games.json')
     parser.add_argument('--arch', choices=['arm64', 'native'], default='arm64')
     parser.add_argument('--list', action='store_true')
     args = parser.parse_args()

@@ -7,6 +7,8 @@ from pathlib import Path
 import shutil
 
 ROOT = Path(__file__).resolve().parent.parent
+HOUSEHOLD_DEFAULT = ('# Household notes\n\nAdd your own household facts and preferences on the device.\n'
+                     'No personal facts are supplied by this project.\n')
 TOOLS = (
     'Dockerfile', 'Dockerfile.qt', 'Dockerfile.audio', 'Dockerfile.shared-audio',
     'build-home.sh', 'build-audio.sh', 'build-wakeword.sh', 'build-shared-audio.sh',
@@ -17,6 +19,8 @@ TOOLS = (
     'prepare_sheila_helpers.py', 'check-wakeword.py', 'check-voice-api.py',
     'check-live-api.py', 'configure-device.py', 'thinksmart-ssh', 'thinksmartctl',
     'build-wordlists.py', 'build-word-games.py', 'export-public.py', 'check-public.py', 'test-public.py', 'render-screenshots.sh',
+    'check-git.py', 'test-git.py', 'local_paths.py', 'local-paths.sh',
+    'git-hooks/pre-commit', 'git-hooks/pre-push',
     'thinksmart-warp-ready.py', 'test-appliance.py', 'install-appliance.py',
     'Dockerfile.calls', 'Dockerfile.camera', 'fetch-calls.py', 'build-calls.sh',
     'build-calls-camera.sh', 'install-calls.py', 'install-calls-camera.py', 'test-calls-firewall.py',
@@ -28,7 +32,7 @@ APP_NAMES = {'CMakeLists.txt', 'qmldir', 'LICENSE', 'SOURCE', 'thinksmart-sessio
 
 
 def files():
-    for name in ('README.md', 'AGENTS.md', 'LICENSE', 'THIRD_PARTY.md'):
+    for name in ('README.md', 'AGENTS.md', 'LICENSE', 'THIRD_PARTY.md', '.dockerignore'):
         yield ROOT / name
     yield from (ROOT / 'docs').glob('*.md')
     yield from (ROOT / 'docs/screenshots').glob('*.png')
@@ -62,9 +66,7 @@ def export(destination, force=False):
         target.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(source, target)
     # The public default is independent of anybody's edited household notes.
-    (destination / 'app/deploy/assistant/household.md').write_text(
-        '# Household notes\n\nAdd your own household facts and preferences on the device.\n'
-        'No personal facts are supplied by this project.\n')
+    (destination / 'app/deploy/assistant/household.md').write_text(HOUSEHOLD_DEFAULT)
     (destination / '.gitignore').write_text(
         '/private/\n/artifacts/\n/build/\n/upstream/\n/.venv*/\n__pycache__/\n'
         '*.pyc\n*.img\n*.img.gz\n*.onnx\n*.tflite\n*.wav\n*.pem\n*.key\n'

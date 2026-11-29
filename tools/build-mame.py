@@ -2,6 +2,7 @@
 """Build the optional classic MAME core and native SDL player; never fetch ROMs."""
 import argparse,hashlib,json,os,shutil,subprocess,tarfile,urllib.request
 from pathlib import Path
+from local_paths import private_dir
 ROOT=Path(__file__).resolve().parents[1]
 SYSTEMS={'dariusg','rayforce','uopoko','goldnaxe'}
 def run(args,**kwargs):subprocess.run(args,cwd=ROOT,check=True,**kwargs)
@@ -46,7 +47,7 @@ def build_engine(arch):
 def package_game(game,arch,engine):
     system=game['id']
     if system not in SYSTEMS:raise ValueError('Unsupported curated MAME system')
-    rom=ROOT/'private/roms'/(system+'.zip')
+    rom=private_dir(ROOT)/'roms'/(system+'.zip')
     if not rom.is_file():raise ValueError('Supply your '+system+'.zip in private/roms/')
     runtime='uopokow' if system=='uopoko' else system
     out=ROOT/f'build/games-dist-{arch}'/system

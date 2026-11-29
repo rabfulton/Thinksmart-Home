@@ -3,7 +3,8 @@
 import argparse,json,re,time
 from pathlib import Path
 import websocket
-p=argparse.ArgumentParser();p.add_argument('--config',default='private/voice.json');p.add_argument('--model',choices=['gpt-live-1.1'],default='gpt-live-1.1');p.add_argument('--backend',default='gpt-6-luna');p.add_argument('--voice',default='marin');args=p.parse_args()
+from local_paths import private_dir
+p=argparse.ArgumentParser();p.add_argument('--config',default=str(private_dir()/'voice.json'));p.add_argument('--model',choices=['gpt-live-1.1'],default='gpt-live-1.1');p.add_argument('--backend',default='gpt-6-luna');p.add_argument('--voice',default='marin');args=p.parse_args()
 config=json.loads(Path(args.config).read_text());ws=None;started=False;closed=False
 safe=lambda x:re.sub(r'[^A-Za-z0-9_.\[\]-]','',str(x))[:120]
 try:
