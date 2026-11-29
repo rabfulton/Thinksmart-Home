@@ -187,6 +187,12 @@ orientations. A dummy media process is used, with no speaker or cloud calls.
 `vrm-tests` also checks widget freshness with current battery/solar and retired
 AC readings, old or unknown battery timestamps, and solar-only fallback. These
 cache fixtures enter no network event loop and do not contact VRM.
+The same suite uses loopback DNS and HTTPS fixtures for stalled-request recovery,
+fresh A/AAAA queries, alternate IPv4/IPv6 addresses, rotating bounded candidate
+lists, DNS TTL expiry, backoff/reset, account discovery, rate-limit/auth errors,
+certificate hostname validation, oversized replies and cancellation when disabled.
+It generates a temporary localhost certificate/key with OpenSSL; no real token,
+external DNS or cloud API is used. Keep these tests inside the Docker builder.
 
 `musicAgentSearchSelectionAndCancellation` in `library-tests` covers bounded
 artist/album/song discovery, typed IDs, queue replacement versus append, genre

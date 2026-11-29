@@ -7,6 +7,7 @@
 #include <QSettings>
 #include <QVariantMap>
 #include <QVariantList>
+#include <QHostAddress>
 
 class VrmClient : public QObject {
     Q_OBJECT
@@ -45,6 +46,11 @@ signals:
 private:
     enum Stage { User, Sites, Diagnostics };
     void get(const QString &path,Stage stage);
+    void request(const QString &path,Stage stage,const QHostAddress &address,bool recovering);
+    void resolveAgain(const QString &path,Stage stage);
+    void tryNextAddress(const QString &path,Stage stage);
+    void transportFailed();
+    bool stopIfDisabled();
     void consume(const QJsonObject &response,Stage stage);
     void loadCache();
     void saveCache();
@@ -58,5 +64,14 @@ private:
     QVariantList m_sites;
     int m_site=0,m_configuredSite=0;
     qint64 m_fetchedAt=0,m_retryAfter=0;
+    QHostAddress m_preferredAddress;
+    QList<QHostAddress> m_recoveryAddresses;
+    qint64 m_preferredUntil=0;
+    quint64 m_generation=0;
+    quint32 m_dnsTtl=0;
+    int m_transportFailures=0,m_addressRotation=0;
     bool m_busy=false,m_cloudOk=false;
+#ifdef THINKSMART_VRM_TESTING
+    friend class VrmTests;
+#endif
 };

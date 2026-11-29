@@ -97,6 +97,21 @@ shown next to the measurement time, even when no new measurements are available.
 Victron documents a default 15-minute database logging interval; its real-time
 portal dashboard uses a separate live data path. See the
 [VRM real-time data guide](https://www.victronenergy.com/media/pg/VRM_Portal_manual/en/real-time-data.html).
+VRM uses HTTPS with TLS certificate verification and read-only authentication.
+After a transport failure it clears failed connections, queries fresh A/AAAA
+records through the configured system resolver, and tries up to four distinct
+returned addresses with five-second timeouts. HTTPS still authenticates the
+original VRM hostname. A recovered address can be reused within its DNS TTL
+(capped at five minutes); no server IP is hardcoded. Candidate order rotates on
+later recovery cycles so a larger DNS answer cannot pin it to failing servers.
+DNS recovery is bounded to five seconds. Exhausted recovery cycles back off
+for one, two, four and then five minutes, returning to normal one-minute polling
+after success. Invalid credentials, certificate errors and rate limits do not
+trigger address retries; VRM's rate-limit delay is honoured. Connection failures
+preserve saved readings and their actual measurement times. A DNS re-query can
+still return cached records from the system/router resolver within their TTL.
+Requests also have absolute deadlines (15 seconds initially, five seconds per
+recovery address), so a trickling response cannot block later refreshes forever.
 
 ## Puzzles
 
