@@ -426,7 +426,7 @@ exec sleep 20
             for(const auto *name:{"puzzlesHelp","puzzleKeepAwake","puzzleNumber_4","puzzleErase","puzzlePencil","puzzleUndo","puzzleRedo","puzzleNew"}){
                 auto item=qobject_cast<QQuickItem *>(object(name));QVERIFY(item);const auto pos=item->mapToScene(QPointF());QVERIFY(pos.x()>=0);QVERIFY(pos.y()>=0);QVERIFY(pos.x()+item->width()<=window->width());QVERIFY(pos.y()+item->height()<=window->height());QVERIFY(item->height()>=60);
             }
-            click("puzzleKeepAwake");QVERIFY(client->keepAwake());QVERIFY(screen->idleInhibited());
+            if(!client->keepAwake())click("puzzleKeepAwake");QVERIFY(client->keepAwake());QVERIFY(screen->idleInhibited());
             click("puzzleNumber_4");client->setPencil(false);click("puzzlePencil");
             const auto cell=board->mapToScene(QPointF(board->width()/12,board->height()/12)).toPoint();
             QTest::mouseClick(window,Qt::LeftButton,Qt::NoModifier,cell);QTRY_VERIFY(client->canUndo());click("puzzleUndo");QVERIFY(client->canRedo());click("puzzleRedo");
@@ -445,10 +445,20 @@ exec sleep 20
             QTest::touchEvent(window,touch).release(0,end,window);QCoreApplication::processEvents();
             if(!client->tiles()->canUndo()){QTest::mousePress(window,Qt::LeftButton,Qt::NoModifier,end);QTest::mouseMove(window,start,40);QTest::mouseRelease(window,Qt::LeftButton,Qt::NoModifier,start);}
             QTRY_VERIFY(client->tiles()->canUndo());click("puzzleUndo");QVERIFY(client->tiles()->canRedo());click("puzzleRedo");shot("2048");
-            click("puzzleKeepAwake");QVERIFY(screen->idleInhibited());click("puzzleChooseBack");QVERIFY(!screen->idleInhibited());
+            if(!client->keepAwake())click("puzzleKeepAwake");QVERIFY(screen->idleInhibited());click("puzzleChooseBack");QVERIFY(!screen->idleInhibited());
             QCOMPARE(client->games()[0].toMap().value("id").toString(),QString("2048"));shot("puzzle-picker");
         }
         click("puzzlesBack");QTRY_COMPARE(window->property("selectedApp").toString(),QString());QVERIFY(!client->active());QVERIFY(!screen->idleInhibited());
+    }
+    void puzzlesScreenAwakePreferenceRestoresWithoutBlockingManualSleep(){
+        screen->wake();media->openApplication("puzzles");auto client=media->puzzles();client->selectGame("wordfall");QTRY_VERIFY(client->ready());
+        click("fallKeepAwake");QVERIFY(client->keepAwake());QTRY_VERIFY(screen->idleInhibited());
+        click("fallBack");QVERIFY(client->choosing());QTRY_VERIFY(!screen->idleInhibited());
+        client->selectGame("wordfall");QVERIFY(client->keepAwake());QTRY_VERIFY(screen->idleInhibited());QVERIFY(object("fallKeepAwake")->property("selected").toBool());
+        screen->sleep();QTRY_VERIFY(!client->active());QTRY_VERIFY(!screen->idleInhibited());
+        screen->wake();QTRY_VERIFY(client->active());QTRY_VERIFY(client->keepAwake());QTRY_VERIFY(screen->idleInhibited());
+        click("fallKeepAwake");QVERIFY(!client->keepAwake());QTRY_VERIFY(!screen->idleInhibited());
+        click("fallBack");client->selectGame("wordfall");QVERIFY(!client->keepAwake());QVERIFY(!object("fallKeepAwake")->property("selected").toBool());
     }
     void puzzlesWordGuessTouchAndLayout(){
         screen->wake();media->openApplication("puzzles");auto client=media->puzzles();QVERIFY(!client->words()->ready());QTest::qWait(100);QVERIFY(QMetaObject::invokeMethod(object("puzzleSelectionList"),"positionViewAtIndex",Q_ARG(int,4),Q_ARG(int,1)));QTest::qWait(80);click("puzzleChoice_wordguess");auto game=client->words();QVERIFY(game->ready());QVERIFY(game->canHint());
@@ -459,7 +469,7 @@ exec sleep 20
             click("wordKey_R");click("wordKey_A");click("wordKey_I");click("wordKey_S");click("wordKey_E");QCOMPARE(game->draft(),QString("raise"));click("wordEnter");QCOMPARE(game->guessCount(),1);QVERIFY(game->draft().isEmpty());
             auto board=qobject_cast<QQuickItem *>(object("wordGuessBoard"));auto keys=qobject_cast<QQuickItem *>(object("wordGuessKeyboard"));QVERIFY(board&&keys);QVERIFY(board->height()>500);
             if(size.width()>size.height())QVERIFY(keys->mapToScene(QPointF()).x()>board->mapToScene(QPointF()).x()+board->width());else QVERIFY(keys->mapToScene(QPointF()).y()>board->mapToScene(QPointF()).y()+board->height());
-            click("puzzleKeepAwake");QVERIFY(screen->idleInhibited());QCOMPARE(game->guessCount(),1);
+            if(!client->keepAwake())click("puzzleKeepAwake");QVERIFY(screen->idleInhibited());QCOMPARE(game->guessCount(),1);
             const auto capture=qEnvironmentVariable("THINKSMART_CAPTURE_DIR");if(!capture.isEmpty()){QDir().mkpath(capture);QTest::qWait(100);QVERIFY(window->grabWindow().save(capture+QString("/wordguess-%1.png").arg(size.width())));}
             click("puzzleChooseBack");QVERIFY(!screen->idleInhibited());QCOMPARE(client->games()[0].toMap().value("id").toString(),QString("wordguess"));QVERIFY(QMetaObject::invokeMethod(object("puzzleSelectionList"),"positionViewAtBeginning"));QTest::qWait(80);click("puzzleChoice_wordguess");
         }
@@ -496,7 +506,7 @@ exec sleep 20
                     auto explanation=qobject_cast<QQuickItem *>(object("synonymExplanation"));auto prompt=qobject_cast<QQuickItem *>(object("synonymWord"));QVERIFY(explanation&&prompt);QVERIFY(explanation->isVisible());QVERIFY(explanation->property("font").value<QFont>().pixelSize()>=22);QTRY_VERIFY(explanation->mapToScene(QPointF()).y()>prompt->mapToScene(QPointF()).y());
                     if(size.width()>size.height())QVERIFY(explanation->mapToScene(QPointF()).x()<qobject_cast<QQuickItem *>(object("newWordControls"))->mapToScene(QPointF()).x());
                 }
-                click("newWordKeepAwake");QVERIFY(screen->idleInhibited());
+                if(!client->keepAwake())click("newWordKeepAwake");QVERIFY(screen->idleInhibited());
                 const auto capture=qEnvironmentVariable("THINKSMART_CAPTURE_DIR");if(!capture.isEmpty()){QDir().mkpath(capture);QTest::qWait(100);QVERIFY(window->grabWindow().save(capture+QString("/%1-%2.png").arg(id).arg(size.width())));}
                 if(id=="synonyms"){click("synonymNext");QVERIFY(!client->synonyms()->answered());}
                 click("newWordBack");QVERIFY(client->choosing());QVERIFY(!screen->idleInhibited());QCOMPARE(client->games()[0].toMap().value("id").toString(),id);
@@ -518,7 +528,7 @@ exec sleep 20
             auto point=[&](int i){const auto name=("fallCell_"+QString::number(i)).toUtf8();return rect(name.constData()).center().toPoint();};
             QTest::mousePress(window,Qt::LeftButton,Qt::NoModifier,point(path[0].toInt()));for(int i=1;i<path.size();++i)QTest::mouseMove(window,point(path[i].toInt()),20);QTest::mouseRelease(window,Qt::LeftButton,Qt::NoModifier,point(path.last().toInt()));QCOMPARE(game->score(),expectedPoints);QVERIFY(game->tilesLeft()<64);
             const int best=game->best();click("fallUndo");QCOMPARE(game->tilesLeft(),64);QCOMPARE(game->best(),best);click("fallRetry");QTest::qWait(60);click("fallConfirm");QCOMPARE(game->score(),0);QCOMPARE(game->tilesLeft(),64);
-            click("fallKeepAwake");QVERIFY(screen->idleInhibited());
+            if(!client->keepAwake())click("fallKeepAwake");QVERIFY(screen->idleInhibited());
             const auto capture=qEnvironmentVariable("THINKSMART_CAPTURE_DIR");if(!capture.isEmpty()){QDir().mkpath(capture);QTest::qWait(100);QVERIFY(window->grabWindow().save(capture+QString("/wordfall-clear-%1.png").arg(size.width())));}
             click("fallEndlessMode");QVERIFY(game->endless());QVERIFY(game->paused());QVERIFY(QRectF(0,0,window->width(),window->height()).contains(rect("fallPause")));click("fallPause");QVERIFY(!game->paused());QMetaObject::invokeMethod(game,"dropLetter");QVERIFY(game->tilesLeft()>=25);
             equalButtons({"fallNew","fallRetry","fallPause"});equalButtons({"fallUndo","fallHint","fallShuffle"});

@@ -38,7 +38,10 @@ room. Boards and controls use the current dashboard theme.
 The header’s **lock** button keeps the screen awake while that puzzle is open,
 preventing automatic dimming and sleep without changing your normal timers. It releases
 when you return to the picker, leave Puzzles or manually turn the screen off. Manual
-screen-off and power controls continue to work.
+screen-off and power controls continue to work. The choice is remembered across
+puzzle games and app/device restarts, and is restored when you return to a game.
+Switching it off is remembered too. Existing installations start with it off
+until you choose otherwise.
 
 ## Word Guess
 

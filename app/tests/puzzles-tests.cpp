@@ -57,6 +57,28 @@ private slots:
         PuzzlesClient restored;restored.setActive(true);QVERIFY(restored.choosing());QVERIFY(!restored.ready());
         QCOMPARE(restored.games()[0].toMap().value("id").toString(),QString("2048"));QCOMPARE(restored.games()[1].toMap().value("id").toString(),QString("keen"));
         restored.selectGame("2048");QVERIFY(restored.ready());
+        QVERIFY(restored.keepAwake()); // The preference survives; inhibition is scoped to gameplay.
+    }
+    void screenAwakePreferencePersistsWhileActualLockIsScoped(){
+        {
+            PuzzlesClient client;client.setActive(true);client.selectGame("wordfall");QVERIFY(!client.keepAwake());
+            client.setKeepAwake(true);QVERIFY(client.keepAwake());
+            QVERIFY(QJsonDocument::fromJson(read(dir.filePath("puzzles/state.json"))).object().value("keepAwake").toBool());
+            client.showSelection();QVERIFY(!client.keepAwake());client.setKeepAwake(false); // Picker cannot accidentally erase the preference.
+            client.selectGame("2048");QVERIFY(client.keepAwake());client.setActive(false);QVERIFY(!client.keepAwake());
+            client.setActive(true);QVERIFY(client.keepAwake());
+        }
+        {
+            PuzzlesClient restored;restored.setActive(true);QVERIFY(restored.choosing());QVERIFY(!restored.keepAwake());
+            restored.selectGame("wordfall");QVERIFY(restored.keepAwake());restored.setKeepAwake(false);QVERIFY(!restored.keepAwake());
+            restored.showSelection();restored.selectGame("2048");QVERIFY(!restored.keepAwake());
+        }
+        PuzzlesClient disabledPreference;disabledPreference.setActive(true);disabledPreference.selectGame("wordfall");QVERIFY(!disabledPreference.keepAwake());
+    }
+    void disabledModuleDoesNotActivateOrOverwriteSavedScreenAwakePreference(){
+        QDir().mkpath(dir.filePath("puzzles"));const QByteArray settings=R"({"version":1,"game":"wordfall","keepAwake":true})";
+        write(dir.filePath("puzzles/state.json"),settings);write(DeviceConfig::path(),"{}");DeviceConfig::reload();
+        PuzzlesClient client;client.setActive(true);client.setKeepAwake(false);client.selectGame("wordfall");QVERIFY(!client.keepAwake());QCOMPARE(read(dir.filePath("puzzles/state.json")),settings);
     }
     void netRotationsLocksAndResume(){
         QImage locked;

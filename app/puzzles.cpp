@@ -128,7 +128,7 @@ struct PuzzlesClient::Impl {
     SynonymQuiz synonyms;
     WordFall fall;
     QStringList recent;
-    bool choosing=true,keepAwake=false;
+    bool choosing=true,keepAwake=false,keepAwakePreference=false;
     bool active=false,busy=false,loaded=false,metadataInvalid=false;
     QString error;
     QVariantMap palette;
@@ -150,7 +150,11 @@ bool PuzzlesClient::busy()const{return d->busy;}
 bool PuzzlesClient::ready()const{return d->selected==8?d->fall.ready():d->selected==5?d->links.ready():d->selected==6?d->codeword.ready():d->selected==7?d->synonyms.ready():d->selected==4?d->words.ready():d->selected==2?d->tiles.ready():d->current().me!=nullptr;}
 bool PuzzlesClient::choosing()const{return d->choosing;}
 bool PuzzlesClient::keepAwake()const{return d->keepAwake;}
-void PuzzlesClient::setKeepAwake(bool value){value=value&&d->active&&!d->choosing&&DeviceConfig::enabled("puzzles");if(d->keepAwake==value)return;d->keepAwake=value;emit changed();}
+void PuzzlesClient::setKeepAwake(bool value){
+    if(!d->active||d->choosing||!DeviceConfig::enabled("puzzles")||d->metadataInvalid)return;
+    if(d->keepAwake==value&&d->keepAwakePreference==value)return;
+    d->keepAwake=d->keepAwakePreference=value;save();emit changed();
+}
 Game2048 *PuzzlesClient::tiles(){return &d->tiles;}
 WordGuess *PuzzlesClient::words(){return &d->words;}
 CrosswordGame *PuzzlesClient::links(){return &d->links;}
@@ -192,6 +196,7 @@ void PuzzlesClient::load() {
     if(!file.open(QIODevice::ReadOnly)||file.size()>4096){d->metadataInvalid=true;d->error="Cannot read saved puzzle settings.";return;}
     const auto json=QJsonDocument::fromJson(file.readAll(),&parse).object();
     if(parse.error!=QJsonParseError::NoError||json.value("version").toInt()!=1){d->metadataInvalid=true;d->error="Saved puzzle settings are damaged; the file has been preserved.";return;}
+    d->keepAwakePreference=json.value("keepAwake").toBool(false);
     d->selected=qMax(0,gameIndex(json.value("game").toString()));
     for(const auto &value:json.value("recent").toArray()){auto name=value.toString();if(gameIds.contains(name)&&!d->recent.contains(name))d->recent<<name;}
     if(d->recent.isEmpty()&&gameIds.contains(json.value("game").toString()))d->recent<<json.value("game").toString();
@@ -200,7 +205,7 @@ void PuzzlesClient::load() {
 void PuzzlesClient::selectGame(const QString &name) {
     if(!DeviceConfig::enabled("puzzles")||!d->active||d->busy||!gameIds.contains(name))return;
     const bool selectedByUser=d->choosing||gameId()!=name;
-    d->selected=gameIndex(name);d->choosing=false;
+    d->selected=gameIndex(name);d->choosing=false;d->keepAwake=d->keepAwakePreference;
     if(selectedByUser){d->recent.removeAll(name);d->recent.prepend(name);}
     d->tiles.setActive(d->selected==2);d->words.setActive(d->selected==4);d->links.setActive(d->selected==5);d->codeword.setActive(d->selected==6);d->synonyms.setActive(d->selected==7);d->fall.setActive(d->selected==8);
     if(d->selected==2||d->selected>=4){save();emit boardChanged();emit changed();return;}
@@ -256,7 +261,7 @@ void PuzzlesClient::newGame(int preset) {
 void PuzzlesClient::save() {
     if(!DeviceConfig::enabled("puzzles")||!d->loaded)return;
     bool ok=true;auto &s=d->current();if(d->selected!=2&&d->selected<4&&s.me&&!s.invalid)ok=writeFile(savePath(d->selected),serialise(s.me));
-    if(!d->metadataInvalid){QJsonObject json{{"version",1},{"game",gameId()},{"recent",QJsonArray::fromStringList(d->recent)}};for(int i:{0,1,3}){auto &v=d->sessions[i];json.insert(id(i),QJsonObject{{"preset",v.preset},{"number",v.number},{"pencil",v.pencil}});}ok=writeFile(storage()+"/state.json",QJsonDocument(json).toJson(QJsonDocument::Compact))&&ok;}
+    if(!d->metadataInvalid){QJsonObject json{{"version",1},{"game",gameId()},{"recent",QJsonArray::fromStringList(d->recent)},{"keepAwake",d->keepAwakePreference}};for(int i:{0,1,3}){auto &v=d->sessions[i];json.insert(id(i),QJsonObject{{"preset",v.preset},{"number",v.number},{"pencil",v.pencil}});}ok=writeFile(storage()+"/state.json",QJsonDocument(json).toJson(QJsonDocument::Compact))&&ok;}
     if(!ok)d->error="Cannot save progress. Check available storage.";
 }
 void PuzzlesClient::setPalette(const QVariantMap &palette){if(d->palette==palette)return;d->palette=palette;if(ready())redraw();}

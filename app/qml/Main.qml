@@ -75,7 +75,9 @@ ApplicationWindow {
     readonly property bool playingPuzzle: selectedApp === "puzzles" || (selectedApp === "" && currentPage.module === "puzzles")
     readonly property bool readingRecipe: selectedApp === "recipes" || (selectedApp === "" && currentPage.module === "recipes")
     readonly property bool pageRunning: selectedApp === "" && !dashboardPages.transitioning && !screenControl.sleeping
-    Binding { target: screenControl; property: "idleInhibited"; value: home.modules.puzzles && home.puzzles.active && !home.puzzles.choosing && home.puzzles.keepAwake }
+    // Apply after active-state changes finish: display notifications also drive
+    // puzzle activation, so restoring a lock during wake must not re-enter it.
+    Binding { target: screenControl; property: "idleInhibited"; delayed: true; value: home.modules.puzzles && home.puzzles.active && !home.puzzles.choosing && home.puzzles.keepAwake }
     Binding { target: home.puzzles; property: "active"; value: home.modules.puzzles && !screenControl.sleeping && (window.selectedApp === "puzzles" || (window.pageRunning && window.currentPage.module === "puzzles")) }
     Binding { target: chessGame; property: "active"; value: home.modules.chess && !screenControl.sleeping && (window.selectedApp === "chess" || (window.pageRunning && window.currentPage.module === "chess")) }
     Binding { target: home.newsSettings; property: "active"; value: home.modules.news && !screenControl.sleeping && (window.selectedApp === "news" || (window.pageRunning && window.currentPage.module === "news")) }

@@ -397,6 +397,10 @@ initialises virtual trigger axes at rest and exercises overlapping holds.
 undo/redo, separate saves and damaged-save recovery.
 `home-ui-tests puzzlesTouchAndLayout` checks real number-pad/board taps, new-game
 confirmation and landscape/portrait placement with local puzzle engines.
+Puzzle tests also cover the persisted screen-awake preference, scoped activation,
+disabled-module inactivity and on/off restoration after recreating the client.
+`puzzlesScreenAwakePreferenceRestoresWithoutBlockingManualSleep` exercises the
+lock icon, picker/re-entry and manual screen-off/wake through the real QML bindings.
 
 `game2048-tests` checks all four directions, one merge per tile per turn, exact
 undo/redo and restart persistence, blocked moves, wins/game-over and damaged-save
