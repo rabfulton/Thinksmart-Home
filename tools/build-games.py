@@ -157,6 +157,12 @@ def build(config, arch):
             patch = ROOT/'app/games/patches/opengw-controller.patch'
             run(['patch', '--batch', '--forward', '-d', str(source), '-p1', '-i', str(patch)])
             patches.append({'path': 'app/games/patches/opengw-controller.patch', 'sha256': hashlib.sha256(patch.read_bytes()).hexdigest()})
+            patch = ROOT/'app/games/patches/opengw-camera.patch'
+            run(['patch', '--batch', '--forward', '-d', str(source), '-p1', '-i', str(patch)])
+            patches.append({'path': 'app/games/patches/opengw-camera.patch', 'sha256': hashlib.sha256(patch.read_bytes()).hexdigest()})
+            patch = ROOT/'app/games/patches/opengw-bombs.patch'
+            run(['patch', '--batch', '--forward', '-d', str(source), '-p1', '-i', str(patch)])
+            patches.append({'path': 'app/games/patches/opengw-bombs.patch', 'sha256': hashlib.sha256(patch.read_bytes()).hexdigest()})
         work = '/workspace/'+source.relative_to(ROOT).as_posix()
         command = ['docker', 'run', '--rm', '--user', f'{os.getuid()}:{os.getgid()}',
                    '--mount', f'type=bind,src={ROOT},dst=/workspace', '-w', work,

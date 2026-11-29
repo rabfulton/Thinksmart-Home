@@ -28,6 +28,21 @@ class ArcadeLauncherTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,'Unsupported curated'):
             module.package_game({'id':'../../bin/sh'},'native',ROOT/'build/unused')
 
+class DeadCellsLauncherTests(unittest.TestCase):
+    def test_fixed_engine_private_libraries_and_profile_without_extra_arguments(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root=Path(folder);game=root/'deadcells';game.mkdir();(game/'lib').mkdir()
+            profile=root/'profile';profile.mkdir();(game/'res.pak').write_bytes(b'owned fixture')
+            (profile/'res.pak').symlink_to(game/'res.pak')
+            engine=game/'engine';engine.write_text('#!/usr/bin/python3\nimport json,os,sys\njson.dump({"args":sys.argv[1:],"cwd":os.getcwd(),"lib":os.environ["LD_LIBRARY_PATH"],"gc":os.environ["HL_GC_THRESHOLD"],"save":os.path.isdir("save")},open("launch.json","w"))\n');engine.chmod(0o755)
+            subprocess.run(['gcc','-O2',str(ROOT/'app/games/deadcells-launcher.c'),'-o',str(game/'game')],check=True)
+            subprocess.run([str(game/'game'),'untrusted'],cwd=profile,check=True)
+            result=json.loads((profile/'launch.json').read_text())
+            self.assertEqual(result['args'],[]);self.assertEqual(result['cwd'],str(profile));self.assertEqual(result['lib'],str(game/'lib'));self.assertEqual(result['gc'],'0.05');self.assertTrue(result['save'])
+            (profile/'save/slot1').write_text('saved')
+            subprocess.run([str(game/'game')],cwd=profile,check=True)
+            self.assertEqual((profile/'save/slot1').read_text(),'saved')
+
 class PinballTests(unittest.TestCase):
     def test_private_data_is_normalised_and_executables_are_not_packaged(self):
         spec=importlib.util.spec_from_file_location('games_build',ROOT/'tools/build-games.py');module=importlib.util.module_from_spec(spec);spec.loader.exec_module(module)

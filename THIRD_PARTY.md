@@ -41,7 +41,8 @@ drivers, models or linked libraries. Preserve their notices when redistributing.
 - **OpenGW:** the optional SDL2 ARM port by Felipe Comparim, based on Peter
   Hirschberg’s Open Geometry Wars r42, retains GPL-3.0. The installer keeps its
   COPYING/LICENSE notices and LodePNG zlib attribution. Source is pinned in the
-  Games build catalogue. Our numeric-initialisation/lookup patch retains GPL-3.0;
+  Games build catalogue. Our numeric-initialisation/lookup, controller-startup,
+  saved portrait camera view and bomb cooldown patches retain GPL-3.0;
   see its [provenance](app/games/patches/opengw/SOURCE). No game binary, complete
   source tree, artwork or audio is exported.
 - **Gunroar:** optional Kenta Cho game via the pinned Cebion SDL2/D port;

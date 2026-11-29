@@ -1,0 +1,128 @@
+--- a/player.cpp
++++ b/player.cpp
+@@ -47,6 +47,7 @@
+ 
+     mWeaponCounter = 0;
+     mBombCounter = 0;
++    mBombInterimTimer = 0;
+     mLifeCounter = 0;
+ 
+     mScore = 0;
+--- a/mainMenu.cpp
++++ b/mainMenu.cpp
+@@ -180,6 +180,7 @@
+         font::AlphanumericsPrint(font::ALIGN_CENTER, .014, 0, -.6, &pen, "Left / Right / A: Change - Up / Down: Select");
+         font::AlphanumericsPrint(font::ALIGN_CENTER, .014, 0, -.75, &pen,
+             saveFailed ? "Could Not Save Settings" : "Esc / B: Back - Tab / X: Swap Gamepad");
++        font::AlphanumericsPrint(font::ALIGN_CENTER, .014, 0, -.9, &pen, "Bomb: LB / RB / LT / RT - Single Player");
+         return;
+     }
+     if (isPaused()) {
+--- a/platform/main_sdl.cpp
++++ b/platform/main_sdl.cpp
+@@ -46,6 +46,7 @@
+ #include "highscore_self_test.h"
+ #include "pause_self_test.h"
+ #include "camera_self_test.h"
++#include "bomb_self_test.h"
+ 
+ int main(int argc, char** argv) {
+     std::signal(SIGTERM, requestQuit);
+@@ -95,6 +96,7 @@
+         if (!highscoreSelfTest()) return 5;
+         if (!pauseSelfTest()) return 6;
+         if (!cameraSelfTest()) return 7;
++        if (!bombSelfTest()) return 8;
+         std::puts("OpenGW simulation/audio initialization self-test passed");
+         return 0;
+     }
+--- /dev/null
++++ b/platform/bomb_self_test.h
+@@ -0,0 +1,87 @@
++#pragma once
++#include "player.h"
++
++struct BombTestPlayer : player {
++    BombTestPlayer() { mPlayerAssignment = 0; setPos(Point3d(66, 44, 0)); }
++    void staleCooldown() { mBombInterimTimer = 1000000; }
++    int cooldown() const { return mBombInterimTimer; }
++};
++
++inline bool bombSelfTest() {
++    const int device = SDL_JoystickAttachVirtual(SDL_JOYSTICK_TYPE_GAMECONTROLLER, 6, 6, 0);
++    if (device < 0) return false;
++    char guid[33], mapping[512];
++    SDL_JoystickGetGUIDString(SDL_JoystickGetDeviceGUID(device), guid, sizeof(guid));
++    std::snprintf(mapping, sizeof(mapping), "%s,OpenGW bomb test,a:b0,b:b1,x:b2,y:b3,leftshoulder:b4,rightshoulder:b5,leftx:a0,lefty:a1,rightx:a2,righty:a3,lefttrigger:a4,righttrigger:a5,", guid);
++    SDL_GameControllerAddMapping(mapping);
++    SDL_Joystick* joystick = SDL_JoystickOpen(device);
++    if (!joystick) { SDL_JoystickDetachVirtual(device); return false; }
++    SDL_JoystickSetVirtualAxis(joystick, 4, -32768);
++    SDL_JoystickSetVirtualAxis(joystick, 5, -32768);
++    SDL_JoystickUpdate();
++    game::mControls.update();
++    player* originalPlayer = game::mPlayers.mPlayer1;
++    const auto originalType = theGame.mGameType;
++    const auto originalMode = game::mGameMode;
++    const bool originalPause = game::mPaused;
++    const bool joined2 = game::mPlayers.mPlayer2->mJoined;
++    const bool joined3 = game::mPlayers.mPlayer3->mJoined;
++    const bool joined4 = game::mPlayers.mPlayer4->mJoined;
++    const bool originalLayout = game::mSettings.mSwapSticks;
++    BombTestPlayer candidate;
++    game::mPlayers.mPlayer1 = &candidate;
++    game::mPlayers.mPlayer2->mJoined = false;
++    game::mPlayers.mPlayer3->mJoined = false;
++    game::mPlayers.mPlayer4->mJoined = false;
++    theGame.mGameType = game::GAMETYPE_SINGLEPLAYER;
++    game::mGameMode = game::GAMEMODE_PLAYING;
++    game::mPaused = false;
++    bool ok = true;
++    for (int layout = 0; layout < 2; ++layout) {
++        game::mSettings.mSwapSticks = layout != 0;
++        for (int input = 0; input < 4; ++input) {
++            // A new game must not inherit a previous/uninitialised cooldown.
++            candidate.staleCooldown();
++            candidate.initPlayerForGame();
++            candidate.setState(entity::ENTITY_STATE_RUNNING);
++            ok = candidate.cooldown() == 0 && ok;
++            candidate.run();
++            ok = candidate.getNumBombs() == 5 && !game::mControls.getTriggerButton(0) && ok;
++            if (input < 2) SDL_JoystickSetVirtualButton(joystick, 4 + input, 1);
++            else SDL_JoystickSetVirtualAxis(joystick, 2 + input, 32767);
++            SDL_JoystickUpdate();
++            ok = game::mControls.getTriggerButton(0) && ok;
++            candidate.run();
++            ok = candidate.getNumBombs() == 4 && game::mBomb.isBombing() && ok;
++            // Holding within the cooldown must not spend another bomb.
++            candidate.run();
++            ok = candidate.getNumBombs() == 4 && ok;
++            if (input < 2) SDL_JoystickSetVirtualButton(joystick, 4 + input, 0);
++            else SDL_JoystickSetVirtualAxis(joystick, 2 + input, -32768);
++            SDL_JoystickUpdate();
++            for (int frame = 0; frame < 55; ++frame) candidate.run();
++            ok = candidate.getNumBombs() == 4 && !game::mControls.getTriggerButton(0) && ok;
++            // Empty stock cannot launch another blast or go negative.
++            for (int n = 0; n < 4; ++n) candidate.takeBomb();
++            SDL_JoystickSetVirtualButton(joystick, 4, 1);
++            SDL_JoystickUpdate();
++            candidate.run();
++            ok = candidate.getNumBombs() == 0 && ok;
++            SDL_JoystickSetVirtualButton(joystick, 4, 0);
++            SDL_JoystickUpdate();
++        }
++    }
++    game::mPlayers.mPlayer1 = originalPlayer;
++    game::mPlayers.mPlayer2->mJoined = joined2;
++    game::mPlayers.mPlayer3->mJoined = joined3;
++    game::mPlayers.mPlayer4->mJoined = joined4;
++    theGame.mGameType = originalType;
++    game::mGameMode = originalMode;
++    game::mPaused = originalPause;
++    game::mSettings.mSwapSticks = originalLayout;
++    SDL_JoystickClose(joystick);
++    SDL_JoystickDetachVirtual(device);
++    game::mControls.update();
++    std::fprintf(stderr, "Bomb cooldown/new-game/LB/RB/LT/RT/layouts/blast/stock self-test %s\n", ok ? "passed" : "FAILED");
++    return ok;
++}

@@ -255,6 +255,23 @@ performance optimisations. A small GPL-3.0 integration patch initialises entity
 rotations and bounds trigonometry lookups; the build runs a numeric regression.
 A second GPL-3.0 patch opens controllers before main-menu processing, with a
 virtual-controller New Game event regression in the port’s self-test.
+A third GPL-3.0 patch adds a saved portrait camera view. **Settings → Portrait Camera**
+is available from the main menu and the Start/pause menu; use left/right or A
+to choose **Original**, **Wide** (default) or **Wider**. Wide shows 50% more
+arena in each direction and makes the ship about a third smaller; Wider doubles
+the visible span. The choice applies only in portrait (height greater than
+width); landscape always uses the original zoom, and rotating back to portrait
+restores the saved choice. The score display, movement and collisions retain their usual
+size and behaviour. Old profiles start with Wide and retain their controls,
+volume and high scores. The choice is saved in `controls.cfg` as `camera_view`
+(`0`, `1` or `2`). Settings replaces the former Controls menu and includes the
+same keyboard/gamepad options.
+A fourth GPL-3.0 patch initialises the bomb cooldown on every new game; the
+upstream uninitialised timer could block valid bomb presses despite available
+stock. The self-test checks LB/RB and LT/RT through a virtual controller,
+actual bomb consumption/blast creation, cooldown, empty stock and both stick
+layouts. Single-player starts with five bombs (small icons at the top); a bomb
+creates an expanding blast. The Settings screen also lists the bomb buttons.
 We build its CMake target directly with our Debian
 builder and system OpenGL; its handheld launcher, governor changes and GL4ES
 binary are not installed.

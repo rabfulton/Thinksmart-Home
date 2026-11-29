@@ -130,6 +130,23 @@ private slots:
             QVERIFY(save.open(QIODevice::ReadOnly));QCOMPARE(save.readAll(),QByteArray("saved"));save.close();games.stop();QTRY_VERIFY(!games.busy());
         }
     }
+    void deadCellsRequiresRuntimeAndKeepsPrivateSaves(){
+        QFile catalogue(dir.filePath("catalogue.json"));QVERIFY(catalogue.open(QIODevice::ReadOnly));const auto original=catalogue.readAll();catalogue.close();
+        const auto restore=qScopeGuard([&](){write("catalogue.json",original);});
+        QDir().mkpath(dir.filePath("deadcells/lib"));write("deadcells/game","#!/bin/sh\nexec sleep 30\n");
+        QFile::setPermissions(dir.filePath("deadcells/game"),QFile::ReadOwner|QFile::WriteOwner|QFile::ExeOwner);
+        write("catalogue.json",QJsonDocument(QJsonObject{{"version",1},{"games",QJsonArray{QJsonObject{{"id","deadcells"},{"title","Dead Cells v1.2"},{"requiresData",true},{"arguments",QJsonArray{"untrusted"}}}}}}).toJson());
+        GamesClient games;QCOMPARE(games.games().size(),1);QVERIFY(!games.games().first().toMap().value("installed").toBool());
+        write("deadcells/engine","fixture");QFile::setPermissions(dir.filePath("deadcells/engine"),QFile::ReadOwner|QFile::WriteOwner|QFile::ExeOwner);
+        write("deadcells/res.pak","owned game data");games.refresh();QVERIFY(!games.games().first().toMap().value("installed").toBool());
+        write("deadcells/lib/sdl.hdll","runtime fixture");games.refresh();QVERIFY(games.games().first().toMap().value("installed").toBool());
+        games.play("deadcells");games.audioReady(true);QTRY_COMPARE(games.m_game.state(),QProcess::Running);
+        const auto profile=games.m_game.workingDirectory();QCOMPARE(games.m_game.arguments(),QStringList{});
+        QVERIFY(QFileInfo(profile+"/res.pak").isSymLink());QDir().mkpath(profile+"/save");
+        QFile save(profile+"/save/slot1");QVERIFY(save.open(QIODevice::WriteOnly));save.write("saved");save.close();
+        games.stop();QTRY_VERIFY(!games.busy());games.refresh();games.play("deadcells");games.audioReady(true);QTRY_COMPARE(games.m_game.state(),QProcess::Running);
+        QVERIFY(save.open(QIODevice::ReadOnly));QCOMPARE(save.readAll(),QByteArray("saved"));save.close();games.stop();QTRY_VERIFY(!games.busy());
+    }
     void arcadeNeedsBothRomAndEngineAndKeepsItsProfile(){
         QFile catalogue(dir.filePath("catalogue.json"));QVERIFY(catalogue.open(QIODevice::ReadOnly));const auto original=catalogue.readAll();catalogue.close();
         const auto restore=qScopeGuard([&](){write("catalogue.json",original);});

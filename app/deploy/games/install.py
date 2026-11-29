@@ -13,10 +13,10 @@ parser=argparse.ArgumentParser();parser.add_argument('--stage',type=Path,require
 assert os.geteuid()==0
 assert subprocess.check_output(['dpkg','--print-architecture'],text=True).strip()=='arm64'
 stage=args.stage.resolve();manifest=json.loads((stage/'catalogue.json').read_text())
-assert manifest['version']==1 and len(manifest['games'])<=10
+assert manifest['version']==1 and len(manifest['games'])<=11
 ids=[g['id'] for g in manifest['games']]
 arcade={'dariusg','rayforce','uopoko','goldnaxe'}
-assert len(set(ids))==len(ids) and set(ids)<=set(['hcl','ccleste','pinball','opengw','ascentdx','gunroar'])|arcade
+assert len(set(ids))==len(ids) and set(ids)<=set(['hcl','ccleste','pinball','opengw','ascentdx','gunroar','deadcells'])|arcade
 needs_mame=bool(arcade.intersection(ids))
 if 'ascentdx' in ids:assert Path('/usr/bin/love').is_file(),'Install the documented LÖVE runtime first'
 with socket.socket(socket.AF_UNIX) as s:

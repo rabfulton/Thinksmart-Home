@@ -276,7 +276,16 @@ The game build runs its numeric boundary regression. Test the actual ARM
 executable with dummy SDL devices and `--self-test` (QEMU is available in the
 builder), then check real rendering separately. The OpenGW fork's self-test
 covers controller layout, audio initialisation, high scores, pause/settings and
-simulation. Never treat those headless checks as proof of hardware rendering.
+simulation. The camera regression also checks legacy profile migration, saved
+Original/Wide/Wider choices through both main/pause menus, controller adjustment,
+invalid values, failed-save rollback and actual world-view distances without
+changing camera tracking. Check the rendered view and menu legibility in both
+orientations separately. Never treat headless checks as proof of hardware rendering.
+The camera test also checks that landscape and square views ignore the saved
+zoom and that portrait uses it after a resize. The bomb regression injects
+LB/RB and LT/RT with both stick layouts into real player simulation, checks
+consumption and blast creation, cooldown and empty stock, and poisons a previous
+cooldown before new-game initialisation. It fails without the cooldown reset.
 
 Check gamepad input from the initial menu as well as during gameplay. Automated
 gameplay can bypass controller-initialisation bugs in menu-only paths. OpenGW’s
@@ -354,7 +363,6 @@ holds in both orders, independent sides, multiple controllers, disconnect, focus
 loss and UI capture. The engine routes these inputs through one aggregation
 helper so one release cannot cancel another held control. The optional probe
 initialises virtual trigger axes at rest and exercises overlapping holds.
-
 
 `puzzles-tests` checks disabled inactivity, touch entry, pencil toggling,
 undo/redo, separate saves and damaged-save recovery.

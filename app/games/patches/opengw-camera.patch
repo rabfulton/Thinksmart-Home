@@ -1,0 +1,302 @@
+--- a/settings.h
++++ b/settings.h
+@@ -23,6 +23,8 @@
+     bool mSwapKeyboard;
+     int mMusicVolume;
+     int mSoundVolume;
++    int mCameraView; // 0: original, 1: wide, 2: wider
++    float cameraScale() const;
+     void loadControls(const char* path = nullptr);
+     bool saveControls(const char* path = nullptr) const;
+ 
+--- a/settings.cpp
++++ b/settings.cpp
+@@ -21,6 +21,7 @@
+     mSwapSticks = false;
+     mSwapKeyboard = false;
+     mMusicVolume = mSoundVolume = 100;
++    mCameraView = 1;
+ #ifndef _WIN32
+     loadControls();
+ #endif
+@@ -39,6 +40,7 @@
+         if (!std::strcmp(name, "swap_keyboard") && (value == 0 || value == 1)) mSwapKeyboard = value != 0;
+         if (!std::strcmp(name, "music_volume") && value >= 0 && value <= 100) mMusicVolume = value;
+         if (!std::strcmp(name, "sound_volume") && value >= 0 && value <= 100) mSoundVolume = value;
++        if (!std::strcmp(name, "camera_view") && value >= 0 && value <= 2) mCameraView = value;
+     }
+     std::fclose(file);
+     sound::setMasterVolumes(mMusicVolume, mSoundVolume);
+@@ -51,14 +53,19 @@
+     const std::string temporary = std::string(path) + ".tmp";
+     FILE* file = std::fopen(temporary.c_str(), "w");
+     if (!file) return false;
+-    const bool written = std::fprintf(file, "swap_sticks=%d\nswap_keyboard=%d\nmusic_volume=%d\nsound_volume=%d\n",
+-        mSwapSticks ? 1 : 0, mSwapKeyboard ? 1 : 0, mMusicVolume, mSoundVolume) > 0;
++    const bool written = std::fprintf(file, "swap_sticks=%d\nswap_keyboard=%d\nmusic_volume=%d\nsound_volume=%d\ncamera_view=%d\n",
++        mSwapSticks ? 1 : 0, mSwapKeyboard ? 1 : 0, mMusicVolume, mSoundVolume, mCameraView) > 0;
+     const bool closed = std::fclose(file) == 0;
+     if (written && closed && std::rename(temporary.c_str(), path) == 0) return true;
+     std::remove(temporary.c_str());
+     return false;
+ }
+ 
++float settings::cameraScale() const
++{
++    return mCameraView == 2 ? 2.0f : mCameraView == 1 ? 1.5f : 1.0f;
++}
++
+ settings::~settings()
+ {
+ }
+--- a/camera.h
++++ b/camera.h
+@@ -11,6 +11,7 @@
+     void center();
+     void followPlayer();
+     void run();
++    float viewDistance(bool portrait) const;
+ 
+     float mCurrentZoom;
+     float mTargetZoom;
+--- a/camera.cpp
++++ b/camera.cpp
+@@ -136,6 +136,12 @@
+     mTargetPos.y = (ay * (game::mGrid.extentY() + (border*2))) - border;
+ }
+ 
++float camera::viewDistance(bool portrait) const
++{
++    // Scale only the world view. Keep tracking, simulation and the HUD unchanged.
++    return mCurrentPos.z * (portrait ? game::mSettings.cameraScale() : 1.0f);
++}
++
+ void camera::run()
+ {
+     mCurrentZoom += (mTargetZoom - mCurrentZoom) / 30.0f;
+--- a/game.cpp
++++ b/game.cpp
+@@ -555,7 +555,7 @@
+ {
+     // The camera
+     {
+-        glTranslatef(-mCamera.mCurrentPos.x, -mCamera.mCurrentPos.y, -mCamera.mCurrentPos.z);
++        glTranslatef(-mCamera.mCurrentPos.x, -mCamera.mCurrentPos.y, -mCamera.viewDistance(oglScene.isPortrait()));
+     }
+ 
+     {
+--- a/scene.h
++++ b/scene.h
+@@ -19,6 +19,7 @@
+ 
+     void run();
+     void draw(int pass);
++    bool isPortrait() const { return mHeight > mWidth; }
+ 	void size(float w, float h) { mWidth = w; mHeight = h; mAspect = w/h; }
+ 
+ 	void glEnable2D();
+--- a/mainMenu.cpp
++++ b/mainMenu.cpp
+@@ -109,16 +109,17 @@
+     }
+     if (controlsPage) {
+         if (back) { controlsPage = false; return false; }
+-        if (direction) controlsSelection = (controlsSelection + direction + 3) % 3;
++        if (direction) controlsSelection = (controlsSelection + direction + 4) % 4;
+         const bool swapShortcut = (key && event.key.keysym.sym == SDLK_TAB) ||
+             (button && event.cbutton.button == SDL_CONTROLLER_BUTTON_X);
+         if (swapShortcut || adjustment || confirm) {
+             const int row = swapShortcut ? 1 : controlsSelection;
+-            if (row == 2) controlsPage = false;
++            if (row == 3) controlsPage = false;
+             else {
+                 const settings previous = game::mSettings;
+                 if (row == 0) game::mSettings.mSwapKeyboard = !game::mSettings.mSwapKeyboard;
+-                else game::mSettings.mSwapSticks = !game::mSettings.mSwapSticks;
++                else if (row == 1) game::mSettings.mSwapSticks = !game::mSettings.mSwapSticks;
++                else game::mSettings.mCameraView = (game::mSettings.mCameraView + (adjustment ? adjustment : 1) + 3) % 3;
+                 commit(previous);
+                 clickSound();
+             }
+@@ -159,8 +160,8 @@
+     font::AlphanumericsPrint(font::ALIGN_CENTER, .035, 0, .65, &pen,
+         isPaused() ? "Paused" : "Open Geometry Wars");
+     if (controlsPage) {
+-        font::AlphanumericsPrint(font::ALIGN_CENTER, .025, 0, .4, &pen, "Controls");
+-        for (int i = 0; i < 3; ++i) {
++        font::AlphanumericsPrint(font::ALIGN_CENTER, .025, 0, .4, &pen, "Settings");
++        for (int i = 0; i < 4; ++i) {
+             pen = i == controlsSelection ? vector::pen(1, 1, 1, 1, 3) : vector::pen(0, 1, .5, .8, 2);
+             const char* text = "Back";
+ #ifdef __APPLE__
+@@ -170,17 +171,19 @@
+ #endif
+             if (i == 0) text = arrows ? "Keyboard: Arrows Move - WASD Aim" : "Keyboard: WASD Move - Arrows Aim";
+             if (i == 1) text = game::mSettings.mSwapSticks ? "Gamepad: Move Right - Aim Left" : "Gamepad: Move Left - Aim Right";
+-            font::AlphanumericsPrint(font::ALIGN_CENTER, .018, 0, .15 - i * .22, &pen,
++            if (i == 2) text = game::mSettings.mCameraView == 0 ? "Portrait Camera: Original" :
++                game::mSettings.mCameraView == 1 ? "Portrait Camera: Wide" : "Portrait Camera: Wider";
++            font::AlphanumericsPrint(font::ALIGN_CENTER, .018, 0, .15 - i * .18, &pen,
+                 i == controlsSelection ? "> %s <" : "%s", text);
+         }
+         pen = vector::pen(1, 1, 1, .8, 2);
+-        font::AlphanumericsPrint(font::ALIGN_CENTER, .014, 0, -.6, &pen, "Up / Down: Select - Enter / A: Change");
++        font::AlphanumericsPrint(font::ALIGN_CENTER, .014, 0, -.6, &pen, "Left / Right / A: Change - Up / Down: Select");
+         font::AlphanumericsPrint(font::ALIGN_CENTER, .014, 0, -.75, &pen,
+             saveFailed ? "Could Not Save Settings" : "Esc / B: Back - Tab / X: Swap Gamepad");
+         return;
+     }
+     if (isPaused()) {
+-        const char* items[] = {"Resume", "Controls", "Music Volume", "Sound Volume", "Quit To Main Menu"};
++        const char* items[] = {"Resume", "Settings", "Music Volume", "Sound Volume", "Quit To Main Menu"};
+         for (int i = 0; i < 5; ++i) {
+             pen = i == pauseSelection ? vector::pen(1, 1, 1, 1, 3) : vector::pen(0, 1, .5, .8, 2);
+             const float y = .32f - i * .18f;
+@@ -197,7 +200,7 @@
+             saveFailed ? "Could Not Save Settings" : "Enter / A: Confirm - Cmd Q: Quit");
+         return;
+     }
+-    const char* items[] = {"New Game", "High Scores", "Controls", "Quit"};
++    const char* items[] = {"New Game", "High Scores", "Settings", "Quit"};
+     for (int i = 0; i < 4; ++i) {
+         pen = i == selection ? vector::pen(1, 1, 1, 1, 3) : vector::pen(0, 1, .5, .7, 2);
+         font::AlphanumericsPrint(font::ALIGN_CENTER, .028, 0, .25 - i * .2, &pen,
+--- a/platform/main_sdl.cpp
++++ b/platform/main_sdl.cpp
+@@ -45,6 +45,7 @@
+ #include "controls_self_test.h"
+ #include "highscore_self_test.h"
+ #include "pause_self_test.h"
++#include "camera_self_test.h"
+ 
+ int main(int argc, char** argv) {
+     std::signal(SIGTERM, requestQuit);
+@@ -93,6 +94,7 @@
+         for (int i = 0; i < 600; ++i) oglScene.run();
+         if (!highscoreSelfTest()) return 5;
+         if (!pauseSelfTest()) return 6;
++        if (!cameraSelfTest()) return 7;
+         std::puts("OpenGW simulation/audio initialization self-test passed");
+         return 0;
+     }
+--- /dev/null
++++ b/platform/camera_self_test.h
+@@ -0,0 +1,118 @@
++#pragma once
++#include <unistd.h>
++
++// Exercise the actual menu handlers, profile migration and world-view distance.
++inline bool cameraSelfTest() {
++    char directory[] = "/tmp/opengw-camera-XXXXXX";
++    if (!mkdtemp(directory)) return false;
++    const char* environment = std::getenv("OPENGW_SAVE_DIR");
++    const bool hadEnvironment = environment != nullptr;
++    const std::string oldDirectory = environment ? environment : "";
++    const settings previous = game::mSettings;
++    const camera previousCamera = game::mCamera;
++    const auto previousMode = game::mGameMode;
++    const bool previousPause = game::mPaused;
++    setenv("OPENGW_SAVE_DIR", directory, 1);
++    const std::string path = std::string(directory) + "/controls.cfg";
++    bool ok = true;
++    // Old profiles acquire Wide without losing volume or control choices.
++    FILE* file = std::fopen(path.c_str(), "w");
++    if (file) {
++        std::fputs("swap_sticks=1\nswap_keyboard=1\nmusic_volume=30\nsound_volume=40\n", file);
++        ok = std::fclose(file) == 0;
++    } else ok = false;
++    settings migrated;
++    ok = ok && migrated.mCameraView == 1 && migrated.mSwapSticks && migrated.mSwapKeyboard &&
++        migrated.mMusicVolume == 30 && migrated.mSoundVolume == 40;
++    game::mSettings = migrated;
++    game::mGameMode = game::GAMEMODE_PLAYING;
++    mainMenu::setPaused(true);
++    mainMenu::handleEvent(scoreKey(SDLK_DOWN)); // Settings.
++    mainMenu::handleEvent(scoreKey(SDLK_RETURN));
++    mainMenu::handleEvent(scoreKey(SDLK_DOWN));
++    mainMenu::handleEvent(scoreKey(SDLK_DOWN)); // Camera View.
++    // Controller adjustment must save immediately and wrap in both directions.
++    SDL_Event event = {};
++    event.type = SDL_CONTROLLERBUTTONDOWN;
++    event.cbutton.button = SDL_CONTROLLER_BUTTON_DPAD_RIGHT;
++    mainMenu::handleEvent(event); // Wide -> Wider.
++    settings wider;
++    ok = ok && wider.mCameraView == 2 && mainMenu::isPaused();
++    mainMenu::handleEvent(event); // Wider -> Original.
++    settings original;
++    ok = ok && original.mCameraView == 0;
++    event.cbutton.button = SDL_CONTROLLER_BUTTON_DPAD_LEFT;
++    mainMenu::handleEvent(event); // Original -> Wider.
++    ok = ok && game::mSettings.mCameraView == 2;
++    mainMenu::handleEvent(scoreKey(SDLK_LEFT)); // Wider -> Wide.
++    settings wide;
++    ok = ok && wide.mCameraView == 1 && wide.mSwapSticks && wide.mSwapKeyboard &&
++        wide.mMusicVolume == 30 && wide.mSoundVolume == 40;
++    // A new game, respawn/centering and normal tracking must keep the preference.
++    game::mCamera.center();
++    game::mCamera.run();
++    ok = ok && std::fabs(game::mCamera.viewDistance(true) - 69.f) < .001f;
++    game::mCamera.followPlayer();
++    for (int i = 0; i < 120; ++i) game::mCamera.run();
++    const Point3d tracked = game::mCamera.mCurrentPos;
++    game::mSettings = original;
++    const float closeDistance = game::mCamera.viewDistance(true);
++    game::mSettings = wide;
++    ok = ok && std::fabs(game::mCamera.viewDistance(true) - closeDistance * 1.5f) < .001f;
++    game::mSettings = wider;
++    ok = ok && std::fabs(game::mCamera.viewDistance(true) - closeDistance * 2.f) < .001f &&
++        tracked.x == game::mCamera.mCurrentPos.x && tracked.y == game::mCamera.mCurrentPos.y;
++    // Landscape/square keep Original at every preference; rotation applies live.
++    for (int view = 0; view < 3; ++view) {
++        game::mSettings.mCameraView = view;
++        oglScene.size(1280, 800);
++        ok = ok && !oglScene.isPortrait() && std::fabs(game::mCamera.viewDistance(oglScene.isPortrait()) - closeDistance) < .001f;
++        oglScene.size(800, 1280);
++        ok = ok && oglScene.isPortrait() && std::fabs(game::mCamera.viewDistance(oglScene.isPortrait()) -
++            closeDistance * (view == 0 ? 1.f : view == 1 ? 1.5f : 2.f)) < .001f;
++        oglScene.size(800, 800);
++        ok = ok && !oglScene.isPortrait() && std::fabs(game::mCamera.viewDistance(oglScene.isPortrait()) - closeDistance) < .001f;
++    }
++    // A failed save rolls back the selected view and stays paused.
++    const std::string missing = std::string(directory) + "/missing";
++    setenv("OPENGW_SAVE_DIR", missing.c_str(), 1);
++    mainMenu::handleEvent(scoreKey(SDLK_RETURN));
++    ok = ok && game::mSettings.mCameraView == 2 && mainMenu::isPaused();
++    setenv("OPENGW_SAVE_DIR", directory, 1);
++    // Invalid entries leave the default/saved choice intact.
++    file = std::fopen(path.c_str(), "a");
++    if (file) {
++        std::fputs("camera_view=-1\ncamera_view=3\ncamera_view=invalid\n", file);
++        ok = (std::fclose(file) == 0) && ok;
++    } else ok = false;
++    settings validated;
++    ok = ok && validated.mCameraView == 1;
++    // Reach the same preference from the initial main menu using A to change.
++    mainMenu::handleEvent(scoreKey(SDLK_ESCAPE)); // Back from Settings.
++    mainMenu::setPaused(false);
++    mainMenu::open();
++    mainMenu::handleEvent(scoreKey(SDLK_DOWN)); // High scores.
++    mainMenu::handleEvent(scoreKey(SDLK_DOWN)); // Settings.
++    mainMenu::handleEvent(scoreKey(SDLK_RETURN));
++    mainMenu::handleEvent(scoreKey(SDLK_DOWN));
++    mainMenu::handleEvent(scoreKey(SDLK_DOWN));
++    event.cbutton.button = SDL_CONTROLLER_BUTTON_A;
++    mainMenu::handleEvent(event); // Wider -> Original.
++    settings fromMenu;
++    ok = ok && fromMenu.mCameraView == 0 && game::mGameMode == game::GAMEMODE_MAINMENU;
++    mainMenu::handleEvent(scoreKey(SDLK_ESCAPE));
++    // Restore the original selection for the other menu regressions.
++    mainMenu::handleEvent(scoreKey(SDLK_UP));
++    mainMenu::handleEvent(scoreKey(SDLK_UP));
++    game::mSettings = previous;
++    game::mCamera = previousCamera;
++    game::mGameMode = previousMode;
++    game::mPaused = previousPause;
++    sound::setMasterVolumes(previous.mMusicVolume, previous.mSoundVolume);
++    if (hadEnvironment) setenv("OPENGW_SAVE_DIR", oldDirectory.c_str(), 1);
++    else unsetenv("OPENGW_SAVE_DIR");
++    std::remove(path.c_str());
++    rmdir(directory);
++    std::fprintf(stderr, "Camera menu/migration/persistence/view-distance/failed-save self-test %s\n", ok ? "passed" : "FAILED");
++    return ok;
++}

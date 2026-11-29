@@ -7,3 +7,11 @@ Our separate numeric regression test is MIT.
 Controller integration: open/refresh controllers before main-menu event processing.
 Includes a virtual-controller event test of New Game before any gameplay getter.
 This patch retains the upstream GPL-3.0 terms.
+Camera integration: saved Original/Wide/Wider world views in main/pause Settings.
+Portrait only: Wide defaults to 1.5x camera distance; Wider uses 2x. Landscape
+and square views keep original zoom; HUD and physics unchanged.
+Includes menu/controller, migration, persistence, invalid-value, failed-save and
+camera-distance regressions in the SDL self-test. Retains GPL-3.0 terms.
+Bomb integration: initialise/reset the player's bomb cooldown for every new game.
+Includes virtual LB/RB/LT/RT gameplay, stock/blast/cooldown and stale-timer tests,
+plus a bomb-button hint in Settings. Retains GPL-3.0 terms.
