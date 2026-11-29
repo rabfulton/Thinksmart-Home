@@ -487,3 +487,12 @@ data/scoring, original-round compatibility, stable earlier answer sets and
 rotation/count/shape/corner rules. The touch UI test also checks larger centred
 labels without letter prefixes, hidden submitted choices, retained chosen-answer
 text and correct-symbol feedback in both orientations/themes.
+
+Sourced-logic checks cover 36 attributed textbook exercises, published-answer
+references, dice enumeration and formal examples. New-round/practice selection
+excludes all retired generated queue/deduction IDs. Version-1/2 save tests
+cover replacing only unanswered retired items with a .before-sourced backup,
+while preserving completed answers and scores. UI tests open the book-source
+view in both orientations/themes and compare its displayed answer excerpt.
+Full source books are host-only; selected CC BY 4.0 excerpts and document hashes
+are in app/questions/sourced-logic.json. No automatic downloads on build/device.

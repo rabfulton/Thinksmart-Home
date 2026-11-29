@@ -10,12 +10,11 @@ import hashlib
 import itertools
 import json
 from pathlib import Path
-import random
 import re
 
 ROOT = Path(__file__).resolve().parent.parent
 KINDS = {'synonym': 2, 'antonym': 2, 'definition': 2, 'context': 4,
-         'usage': 3, 'connection': 3, 'ordering': 1, 'deduction': 1, 'pattern': 2}
+         'usage': 3, 'connection': 3, 'argument': 1, 'deduction': 1, 'pattern': 2}
 VOCABULARY = '''ascertain envisage forestall advocate edifice allocation triumph
 acquire gauge conclude contribute merit occurrence furnish sanction proviso
 emphasize matrimony fortify recreation endanger assortment acquaint uphold
@@ -123,60 +122,10 @@ def build():
                          prompt=f'Which {q["partOfSpeech"]} matches this definition?\n\n{gloss.capitalize()}.',
                          correct=q['word'], distractors=q['distractors'],
                          explanation=f'{q["word"].capitalize()}: {gloss}. A synonym in this sense is {q["correct"]}.'))
-    rng = random.Random(2026112903)
-    namesets = [('Ada','Ben','Cora','Dev'),('Erin','Finn','Gita','Hugo'),('Iris','Jules','Kai','Lena'),('Mina','Noah','Opal','Pavel'),('Rosa','Sam','Tara','Uma'),('Vera','Will','Xena','Yuri')]
-    for n in range(60):
-        names = namesets[n % len(namesets)]
-        order = rng.sample(names, 4)
-        possible = [('before', a, b) for a in names for b in names if order.index(a)<order.index(b)]
-        possible += [('next', order[i], order[i+1]) for i in range(3)]
-        possible += [('not', a, b) for a in names for b in range(4) if order.index(a)!=b]
-        possible += [('adjacent', order[i], order[i+1]) for i in range(3)]
-        rng.shuffle(possible); clues=[]
-        for clue in possible:
-            clues.append(clue)
-            if len(arrangements(names, clues)) == 1: break
-        # Remove unnecessary clues; leave a compact puzzle with a unique arrangement.
-        for clue in clues[:]:
-            trial=clues.copy();trial.remove(clue)
-            if len(arrangements(names,trial)) == 1: clues=trial
-        solutions=arrangements(names, clues);assert len(solutions)==1
-        descriptions=[]
-        for op,a,b in clues:
-            descriptions.append(f'{a} is before {b}.' if op=='before' else f'{a} is immediately before {b}.' if op=='next' else f'{a} is next to {b}.' if op=='adjacent' else f'{a} is not in position {b+1}.')
-        position=n%4; correct=solutions[0][position]
-        rows.append(dict(id=f'ordering-v1-{n:03}', kind='ordering', category='Logic', concept=f'ordering-{n}',
-                         prompt='Four people stand in a line, in positions 1 to 4. “Before” means a lower-numbered position.\n\n'+'\n'.join(descriptions)+f'\n\nWho is in position {position+1}?',
-                         correct=correct,distractors=[a for a in names if a!=correct],
-                         explanation='The only arrangement satisfying every clue is:\n'+' → '.join(solutions[0])+f'.\n\nSo {correct} is in position {position+1}. Check each clue against that order.',
-                         source='thinksmart-logic-v1',difficulty='stretch',proof=dict(type='ordering',names=names,clues=clues,position=position)))
-    scenarios=[('The alarm rings','The beacon flashes','The gate closes'),('The sensor triggers','The light turns on','The bell sounds'),('The parcel arrives','The receipt is printed','The status updates'),('The pump runs','Water flows','The tank fills'),('The key turns','The latch opens','The door swings'),('The test passes','The badge appears','The report is saved'),('The switch is on','The fan runs','The indicator glows'),('The request is approved','The permit is issued','The record is updated')]
-    templates=[([('implies',0,1),('value',0,True)],'If the first statement is true, the rule makes the second true. This is a direct implication.'),
-               ([('implies',0,1),('value',1,False)],'If the second statement is false, the first must be false too: otherwise the rule would be broken. This is contraposition.'),
-               ([('implies',0,1),('implies',1,2),('value',0,True)],'Chain the two implications: the first makes the second true, and the second makes the third true.'),
-               ([('or',0,1),('value',0,False)],'At least one of the first two statements is true. Since the first is false, the second must be true.'),
-               ([('xor',0,1),('value',0,True)],'Exactly one of the first two statements is true. Since the first is true, the second must be false.'),
-               ([('implies',0,1),('implies',1,2),('value',2,False)],'Work backwards: a false third statement rules out the second; a false second rules out the first. This uses contraposition twice.')]
-    for s,statements in enumerate(scenarios):
-        for t,(rules,reason) in enumerate(templates):
-            models=logic_models(rules);assert models
-            # Prefer a consequence rather than merely repeating a given fact.
-            facts={(r[1],r[2]) for r in rules if r[0]=='value'}
-            entailed=[(i,v) for i in range(3) for v in [False,True] if all(m[i]==v for m in models) and (i,v) not in facts]
-            answer=rng.choice(entailed)
-            other=[(i,v) for i in range(3) for v in [False,True] if not all(m[i]==v for m in models)]
-            wrong=rng.sample(other,3)
-            def label(literal):return '“'+statements[literal[0]]+'” is '+('TRUE' if literal[1] else 'FALSE')
-            descriptions=[]
-            for op,a,b in rules:
-                if op=='value': descriptions.append(f'“{statements[a]}” is '+('true.' if b else 'false.'))
-                elif op=='implies':descriptions.append(f'If “{statements[a]}” is true, then “{statements[b]}” is true.')
-                else:descriptions.append(('At least one' if op=='or' else 'Exactly one')+f' of “{statements[a]}” and “{statements[b]}” is true.')
-            rows.append(dict(id=f'deduction-v1-{s:02}-{t}',kind='deduction',category='Logic',concept=f'deduction-{s}-{t}',
-                             prompt='These are strict rules with no exceptions. If a rule says A implies B, A cannot happen without B. Make no other assumptions.\n\n'+'\n'.join(descriptions)+'\n\nWhich statement MUST be true?',
-                             correct=label(answer),distractors=[label(x) for x in wrong],
-                             explanation=reason+'\n\nTherefore: '+label(answer)+'.'+('\n\nIf '+statements[0].lower()+', the rule GUARANTEES that '+statements[1].lower()+'. Since “'+statements[1]+'” is false, “'+statements[0]+'” must be false: otherwise this no-exceptions rule would be broken. This differs from wrongly assuming B implies A.' if t==1 else '\n\nA implies B does not mean B implies A. But NOT B does imply NOT A: that is contraposition, which preserves the original rule.'),
-                             source='thinksmart-logic-v1',difficulty='stretch',proof=dict(type='deduction',rules=rules,literals=[answer,*wrong])))
+    sourced=json.loads((ROOT/'app/questions/sourced-logic.json').read_text())['questions']
+    rows.extend(sourced)
+    # Historical IDs exist solely to read old scores; runtime replaces unanswered retired items.
+    rows.extend(json.loads((ROOT/'app/questions/retired-logic.json').read_text())['questions'])
     rows.extend(pattern_questions())
     validate(rows)
     return {'version':1,'questions':rows}
@@ -185,7 +134,7 @@ def validate(rows):
     ids=set();prompts=set()
     for q in rows:
         key=(q['prompt'],json.dumps(q.get('sequence',[]),sort_keys=True))
-        assert q['kind'] in KINDS and q['id'] not in ids and key not in prompts,q['id']
+        assert (q['kind'] in KINDS or q.get('retired')) and q['id'] not in ids and key not in prompts,q['id']
         ids.add(q['id']);prompts.add(key)
         for field in ['id','prompt','correct','explanation','source','concept','category','difficulty']:
             assert isinstance(q[field],str) and q[field].strip() and len(q[field])<=1200,(q['id'],field)
@@ -193,19 +142,21 @@ def validate(rows):
         assert all(isinstance(x,str) and 0<len(x)<=200 for x in [q['correct'],*q['distractors']]),q['id']
         if q['kind']=='ordering':
             p=q['proof'];solutions=arrangements(p['names'],p['clues']);assert len(solutions)==1 and solutions[0][p['position']]==q['correct']
-        if q['kind']=='deduction':
+        if q['kind']=='deduction' and q.get('retired'):
             p=q['proof'];models=logic_models(p['rules']);assert models
             assert [all(m[i]==v for m in models) for i,v in p['literals']]==[True,False,False,False]
-    for kind,count in KINDS.items():assert sum(q['kind']==kind for q in rows)>=count*5,kind
+    for kind,count in KINDS.items():assert sum(q['kind']==kind and not q.get('retired') for q in rows)>=count*5,kind
 
 def main():
     parser=argparse.ArgumentParser(description=__doc__);parser.add_argument('--check',action='store_true');args=parser.parse_args()
     bank=build();data=(json.dumps(bank,ensure_ascii=False,separators=(',',':'))+'\n').encode()
-    manifest=(json.dumps({'version':1,'count':len(bank['questions']),'sha256':hashlib.sha256(data).hexdigest()},indent=2)+'\n').encode()
+    manifest=(json.dumps({'version':1,'count':len(bank['questions']),'activeCount':sum(not q.get('retired',False) for q in bank['questions']),'sha256':hashlib.sha256(data).hexdigest()},indent=2)+'\n').encode()
     for name,content in [('bank.json',data),('manifest.json',manifest)]:
         path=ROOT/'app/questions'/name
         if args.check:
             if not path.exists() or path.read_bytes()!=content:raise SystemExit(f'{path.name} differs; regenerate the quiz bank')
         else:path.write_bytes(content)
-    print(('Checked' if args.check else 'Built')+f' {len(bank["questions"])} questions; '+', '.join(f'{k}: {sum(q["kind"]==k for q in bank["questions"])}' for k in KINDS))
+    active=[q for q in bank['questions'] if not q.get('retired')]
+    print(('Checked' if args.check else 'Built')+f' {len(active)} active questions; '+', '.join(f'{k}: {sum(q["kind"]==k for q in active)}' for k in KINDS)+f'; {len(bank["questions"])-len(active)} historical records')
+
 if __name__=='__main__':main()

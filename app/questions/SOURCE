@@ -1,61 +1,86 @@
-# 20 Questions: sources, licences and editorial policy
+# 20 Questions: sources, licences and quality checks
 
-The bank is prepared on the build host by tools/build-twenty-questions.py.
-There is no network request, corpus download, language model or solver on the
-ThinkSmart device. bank.json and manifest.json are reproducible generated text.
-Stable v1 question IDs preserve progress; do not change an existing answer under
-its old ID. Add a new ID when revising a question's meaning or choices.
+The active bank contains 398 questions: 189 WordNet-derived vocabulary questions,
+109 original language questions, 36 sourced reasoning/probability exercises and
+64 original visual sequences. A further 108 retired generated logic records are
+compatibility data only. They are never selected for a new round or practice;
+unanswered retired questions in existing rounds are replaced on upgrade.
 
-## Included material
+## Imported books — Creative Commons Attribution 4.0
 
-- **Princeton WordNet 3.0:** sense-specific synonyms and definition questions
-  derived from the existing pinned app/wordlists/games/synonyms.json pack. Each
-  item records its original part-of-speech/synset identifier. The original
-  WordNet licence remains in app/wordlists/games/LICENSE and the Puzzles licence
-  screen. Definitions and derived questions retain that licence; they are not
-  relabelled as original MIT material.
+The adapted exercises, retained original excerpts and published-answer excerpts
+in sourced-logic.json and bank.json retain CC BY 4.0. They are not MIT material.
+Each item records author, edition, chapter/exercise, original wording, published
+answer, source and solution URLs, document hashes and adaptation notes.
+Attribution, licence and the fact of adaptation are also shown in the game.
+Neither the authors nor their institutions endorse this app or its adaptations.
+
+1. Matthew J. Van Cleave, *Introduction to Logic and Critical Thinking*,
+   version 2.0 (2016), copyright Matthew J. Van Cleave. Listed by the Open Textbook
+   Library with the author's affiliation, Lansing Community College.
+   https://open.umn.edu/opentextbooks/textbooks/457
+   Source PDF mirror, including the original licence and complete answer key:
+   https://justinfer.com/media/books/Van%20Cleave%20-%20Introduction%20to%20Critical%20Thinking%20v%202.0.pdf
+   SHA256: 84eeb325793925cf55ad17106514c56e292b8ccaf9960b3736152201c07f51c1
+   Selected exercises: 2.1/3/15; 6.3/4/6/8; 22.1/3/4/10/11/13/15;
+   24.1/6/11/13; 26.3/5/9/10; 27.2/3/5/6/8/10.
+2. P. D. Magnus, Tim Button, Robert Trueman and Richard Zach,
+   *forall x: Calgary*, with contributions by J. Robert Loftis and
+   Aaron Thomas-Bolduc. Fall 2025 edition, revision bb86fe9 (22 October 2026).
+   https://forallx.openlogicproject.org/
+   Chapters/exercises: 2.A.1/5/6, 2.B.1/4/5, 3.E.1/2.
+   Official exercises: html/Ch2.html and html/Ch3.html; corresponding published
+   solutions: html/A2a.html and html/A3a.html. Full URLs and hashes are in
+   sourced-logic.json. The book builds on the earlier Magnus/Cambridge editions
+   and includes contributions identified in its own credits.
+
+Both books' selected material is used under CC BY 4.0:
+https://creativecommons.org/licenses/by/4.0/
+https://creativecommons.org/licenses/by/4.0/legalcode.en
+Changes: scenarios shortened and sometimes reworded for British-English touch
+play; question format converted to four choices; teaching explanations adapted.
+The published answers are retained separately so those changes can be checked.
+Sources are evidence for the underlying exercise, not independent approval of
+our answer choices or explanations. No external teacher reviewed our adaptations.
+
+## Other included material
+
+- Princeton WordNet 3.0: definitions and synonym questions derived from the
+  existing pinned app/wordlists/games/synonyms.json pack. Original part-of-speech/
+  synset identifiers retained. The original licence in app/wordlists/games/LICENSE
+  remains available in Puzzles. Derived questions retain that licence.
   https://wordnet.princeton.edu/license-and-commercial-use
-- **ThinkSmart editorial v1:** original context sentences, antonyms, British
-  English usage, analogies and double-meaning questions in editorial.json.
-  Original wording and code are MIT, as specified by the repository LICENSE.
-  These are curated project questions, not a certified proficiency examination
-  or a claim of independent teacher review. All have an explanatory answer.
-- **ThinkSmart logic v1:** original ordering and propositional deduction puzzles.
-  MIT. Every ordering has exactly one full arrangement. Every deduction has
-  exactly one necessarily true option, checked over all eight truth assignments.
-  Proof inputs are retained in the bank for independent regression checks.
-- **ThinkSmart visual patterns v1:** original MIT sequences using count, shape,
-  arrow orientation and corner position with alternating shading. Each prompt
-  states the applicable rule family. Choice uniqueness and the next card are
-  checked independently; no downloaded artwork or fonts are used.
+- Original ThinkSmart editorial v1: context, antonyms, British-English usage,
+  analogies and double meanings in editorial.json. Original wording/code MIT;
+  these language items have not had independent teacher review.
+- Original ThinkSmart visual patterns v1: MIT. Count, shape, arrow rotation and
+  corner-dot position with alternating shading. The stated rule family determines
+  one matching option. All 64 are independently checked; no imported artwork.
+- Retired ThinkSmart logic v1: original MIT compatibility records. Generated
+  queues and boolean-scenario questions are excluded from play. Old completed
+  answers/statistics remain readable; old records never masquerade as sourced.
 
-## Reference material, not imported content
+## Reproduction and quality
 
-The Open Logic Project's *forall x: Calgary* provides a useful reference for
-implication, contraposition and validity. No textbook wording or exercises are
-copied into this initial bank.
-https://forallx.openlogicproject.org/
+Run tools/build-twenty-questions.py --check and tools/test-twenty-questions.py.
+No download, model, paid service, solver package or network is used on the device
+or during normal generation. The full source books stay off the device and out of
+Git; only selected, attributed excerpts and provenance are bundled.
 
-Open English WordNet, Tatoeba and Wiktionary were considered for future expansion;
-none of their additional data is included in this first version. In particular,
-no Cambridge/British Council questions, proficiency labels or scraped exercises
-are bundled. Free web access is not permission to redistribute a question bank.
+All 36 selected answers were checked against the published keys. Probability
+answers are independently counted over every equiprobable dice outcome; formal
+examples have additional finite-model/truth checks. Critical-thinking questions
+ask for the supported conclusion or a best explanation, not a false claim that
+correlation alone proves causation. Only the offered options are being assessed;
+open-ended exercises can admit other reasonable answers.
 
-## Quality and difficulty
+Van Cleave exercise 27.7 is excluded: its key gives 11/36 for a total of eight on
+two dice, while direct enumeration gives 5/36. This illustrates why a published
+key is checked rather than accepted blindly. Ambiguous/contested items are not
+imported merely to increase the bank size.
 
-The target is a mixed upper-intermediate/advanced practice round, with some
-accessible questions for balance. No formal CEFR score is assigned. Vocabulary
-questions specify the tested sense; clue text must not contain an answer option.
-New editorial items need review for one defensible answer, plausible alternatives,
-British-English conventions and a useful explanation of the distinction. Avoid
-questions depending on disputed prescriptive rules or an unstated interpretation.
-Logic never relies on real-world assumptions beyond its stated premises.
-Deduction prompts explicitly make their implications strict, no-exceptions rules.
-Clarifying those prompts/explanations preserves their original IDs and answer
-sets; no premise or correct answer changes. New rounds use two visual questions
-and one each of ordering/deduction; old rounds keep their original balance.
-
-Run the generator with --check and tools/test-twenty-questions.py. Tests verify
-schema, stable output, source identifiers, round coverage and independently
-solve every logic item. Automated checks cannot establish the pedagogical quality
-of a sentence or rule; editorial review remains necessary.
+Saves use version 2, reading versions 1 and 2. Before replacing pending retired
+items, the original save is preserved as .before-sourced (numbered if needed).
+Completed answers, scores, statistics and other pending questions are retained.
+Future additions/changed answers require new stable IDs. This is practice, not a
+certified assessment or a claim that the whole language bank is expert-reviewed.

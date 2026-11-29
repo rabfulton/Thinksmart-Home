@@ -9,12 +9,13 @@ has exactly twenty questions, shuffled across nine formats:
 | Context | 4 | Choose the precise word for a sentence |
 | Usage | 3 | British-English grammar, collocations and confused words |
 | Connections | 3 | Analogies, categories and double meanings |
-| Logic | 4 | One ordering, one deduction and two visual sequences |
+| Logic | 4 | One critical-reasoning, one reasoning/probability and two visual sequences |
 
-The offline bank contains **470 questions**: 104 synonyms, 24 antonyms,
-85 definitions, 32 context, 30 usage, 23 connections, 60 ordering and 48 deduction
-questions, plus 64 visual patterns. It aims at a mixed upper-intermediate/advanced practice experience,
-with some accessible questions. It is not a certified language-level assessment.
+The active offline bank contains **398 questions**, including **36 exercises
+adapted from published open textbooks** and 64 visual patterns. Questions cover
+conclusions, sampling bias, weak analogies, causal reasoning, missing premises,
+probability, validity and compatibility of statements. The language questions
+remain a mixed upper-intermediate/advanced practice bank, not a certified test.
 
 ## Play and scoring
 
@@ -53,8 +54,14 @@ Consequently, NOT B implies NOT A (contraposition): A together with NOT B would
 break the rule. This does not mean B implies A. These are logical guarantees,
 not real-world claims about whether equipment might fail or events happen later.
 
-Existing saved rounds retain their original two ordering/two deduction balance.
-Start **New round** to get the visual questions; scores and progress are kept.
+Generated queue and boolean-scenario questions are retired. They never appear in
+new rounds or practice. Unanswered retired items in saved rounds are replaced
+with sourced exercises; completed answers and scores are preserved. The original
+file is copied to `.before-sourced` before migration.
+
+For sourced questions, **Book exercise & answer** shows the original exercise,
+published answer excerpt, exact reference and adaptation notes. The choices and
+teaching explanation are adaptations, not independently approved textbook content.
 
 ## Practise and progress
 
@@ -78,34 +85,33 @@ or reboot. The shared puzzle screen-awake preference applies here too.
 
 ## Sources, quality and resources
 
-The bank reuses the existing pinned Princeton WordNet 3.0 synonym pack for
-sense-specific meanings. Definitions and derived questions retain the WordNet
-licence. Other wording and logic puzzles are original project material under MIT.
-See [question sources and editorial policy](../app/questions/SOURCE),
-[third-party notices](../THIRD_PARTY.md) and the game's About → Licences view.
+The 36 sourced exercises come from Matthew J. Van Cleave’s *Introduction to
+Logic and Critical Thinking*, v2.0, and *forall x: Calgary*, Fall 2025 revision
+bb86fe9. Their text and adaptations retain **CC BY 4.0**, with source/solution
+references shown in-game. WordNet meanings retain their original licence;
+original language/visual material is MIT. See [sources and checks](../app/questions/SOURCE)
+and [third-party notices](../THIRD_PARTY.md).
 
-Every ordering puzzle has one complete solution, checked across all 24 possible
-orders. Every deduction has exactly one necessarily true answer; each distractor
-has a counterexample among the eight truth assignments. Language choices and
-explanations also require editorial review: source data and automated checks
-alone cannot establish teaching quality. Report ambiguous wording with the prompt
-and choices so the item can be revised under a new stable ID.
+Published answers are checked against the source. Dice probabilities are also
+counted independently; an inconsistent published dice answer was excluded.
+Textbook provenance does not replace reviewing our four choices and explanation.
+The remaining original language bank has not had independent teacher review.
 
 Only a small generated text bank is bundled. Generation, provenance checks and
-exhaustive logic solving happen on the host. There are no new runtime packages,
+independent probability and formal-logic checks happen on the host. There are no new runtime packages,
 network calls, cloud accounts, microphone use, timers or background activity.
 Question data loads only when the game is selected. Saved history is bounded by
 the finite bank, one round and the last 100 answered question IDs.
 
-Earlier saves retain all their original question IDs and answer choices.
+Answered historical questions retain their original IDs and choices.
 
-The independent save is
+The version-2 save reads older saves and upgrades pending retired items. The independent save is
 `~thinksmart/.local/share/ThinkSmart/Home/puzzles/twentyquestions.json`, written
 atomically with private permissions. A malformed save is preserved until the user
 explicitly starts a replacement round, at which point a `.invalid` backup is kept.
 Existing games' saves and formats are unchanged. A downgrade to an app without this game ignores its file. A downgrade to the
-first 20 Questions release needs its pre-upgrade quiz save restored once new
-visual rounds have been played; keep a compatible backup. Older apps do not recognise its picker ID and
+earlier 20 Questions releases needs its pre-upgrade quiz save restored after
+sourced-question migration; keep a compatible backup. Older apps do not recognise its picker ID and
 fall back to Sudoku until another supported game is selected.
 
 ## Rebuild and check
@@ -116,7 +122,7 @@ python3 tools/build-twenty-questions.py --check
 python3 tools/test-twenty-questions.py
 ```
 
-No download is needed. The generator uses `app/questions/editorial.json` and the
-existing WordNet pack. Existing IDs and answers are stable: new or substantively
+No download is needed. The generator uses the editorial, sourced and retired
+compatibility JSON files under `app/questions/` and the existing WordNet pack. Existing IDs and answers are stable: new or substantively
 changed questions must receive new IDs. See [development checks](DEVELOPMENT.md)
 for the native engine and real-pointer UI regression tests.

@@ -1,0 +1,1366 @@
+{
+  "version": 1,
+  "documents": {
+    "vancleave-v2": {
+      "title": "Introduction to Logic and Critical Thinking",
+      "author": "Matthew J. Van Cleave",
+      "edition": "Version 2.0 (2016)",
+      "url": "https://open.umn.edu/opentextbooks/textbooks/457",
+      "download": {
+        "url": "https://justinfer.com/media/books/Van%20Cleave%20-%20Introduction%20to%20Critical%20Thinking%20v%202.0.pdf",
+        "sha256": "84eeb325793925cf55ad17106514c56e292b8ccaf9960b3736152201c07f51c1",
+        "bytes": 3731640
+      },
+      "licence": "CC BY 4.0",
+      "licenceUrl": "https://creativecommons.org/licenses/by/4.0/"
+    },
+    "forallx-calgary": {
+      "title": "forall x: Calgary",
+      "author": "P. D. Magnus, Tim Button, Robert Trueman and Richard Zach; contributions by J. Robert Loftis and Aaron Thomas-Bolduc",
+      "edition": "Fall 2025; revision bb86fe9, 22 October 2026",
+      "url": "https://forallx.openlogicproject.org/",
+      "licence": "CC BY 4.0",
+      "licenceUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "documents": {
+        "forallx-Ch2.html": {
+          "url": "https://forallx.openlogicproject.org/html/Ch2.html",
+          "sha256": "7b1d5629bd07efe61a3f594a17f4fca1c10a8d7bbdf803748dc04d67b1985d36",
+          "bytes": 49889
+        },
+        "forallx-A2a.html": {
+          "url": "https://forallx.openlogicproject.org/html/A2a.html",
+          "sha256": "5b4075ad5daf03339f90696416a2b96e6d86ca0ec1554c707b8c959dfd96a809",
+          "bytes": 30820
+        },
+        "forallx-Ch3.html": {
+          "url": "https://forallx.openlogicproject.org/html/Ch3.html",
+          "sha256": "5d2e32ec9a2dbad6f51afd413fc5bfd3e71d616cd0f62ab2bbae986d936da11b",
+          "bytes": 39619
+        },
+        "forallx-A3a.html": {
+          "url": "https://forallx.openlogicproject.org/html/A3a.html",
+          "sha256": "8b6050a91ce02f64e65e5c979b0f567a6ff3de71c9d66b5317c7d7c213864770",
+          "bytes": 44219
+        }
+      }
+    }
+  },
+  "questions": [
+    {
+      "id": "book-v1-vc-2.1",
+      "kind": "argument",
+      "format": "Find the conclusion",
+      "category": "Logic",
+      "concept": "book-vc-2.1",
+      "prompt": "“The woman in the hat is not a witch, since witches have long noses and she does not.”\n\nWhich claim is the conclusion?",
+      "correct": "The woman in the hat is not a witch.",
+      "distractors": [
+        "Witches have long noses.",
+        "The woman does not have a long nose.",
+        "Every woman wearing a hat is a witch."
+      ],
+      "explanation": "The conclusion is the claim the speaker is trying to establish. The words after “since” give the supporting reasons. Identifying that conclusion does not require believing the story’s premise about witches.",
+      "source": "book:vc-2.1",
+      "difficulty": "stretch",
+      "reference": {
+        "document": "vancleave-v2",
+        "exercise": "2.1",
+        "originalExercise": "The woman in the hat is not a witch since witches have long noses and she doesn’t have a long nose.",
+        "publishedAnswer": "Argument. Conclusion: The woman in the hat is not a witch.",
+        "pdfPage": 14,
+        "title": "Introduction to Logic and Critical Thinking",
+        "author": "Matthew J. Van Cleave",
+        "edition": "Version 2.0 (2016)",
+        "licence": "CC BY 4.0",
+        "licenceUrl": "https://creativecommons.org/licenses/by/4.0/",
+        "changes": "Scenario shortened for a touch quiz; four answer choices and the teaching explanation added. The source answer is preserved.",
+        "url": "https://justinfer.com/media/books/Van%20Cleave%20-%20Introduction%20to%20Critical%20Thinking%20v%202.0.pdf#page=14",
+        "solutionUrl": "https://justinfer.com/media/books/Van%20Cleave%20-%20Introduction%20to%20Critical%20Thinking%20v%202.0.pdf#page=216",
+        "documentSha256": "84eeb325793925cf55ad17106514c56e292b8ccaf9960b3736152201c07f51c1",
+        "citation": "Van Cleave, Introduction to Logic and Critical Thinking, v2.0, exercise 2.1 (PDF p. 14). CC BY 4.0; adapted."
+      }
+    },
+    {
+      "id": "book-v1-vc-2.3",
+      "kind": "argument",
+      "format": "Find the conclusion",
+      "category": "Logic",
+      "concept": "book-vc-2.3",
+      "prompt": "“Albert is angry with me, so he probably will not be willing to help me wash the dishes.”\n\nWhat is the conclusion?",
+      "correct": "Albert probably will not help with the dishes.",
+      "distractors": [
+        "Albert is angry with the speaker.",
+        "Albert always refuses to wash dishes.",
+        "The speaker made Albert angry on purpose."
+      ],
+      "explanation": "“So” introduces the conclusion: Albert probably will not help. His anger is the premise. “Probably” matters: this is a prediction, not a guarantee about what Albert must do.",
+      "source": "book:vc-2.3",
+      "difficulty": "stretch",
+      "reference": {
+        "document": "vancleave-v2",
+        "exercise": "2.3",
+        "originalExercise": "Albert is angry with me so he probably won’t be willing to help me wash the dishes.",
+        "publishedAnswer": "Argument. Conclusion: Albert won’t be willing to help me wash the dishes.",
+        "pdfPage": 14,
+        "title": "Introduction to Logic and Critical Thinking",
+        "author": "Matthew J. Van Cleave",
+        "edition": "Version 2.0 (2016)",
+        "licence": "CC BY 4.0",
+        "licenceUrl": "https://creativecommons.org/licenses/by/4.0/",
+        "changes": "Scenario shortened for a touch quiz; four answer choices and the teaching explanation added. The source answer is preserved.",
+        "url": "https://justinfer.com/media/books/Van%20Cleave%20-%20Introduction%20to%20Critical%20Thinking%20v%202.0.pdf#page=14",
+        "solutionUrl": "https://justinfer.com/media/books/Van%20Cleave%20-%20Introduction%20to%20Critical%20Thinking%20v%202.0.pdf#page=216",
+        "documentSha256": "84eeb325793925cf55ad17106514c56e292b8ccaf9960b3736152201c07f51c1",
+        "citation": "Van Cleave, Introduction to Logic and Critical Thinking, v2.0, exercise 2.3 (PDF p. 14). CC BY 4.0; adapted."
+      }
+    },
+    {
+      "id": "book-v1-vc-2.15",
+      "kind": "argument",
+      "format": "Find the conclusion",
+      "category": "Logic",
+      "concept": "book-vc-2.15",
+      "prompt": "A speaker says no one who has suffered frostbite while climbing K2 has survived, “therefore no one ever will”.\n\nWhich claim is the conclusion?",
+      "correct": "No future climber with frostbite on K2 will survive.",
+      "distractors": [
+        "No past climber with frostbite on K2 survived.",
+        "Every climber on K2 gets frostbite.",
+        "The speaker has climbed K2."
+      ],
+      "explanation": "The conclusion extends the claim into the future. The claim about past cases is the premise. Identifying a conclusion does not establish that it follows: past experience alone does not guarantee every future outcome.",
+      "source": "book:vc-2.15",
+      "difficulty": "stretch",
+      "reference": {
+        "document": "vancleave-v2",
+        "exercise": "2.15",
+        "originalExercise": "No one who has ever gotten frostbite while climbing K2 has survived to tell about it, therefore no one ever will.",
+        "publishedAnswer": "Argument. Conclusion: No one who gets frostbite while on K2 will ever survive.",
+        "pdfPage": 14,
+        "title": "Introduction to Logic and Critical Thinking",
+        "author": "Matthew J. Van Cleave",
+        "edition": "Version 2.0 (2016)",
+        "licence": "CC BY 4.0",
+        "licenceUrl": "https://creativecommons.org/licenses/by/4.0/",
+        "changes": "Scenario shortened for a touch quiz; four answer choices and the teaching explanation added. The source answer is preserved.",
+        "url": "https://justinfer.com/media/books/Van%20Cleave%20-%20Introduction%20to%20Critical%20Thinking%20v%202.0.pdf#page=14",
+        "solutionUrl": "https://justinfer.com/media/books/Van%20Cleave%20-%20Introduction%20to%20Critical%20Thinking%20v%202.0.pdf#page=216",
+        "documentSha256": "84eeb325793925cf55ad17106514c56e292b8ccaf9960b3736152201c07f51c1",
+        "citation": "Van Cleave, Introduction to Logic and Critical Thinking, v2.0, exercise 2.15 (PDF p. 14). CC BY 4.0; adapted."
+      }
+    },
+    {
+      "id": "book-v1-vc-22.1",
+      "kind": "argument",
+      "format": "Sampling & evidence",
+      "category": "Logic",
+      "concept": "book-vc-22.1",
+      "prompt": "Bob from Silverton drives a pickup truck. From this one case, someone concludes that most Silverton residents drive pickups.\n\nWhat flaw is already clear, even if Bob is typical?",
+      "correct": "A sample of one is insufficient for this broad generalisation.",
+      "distractors": [
+        "The town must contain too few residents.",
+        "A random sample could never answer the question.",
+        "Driving a truck causes people to move to Silverton."
+      ],
+      "explanation": "One observation provides too little evidence about a population. A larger sample would also need to be representative; increasing its size alone would not cure selection bias.",
+      "source": "book:vc-22.1",
+      "difficulty": "stretch",
+      "reference": {
+        "document": "vancleave-v2",
+        "exercise": "22.1",
+        "originalExercise": "Bob, from Silverton, CO drives a 4x4 pickup truck, so most people from Silverton, CO drive 4x4 pickup trucks.",
+        "publishedAnswer": "Hasty generalization (you can’t infer something general from just one case here—the sample size is way too small). There is also a sampling bias present: even if many others people from Silverton, CO drove pickups, it doesn’t follow that people generally do. There is a high percentage of trucks in Silverton because the rough roads there almost require trucks.",
+        "pdfPage": 152,
+        "title": "Introduction to Logic and Critical Thinking",
+        "author": "Matthew J. Van Cleave",
+        "edition": "Version 2.0 (2016)",
+        "licence": "CC BY 4.0",
+        "licenceUrl": "https://creativecommons.org/licenses/by/4.0/",
+        "changes": "Scenario shortened for a touch quiz; four answer choices and the teaching explanation added. The source answer is preserved.",
+        "url": "https://justinfer.com/media/books/Van%20Cleave%20-%20Introduction%20to%20Critical%20Thinking%20v%202.0.pdf#page=152",
+        "solutionUrl": "https://justinfer.com/media/books/Van%20Cleave%20-%20Introduction%20to%20Critical%20Thinking%20v%202.0.pdf#page=235",
+        "documentSha256": "84eeb325793925cf55ad17106514c56e292b8ccaf9960b3736152201c07f51c1",
+        "citation": "Van Cleave, Introduction to Logic and Critical Thinking, v2.0, exercise 22.1 (PDF p. 152). CC BY 4.0; adapted."
+      }
+    },
+    {
+      "id": "book-v1-vc-22.3",
+      "kind": "argument",
+      "format": "Sampling & evidence",
+      "category": "Logic",
+      "concept": "book-vc-22.3",
+      "prompt": "Tom counts birds in his tree only from 5–6 am. Most are mourning doves. He concludes that most birds visiting the tree throughout the whole day are mourning doves.\n\nWhat is the problem?",
+      "correct": "One early-morning hour may not represent the whole day.",
+      "distractors": [
+        "Repeated observations can never provide evidence.",
+        "The name of a bird determines when it appears.",
+        "Counting more birds in the same hour guarantees a representative sample."
+      ],
+      "explanation": "The sample covers one time window, while the conclusion covers all hours. Birds appearing at other times may have a different distribution. This is a sampling-bias problem, not simply a question of counting enough birds.",
+      "source": "book:vc-22.3",
+      "difficulty": "stretch",
+      "reference": {
+        "document": "vancleave-v2",
+        "exercise": "22.3",
+        "originalExercise": "Tom counts and categorizes birds that land in the tree in his backyard every morning from 5:00-6:00 am. He counts mostly Mourning Doves and generalizes, “most birds that land in my tree during the 24-hour day are Mourning Doves.”",
+        "publishedAnswer": "Even more clearly than the previous example, this one is a biased sample: even if he has an adequate sample size, Tom needs to sample from different times of the day. It is likely that morning doves will be disproportionately represented in the morning, since they are more likely to be out in the morning than other kinds of birds.",
+        "pdfPage": 152,
+        "title": "Introduction to Logic and Critical Thinking",
+        "author": "Matthew J. Van Cleave",
+        "edition": "Version 2.0 (2016)",
+        "licence": "CC BY 4.0",
+        "licenceUrl": "https://creativecommons.org/licenses/by/4.0/",
+        "changes": "Scenario shortened for a touch quiz; four answer choices and the teaching explanation added. The source answer is preserved.",
+        "url": "https://justinfer.com/media/books/Van%20Cleave%20-%20Introduction%20to%20Critical%20Thinking%20v%202.0.pdf#page=152",
+        "solutionUrl": "https://justinfer.com/media/books/Van%20Cleave%20-%20Introduction%20to%20Critical%20Thinking%20v%202.0.pdf#page=235",
+        "documentSha256": "84eeb325793925cf55ad17106514c56e292b8ccaf9960b3736152201c07f51c1",
+        "citation": "Van Cleave, Introduction to Logic and Critical Thinking, v2.0, exercise 22.3 (PDF p. 152). CC BY 4.0; adapted."
+      }
+    },
+    {
+      "id": "book-v1-vc-22.4",
+      "kind": "argument",
+      "format": "Sampling & evidence",
+      "category": "Logic",
+      "concept": "book-vc-22.4",
+      "prompt": "Tom samples birds at early morning, midday and early evening. He wants to generalise about birds visiting his tree during a full day.\n\nWhat further precaution does the source recommend?",
+      "correct": "Repeat the observations on different days, preferably across seasons.",
+      "distractors": [
+        "Replace all three windows with just one early-morning window.",
+        "Count only the species he expects to be common.",
+        "Treat the three windows as proof covering every future day."
+      ],
+      "explanation": "Sampling several times improves coverage. Repeating on different days and preferably in different seasons helps prevent one unusual day or season from dominating the result. The source makes its favourable judgement conditional on that broader sampling.",
+      "source": "book:vc-22.4",
+      "difficulty": "stretch",
+      "reference": {
+        "document": "vancleave-v2",
+        "exercise": "22.4",
+        "originalExercise": "Tom counts and categorizes birds that land in the tree in his backyard every day from 5:00-6:00 am, from 11:00-12:00 pm, and from 5:00- 6:00 pm. He counts mostly Mourning Doves and generalizes, “most birds that land in my tree during the 24-hour day are Mourning Doves.”",
+        "publishedAnswer": "This example corrects the problems of the previous two: Tom has sampled from different times during the day. As long as he has taken these samples on multiple different days (preferably in different seasons too), then his sample is representative and his generalization is good.",
+        "pdfPage": 152,
+        "title": "Introduction to Logic and Critical Thinking",
+        "author": "Matthew J. Van Cleave",
+        "edition": "Version 2.0 (2016)",
+        "licence": "CC BY 4.0",
+        "licenceUrl": "https://creativecommons.org/licenses/by/4.0/",
+        "changes": "Scenario shortened for a touch quiz; four answer choices and the teaching explanation added. The source answer is preserved.",
+        "url": "https://justinfer.com/media/books/Van%20Cleave%20-%20Introduction%20to%20Critical%20Thinking%20v%202.0.pdf#page=152",
+        "solutionUrl": "https://justinfer.com/media/books/Van%20Cleave%20-%20Introduction%20to%20Critical%20Thinking%20v%202.0.pdf#page=235",
+        "documentSha256": "84eeb325793925cf55ad17106514c56e292b8ccaf9960b3736152201c07f51c1",
+        "citation": "Van Cleave, Introduction to Logic and Critical Thinking, v2.0, exercise 22.4 (PDF p. 152). CC BY 4.0; adapted."
+      }
+    },
+    {
+      "id": "book-v1-vc-22.10",
+      "kind": "argument",
+      "format": "Sampling & evidence",
+      "category": "Logic",
+      "concept": "book-vc-22.10",
+      "prompt": "Steve’s first rock concert attracts a distinctive audience. He treats that audience as representative of all rock concerts, then is surprised by the crowd at another artist’s concert.\n\nWhat went wrong?",
+      "correct": "An audience for one artist need not represent audiences for other artists.",
+      "distractors": [
+        "An audience can only be studied after everyone has left.",
+        "A larger crowd automatically represents every kind of concert.",
+        "Different audiences prove that neither concert happened."
+      ],
+      "explanation": "The target population is all rock-concert audiences, but the sample comes from one artist’s audience. A large sample can still be biased if the selection process excludes relevant kinds of concert-goer.",
+      "source": "book:vc-22.10",
+      "difficulty": "stretch",
+      "reference": {
+        "document": "vancleave-v2",
+        "exercise": "22.10",
+        "originalExercise": "Steve’s first rock and roll concert was an Ani Difranco concert, in which most of the concert-goers were women with feminist political slogans written on their t-shirts. Steve makes the generalization that “most rock and roll concert-goers are women who are feminists.” He then applies this generalization to the next concert he attends (Tom Petty) and is greatly surprised by what he finds.",
+        "publishedAnswer": "Steve’s problem is that he has gotten a biased sample. Ani Difranco concert-goers are not representative of concert-goers tout court. Since Ani Difranco is very political (and from a feminist perspective), we should expect to see a much higher proportion of such speech at an Ani Difranco concert. In contrast, Tom Petty is about a apolitical as any musician.",
+        "pdfPage": 153,
+        "title": "Introduction to Logic and Critical Thinking",
+        "author": "Matthew J. Van Cleave",
+        "edition": "Version 2.0 (2016)",
+        "licence": "CC BY 4.0",
+        "licenceUrl": "https://creativecommons.org/licenses/by/4.0/",
+        "changes": "Scenario shortened for a touch quiz; four answer choices and the teaching explanation added. The source answer is preserved.",
+        "url": "https://justinfer.com/media/books/Van%20Cleave%20-%20Introduction%20to%20Critical%20Thinking%20v%202.0.pdf#page=153",
+        "solutionUrl": "https://justinfer.com/media/books/Van%20Cleave%20-%20Introduction%20to%20Critical%20Thinking%20v%202.0.pdf#page=235",
+        "documentSha256": "84eeb325793925cf55ad17106514c56e292b8ccaf9960b3736152201c07f51c1",
+        "citation": "Van Cleave, Introduction to Logic and Critical Thinking, v2.0, exercise 22.10 (PDF p. 153). CC BY 4.0; adapted."
+      }
+    },
+    {
+      "id": "book-v1-vc-22.11",
+      "kind": "argument",
+      "format": "Sampling & evidence",
+      "category": "Logic",
+      "concept": "book-vc-22.11",
+      "prompt": "A head teacher asks only pupils in detention how satisfied they are with their school. From their answers, he concludes that 79% of all pupils are dissatisfied.\n\nWhich objection is strongest?",
+      "correct": "Pupils in detention may not represent the whole school.",
+      "distractors": [
+        "A percentage cannot describe satisfaction.",
+        "Every pupil in detention must dislike every teacher.",
+        "Any survey with a precise percentage must be reliable."
+      ],
+      "explanation": "Selection into detention may be associated with dissatisfaction. The teacher needs a sample representing the entire school. The precise-looking percentage cannot fix an unrepresentative sample.",
+      "source": "book:vc-22.11",
+      "difficulty": "stretch",
+      "reference": {
+        "document": "vancleave-v2",
+        "exercise": "22.11",
+        "originalExercise": "A high school principal conducts a survey of how satisfied students are with his high school by asking students in detention to fill out a satisfaction survey. Generalizing from that sample, he infers that 79% of students are dissatisfied with their high school experience. He is surprised and saddened by the result.",
+        "publishedAnswer": "Biased sample. We should expect students in detention to be less satisfied, on average, than students generally. Thus, since the principal’s survey was only administered to students in detention, the rate of dissatisfaction will be much higher, which will make the sample unrepresentative and the generalization bad.",
+        "pdfPage": 153,
+        "title": "Introduction to Logic and Critical Thinking",
+        "author": "Matthew J. Van Cleave",
+        "edition": "Version 2.0 (2016)",
+        "licence": "CC BY 4.0",
+        "licenceUrl": "https://creativecommons.org/licenses/by/4.0/",
+        "changes": "Scenario shortened for a touch quiz; four answer choices and the teaching explanation added. The source answer is preserved.",
+        "url": "https://justinfer.com/media/books/Van%20Cleave%20-%20Introduction%20to%20Critical%20Thinking%20v%202.0.pdf#page=153",
+        "solutionUrl": "https://justinfer.com/media/books/Van%20Cleave%20-%20Introduction%20to%20Critical%20Thinking%20v%202.0.pdf#page=235",
+        "documentSha256": "84eeb325793925cf55ad17106514c56e292b8ccaf9960b3736152201c07f51c1",
+        "citation": "Van Cleave, Introduction to Logic and Critical Thinking, v2.0, exercise 22.11 (PDF p. 153). CC BY 4.0; adapted."
+      }
+    },
+    {
+      "id": "book-v1-vc-22.13",
+      "kind": "argument",
+      "format": "Sampling & evidence",
+      "category": "Logic",
+      "concept": "book-vc-22.13",
+      "prompt": "Alice has seen ticket resellers at many home games of one basketball club over twenty years. She concludes there are resellers at every NBA game.\n\nWhat limitation remains?",
+      "correct": "Experience of one club’s home games may not represent the whole league.",
+      "distractors": [
+        "Twenty years of observations contain no information at all.",
+        "A long observation period guarantees coverage of every club.",
+        "The conclusion concerns only games Alice attended."
+      ],
+      "explanation": "Her evidence is extensive but concentrated in one setting. Extending it to every NBA game requires a reason to think that club’s home games represent other clubs and venues.",
+      "source": "book:vc-22.13",
+      "difficulty": "stretch",
+      "reference": {
+        "document": "vancleave-v2",
+        "exercise": "22.13",
+        "originalExercise": "After having attended numerous Pistons home games over 20 years, Alice cannot remember a time when she didn’t see ticket scalpers selling tickets outside the stadium. She generalizes that there are ticket scalpers at every NBA game.",
+        "publishedAnswer": "Unlike the last example, Alice’s generalization now applies to all NBA games, but still uses only her experience at Pistons games. But unless we are given some reason for thinking that Pistons games are representative of all NBA games, we should not assume that Pistons games are representative of all NBA games. Thus, the sample is probably biased (although we do not know for sure that it is, we cannot assume it isn’t without further investigation).",
+        "pdfPage": 154,
+        "title": "Introduction to Logic and Critical Thinking",
+        "author": "Matthew J. Van Cleave",
+        "edition": "Version 2.0 (2016)",
+        "licence": "CC BY 4.0",
+        "licenceUrl": "https://creativecommons.org/licenses/by/4.0/",
+        "changes": "Scenario shortened for a touch quiz; four answer choices and the teaching explanation added. The source answer is preserved.",
+        "url": "https://justinfer.com/media/books/Van%20Cleave%20-%20Introduction%20to%20Critical%20Thinking%20v%202.0.pdf#page=154",
+        "solutionUrl": "https://justinfer.com/media/books/Van%20Cleave%20-%20Introduction%20to%20Critical%20Thinking%20v%202.0.pdf#page=235",
+        "documentSha256": "84eeb325793925cf55ad17106514c56e292b8ccaf9960b3736152201c07f51c1",
+        "citation": "Van Cleave, Introduction to Logic and Critical Thinking, v2.0, exercise 22.13 (PDF p. 154). CC BY 4.0; adapted."
+      }
+    },
+    {
+      "id": "book-v1-vc-22.15",
+      "kind": "argument",
+      "format": "Sampling & evidence",
+      "category": "Logic",
+      "concept": "book-vc-22.15",
+      "prompt": "Bob became ill after one hamburger from one Burger King. He now expects food poisoning whenever he eats at any Burger King.\n\nWhat is the principal weakness in that generalisation?",
+      "correct": "He extends one incident to all locations and future visits.",
+      "distractors": [
+        "One illness proves that every future meal will be unsafe.",
+        "The name of a restaurant determines what caused an illness.",
+        "Only events that happen twice can cause illness."
+      ],
+      "explanation": "The source identifies a hasty generalisation: one incident cannot establish a universal pattern across locations and times. Feeling understandable concern is different from having evidence for that sweeping conclusion.",
+      "source": "book:vc-22.15",
+      "difficulty": "stretch",
+      "reference": {
+        "document": "vancleave-v2",
+        "exercise": "22.15",
+        "originalExercise": "Bob once ordered a hamburger from Burger King and got violently ill shortly after he ate it. From now on, he never eats at Burger King because he fears he will get food poisoning.",
+        "publishedAnswer": "Although we can understand Bob’s fear, this is clearly a hasty generalization since he is generalization from only one case at one Burger King to all Burger Kings, all the time.",
+        "pdfPage": 154,
+        "title": "Introduction to Logic and Critical Thinking",
+        "author": "Matthew J. Van Cleave",
+        "edition": "Version 2.0 (2016)",
+        "licence": "CC BY 4.0",
+        "licenceUrl": "https://creativecommons.org/licenses/by/4.0/",
+        "changes": "Scenario shortened for a touch quiz; four answer choices and the teaching explanation added. The source answer is preserved.",
+        "url": "https://justinfer.com/media/books/Van%20Cleave%20-%20Introduction%20to%20Critical%20Thinking%20v%202.0.pdf#page=154",
+        "solutionUrl": "https://justinfer.com/media/books/Van%20Cleave%20-%20Introduction%20to%20Critical%20Thinking%20v%202.0.pdf#page=235",
+        "documentSha256": "84eeb325793925cf55ad17106514c56e292b8ccaf9960b3736152201c07f51c1",
+        "citation": "Van Cleave, Introduction to Logic and Critical Thinking, v2.0, exercise 22.15 (PDF p. 154). CC BY 4.0; adapted."
+      }
+    },
+    {
+      "id": "book-v1-vc-24.1",
+      "kind": "argument",
+      "format": "Evaluate an analogy",
+      "category": "Logic",
+      "concept": "book-vc-24.1",
+      "prompt": "A painting at a school has dark colours and illuminated faces, features associated with Rembrandt. Someone concludes it is probably a Rembrandt.\n\nWhy is this weak evidence?",
+      "correct": "Those visual features are not specific enough to establish the artist.",
+      "distractors": [
+        "Any two paintings with similar colours have the same artist.",
+        "An original painting must be a Rembrandt.",
+        "Rembrandt could never use dark colours."
+      ],
+      "explanation": "The source rejects the analogy: shared appearance does not establish authorship, and a school setting supplies little reason to assume a rare Rembrandt. Relevant provenance would matter much more than two broadly shared visual features.",
+      "source": "book:vc-24.1",
+      "difficulty": "stretch",
+      "reference": {
+        "document": "vancleave-v2",
+        "exercise": "24.1",
+        "originalExercise": "Every painting by Rembrandt contains dark colors and illuminated faces, therefore the original painting that hangs in my high school is probably by Rembrandt, since it contains dark colors and illuminated faces.",
+        "publishedAnswer": "Weak: if the painting is hanging in your high school, it probably isn’t a Rembrandt. That is the disanalogy: even if the colors are very similar, almost all Rembrandts hang in galleries, not in high schools.",
+        "pdfPage": 165,
+        "title": "Introduction to Logic and Critical Thinking",
+        "author": "Matthew J. Van Cleave",
+        "edition": "Version 2.0 (2016)",
+        "licence": "CC BY 4.0",
+        "licenceUrl": "https://creativecommons.org/licenses/by/4.0/",
+        "changes": "Scenario shortened for a touch quiz; four answer choices and the teaching explanation added. The source answer is preserved.",
+        "url": "https://justinfer.com/media/books/Van%20Cleave%20-%20Introduction%20to%20Critical%20Thinking%20v%202.0.pdf#page=165",
+        "solutionUrl": "https://justinfer.com/media/books/Van%20Cleave%20-%20Introduction%20to%20Critical%20Thinking%20v%202.0.pdf#page=238",
+        "documentSha256": "84eeb325793925cf55ad17106514c56e292b8ccaf9960b3736152201c07f51c1",
+        "citation": "Van Cleave, Introduction to Logic and Critical Thinking, v2.0, exercise 24.1 (PDF p. 165). CC BY 4.0; adapted."
+      }
+    },
+    {
+      "id": "book-v1-vc-24.6",
+      "kind": "argument",
+      "format": "Evaluate an analogy",
+      "category": "Logic",
+      "concept": "book-vc-24.6",
+      "prompt": "Every car I owned had seats, wheels and brakes and was safe. This used car also has seats, wheels and brakes; therefore it is probably safe.\n\nWhich objection best addresses the analogy?",
+      "correct": "Those basic features do not establish the condition or safety of this car.",
+      "distractors": [
+        "Cars with brakes are always unsafe.",
+        "A comparison is valid whenever it lists three similarities.",
+        "Having wheels makes a car identical to every other car."
+      ],
+      "explanation": "An analogy needs similarities relevant to the conclusion. Almost all cars share those features, including unsafe cars. Their mechanical condition and design are more relevant to safety.",
+      "source": "book:vc-24.6",
+      "difficulty": "stretch",
+      "reference": {
+        "document": "vancleave-v2",
+        "exercise": "24.6",
+        "originalExercise": "Every car I’ve ever owned had seats, wheels and brakes and was also safe to drive. This used car that I am contemplating buying has seats, wheels and brakes. Therefore, this used car is probably safe to drive.",
+        "publishedAnswer": "Weak. There is no particular relationship between having seats, wheels, and brakes, on the one hand, and being safe to drive, on the other. So having seats, wheels and brakes is not a relevant similarity between the two cars, if what we are interested in is how safe they are.",
+        "pdfPage": 165,
+        "title": "Introduction to Logic and Critical Thinking",
+        "author": "Matthew J. Van Cleave",
+        "edition": "Version 2.0 (2016)",
+        "licence": "CC BY 4.0",
+        "licenceUrl": "https://creativecommons.org/licenses/by/4.0/",
+        "changes": "Scenario shortened for a touch quiz; four answer choices and the teaching explanation added. The source answer is preserved.",
+        "url": "https://justinfer.com/media/books/Van%20Cleave%20-%20Introduction%20to%20Critical%20Thinking%20v%202.0.pdf#page=165",
+        "solutionUrl": "https://justinfer.com/media/books/Van%20Cleave%20-%20Introduction%20to%20Critical%20Thinking%20v%202.0.pdf#page=238",
+        "documentSha256": "84eeb325793925cf55ad17106514c56e292b8ccaf9960b3736152201c07f51c1",
+        "citation": "Van Cleave, Introduction to Logic and Critical Thinking, v2.0, exercise 24.6 (PDF p. 165). CC BY 4.0; adapted."
+      }
+    },
+    {
+      "id": "book-v1-vc-24.11",
+      "kind": "argument",
+      "format": "Evaluate an analogy",
+      "category": "Logic",
+      "concept": "book-vc-24.11",
+      "prompt": "A knife is an eating utensil that cuts. A spoon is also an eating utensil. Therefore a spoon can probably cut as well.\n\nWhat is the flaw?",
+      "correct": "Sharing a broad category does not guarantee sharing a particular function.",
+      "distractors": [
+        "Spoons and knives cannot belong to the same category.",
+        "A knife cannot be an eating utensil.",
+        "Every property of one category member belongs to every other member."
+      ],
+      "explanation": "Being an eating utensil is not the feature that gives a knife its cutting function. The analogy needs a relevant similarity, such as an appropriate cutting edge, rather than merely membership of a broad class.",
+      "source": "book:vc-24.11",
+      "difficulty": "stretch",
+      "reference": {
+        "document": "vancleave-v2",
+        "exercise": "24.11",
+        "originalExercise": "A knife is an eating utensil that can cut things. A spoon is also an eating utensil. So a spoon can probably cut things as well.",
+        "publishedAnswer": "Weak. Although a knife and spoon share the property of being eating utensils, that is not a relevant similarity on which we can expect that they will share functional properties like cutting.",
+        "pdfPage": 166,
+        "title": "Introduction to Logic and Critical Thinking",
+        "author": "Matthew J. Van Cleave",
+        "edition": "Version 2.0 (2016)",
+        "licence": "CC BY 4.0",
+        "licenceUrl": "https://creativecommons.org/licenses/by/4.0/",
+        "changes": "Scenario shortened for a touch quiz; four answer choices and the teaching explanation added. The source answer is preserved.",
+        "url": "https://justinfer.com/media/books/Van%20Cleave%20-%20Introduction%20to%20Critical%20Thinking%20v%202.0.pdf#page=166",
+        "solutionUrl": "https://justinfer.com/media/books/Van%20Cleave%20-%20Introduction%20to%20Critical%20Thinking%20v%202.0.pdf#page=238",
+        "documentSha256": "84eeb325793925cf55ad17106514c56e292b8ccaf9960b3736152201c07f51c1",
+        "citation": "Van Cleave, Introduction to Logic and Critical Thinking, v2.0, exercise 24.11 (PDF p. 166). CC BY 4.0; adapted."
+      }
+    },
+    {
+      "id": "book-v1-vc-24.13",
+      "kind": "argument",
+      "format": "Evaluate an analogy",
+      "category": "Logic",
+      "concept": "book-vc-24.13",
+      "prompt": "A runner copies an elite athlete’s weekly mileage and number of track repetitions, then predicts a world record.\n\nWhat relevant difference does the source highlight?",
+      "correct": "The pace of the training repetitions may be very different.",
+      "distractors": [
+        "Equal mileage guarantees equal race performance.",
+        "The number of kilometres is the only relevant feature.",
+        "A world record follows whenever two runners use the same track."
+      ],
+      "explanation": "The source contrasts similar mileage with very different running speeds. An analogy should match features relevant to the predicted outcome, not merely easy-to-count features of a training plan.",
+      "source": "book:vc-24.13",
+      "difficulty": "stretch",
+      "reference": {
+        "document": "vancleave-v2",
+        "exercise": "24.13",
+        "originalExercise": "The world record holding runner, Kenenisa Bekele ran 100 miles per week and twice a week did workouts comprised of ten mile repeats on the track in the weeks leading up to his 10,000 meter world record. I have run 100 miles per week and have been doing ten mile repeats twice a week. Therefore, the next race I will run will probably be a world record.",
+        "publishedAnswer": "Weak. Running the same number of miles as an elite runner is not a relevant similarity for determining how fast one will run a race. The relevant dissimilarity here is that although Bekele runs his mile repeats at close to 4:00 flat, I can only run mine at 5:30. So it is the pace at which one runs, rather than the number of miles one runs, that is the better predictor of how fast one can run a race.",
+        "pdfPage": 166,
+        "title": "Introduction to Logic and Critical Thinking",
+        "author": "Matthew J. Van Cleave",
+        "edition": "Version 2.0 (2016)",
+        "licence": "CC BY 4.0",
+        "licenceUrl": "https://creativecommons.org/licenses/by/4.0/",
+        "changes": "Scenario shortened for a touch quiz; four answer choices and the teaching explanation added. The source answer is preserved.",
+        "url": "https://justinfer.com/media/books/Van%20Cleave%20-%20Introduction%20to%20Critical%20Thinking%20v%202.0.pdf#page=166",
+        "solutionUrl": "https://justinfer.com/media/books/Van%20Cleave%20-%20Introduction%20to%20Critical%20Thinking%20v%202.0.pdf#page=238",
+        "documentSha256": "84eeb325793925cf55ad17106514c56e292b8ccaf9960b3736152201c07f51c1",
+        "citation": "Van Cleave, Introduction to Logic and Critical Thinking, v2.0, exercise 24.13 (PDF p. 166). CC BY 4.0; adapted."
+      }
+    },
+    {
+      "id": "book-v1-vc-26.3",
+      "kind": "argument",
+      "format": "Cause & correlation",
+      "category": "Logic",
+      "concept": "book-vc-26.3",
+      "prompt": "The height of a garden tree and the height of a shrub tend to increase together.\n\nWhich explanation best matches the source’s analysis?",
+      "correct": "Shared growing conditions can affect both plants.",
+      "distractors": [
+        "The shrub’s height must directly cause the tree’s height.",
+        "The tree’s height must directly cause the shrub’s height.",
+        "A positive correlation rules out a common cause."
+      ],
+      "explanation": "Sunlight, water, soil and related growth conditions can influence both plants. A correlation does not establish that either plant directly makes the other grow.",
+      "source": "book:vc-26.3",
+      "difficulty": "stretch",
+      "reference": {
+        "document": "vancleave-v2",
+        "exercise": "26.3",
+        "originalExercise": "The height of the tree in our front yard (A) positively correlates with the height of the shrub in our backyard (B).",
+        "publishedAnswer": "Common cause. The common cause is simply the factors that make plants grow, such a sunlight, water, and good soil. In this case, A and B are not causing each other, but there is something else (i.e., growth factors of plants) that is causing each one, independently to grow.",
+        "pdfPage": 176,
+        "title": "Introduction to Logic and Critical Thinking",
+        "author": "Matthew J. Van Cleave",
+        "edition": "Version 2.0 (2016)",
+        "licence": "CC BY 4.0",
+        "licenceUrl": "https://creativecommons.org/licenses/by/4.0/",
+        "changes": "Scenario shortened for a touch quiz; four answer choices and the teaching explanation added. The source answer is preserved.",
+        "url": "https://justinfer.com/media/books/Van%20Cleave%20-%20Introduction%20to%20Critical%20Thinking%20v%202.0.pdf#page=176",
+        "solutionUrl": "https://justinfer.com/media/books/Van%20Cleave%20-%20Introduction%20to%20Critical%20Thinking%20v%202.0.pdf#page=241",
+        "documentSha256": "84eeb325793925cf55ad17106514c56e292b8ccaf9960b3736152201c07f51c1",
+        "citation": "Van Cleave, Introduction to Logic and Critical Thinking, v2.0, exercise 26.3 (PDF p. 176). CC BY 4.0; adapted."
+      }
+    },
+    {
+      "id": "book-v1-vc-26.5",
+      "kind": "argument",
+      "format": "Cause & correlation",
+      "category": "Logic",
+      "concept": "book-vc-26.5",
+      "prompt": "Areas with more fires also have more fire engines.\n\nWhy does this correlation fail to show that fire engines cause fires?",
+      "correct": "More fires may lead an area to allocate more fire engines.",
+      "distractors": [
+        "The number of engines can never change.",
+        "A positive correlation is impossible between these quantities.",
+        "Every fire must be deliberately started."
+      ],
+      "explanation": "The source points to the reverse causal direction: demand created by fires can influence engine allocation. This is a plausible alternative explanation, not a claim that the correlation alone proves a cause.",
+      "source": "book:vc-26.5",
+      "difficulty": "stretch",
+      "reference": {
+        "document": "vancleave-v2",
+        "exercise": "26.5",
+        "originalExercise": "There is a high positive correlation between the number of fire engines in a particular borough of New York City (A) and the number of fires that occur there (B).",
+        "publishedAnswer": "B causes A. Arguably, the average number of fires per year will influence the number of fire engines needed. Fewer fires would require fewer engines (in which case they’d likely retire some); more fires would require more engines (in which case they’d likely acquire some).",
+        "pdfPage": 176,
+        "title": "Introduction to Logic and Critical Thinking",
+        "author": "Matthew J. Van Cleave",
+        "edition": "Version 2.0 (2016)",
+        "licence": "CC BY 4.0",
+        "licenceUrl": "https://creativecommons.org/licenses/by/4.0/",
+        "changes": "Scenario shortened for a touch quiz; four answer choices and the teaching explanation added. The source answer is preserved.",
+        "url": "https://justinfer.com/media/books/Van%20Cleave%20-%20Introduction%20to%20Critical%20Thinking%20v%202.0.pdf#page=176",
+        "solutionUrl": "https://justinfer.com/media/books/Van%20Cleave%20-%20Introduction%20to%20Critical%20Thinking%20v%202.0.pdf#page=241",
+        "documentSha256": "84eeb325793925cf55ad17106514c56e292b8ccaf9960b3736152201c07f51c1",
+        "citation": "Van Cleave, Introduction to Logic and Critical Thinking, v2.0, exercise 26.5 (PDF p. 176). CC BY 4.0; adapted."
+      }
+    },
+    {
+      "id": "book-v1-vc-26.9",
+      "kind": "argument",
+      "format": "Cause & correlation",
+      "category": "Logic",
+      "concept": "book-vc-26.9",
+      "prompt": "Olympic marathon completion times tend to be higher when temperatures are higher.\n\nWhich causal interpretation is most plausible in the source?",
+      "correct": "Hotter conditions can slow runners, increasing completion times.",
+      "distractors": [
+        "Taking longer to finish raises the day’s temperature.",
+        "A higher completion time means a faster run.",
+        "The correlation proves that temperature can never affect runners."
+      ],
+      "explanation": "A higher completion time means a slower race. The source identifies temperature as influencing performance, rather than slower runners causing the weather.",
+      "source": "book:vc-26.9",
+      "difficulty": "stretch",
+      "reference": {
+        "document": "vancleave-v2",
+        "exercise": "26.9",
+        "originalExercise": "Olympic marathon times (A) are positively correlated with the temperature during the marathon (B). That is, the more time it takes an Olympic marathoner to complete the race, the higher the temperature.",
+        "publishedAnswer": "B causes A. The heat causes slower marathon times.",
+        "pdfPage": 177,
+        "title": "Introduction to Logic and Critical Thinking",
+        "author": "Matthew J. Van Cleave",
+        "edition": "Version 2.0 (2016)",
+        "licence": "CC BY 4.0",
+        "licenceUrl": "https://creativecommons.org/licenses/by/4.0/",
+        "changes": "Scenario shortened for a touch quiz; four answer choices and the teaching explanation added. The source answer is preserved.",
+        "url": "https://justinfer.com/media/books/Van%20Cleave%20-%20Introduction%20to%20Critical%20Thinking%20v%202.0.pdf#page=177",
+        "solutionUrl": "https://justinfer.com/media/books/Van%20Cleave%20-%20Introduction%20to%20Critical%20Thinking%20v%202.0.pdf#page=241",
+        "documentSha256": "84eeb325793925cf55ad17106514c56e292b8ccaf9960b3736152201c07f51c1",
+        "citation": "Van Cleave, Introduction to Logic and Critical Thinking, v2.0, exercise 26.9 (PDF p. 177). CC BY 4.0; adapted."
+      }
+    },
+    {
+      "id": "book-v1-vc-26.10",
+      "kind": "argument",
+      "format": "Cause & correlation",
+      "category": "Logic",
+      "concept": "book-vc-26.10",
+      "prompt": "People with more grey hairs also tend to have more children or grandchildren.\n\nWhich common cause does the source suggest?",
+      "correct": "Age can influence both observations.",
+      "distractors": [
+        "Grey hair necessarily causes people to have children.",
+        "Children always directly change a person’s hair colour.",
+        "Any correlation proves a direct causal link."
+      ],
+      "explanation": "Age can explain why both quantities tend to increase without either being the direct cause of the other. This illustrates a common-cause explanation; it does not mean every older person has grey hair or grandchildren.",
+      "source": "book:vc-26.10",
+      "difficulty": "stretch",
+      "reference": {
+        "document": "vancleave-v2",
+        "exercise": "26.10",
+        "originalExercise": "The number gray hairs on an individual’s head (A) is positively correlated with the number of children or grandchildren they have (B).",
+        "publishedAnswer": "Common cause: Aging. The older one is, the more likely one will have gray hair and the more likely one will have more children or grandchildren. However, neither of these factors are causing the other. Rather, both are being caused independently by a common factor: age.",
+        "pdfPage": 177,
+        "title": "Introduction to Logic and Critical Thinking",
+        "author": "Matthew J. Van Cleave",
+        "edition": "Version 2.0 (2016)",
+        "licence": "CC BY 4.0",
+        "licenceUrl": "https://creativecommons.org/licenses/by/4.0/",
+        "changes": "Scenario shortened for a touch quiz; four answer choices and the teaching explanation added. The source answer is preserved.",
+        "url": "https://justinfer.com/media/books/Van%20Cleave%20-%20Introduction%20to%20Critical%20Thinking%20v%202.0.pdf#page=177",
+        "solutionUrl": "https://justinfer.com/media/books/Van%20Cleave%20-%20Introduction%20to%20Critical%20Thinking%20v%202.0.pdf#page=241",
+        "documentSha256": "84eeb325793925cf55ad17106514c56e292b8ccaf9960b3736152201c07f51c1",
+        "citation": "Van Cleave, Introduction to Logic and Critical Thinking, v2.0, exercise 26.10 (PDF p. 177). CC BY 4.0; adapted."
+      }
+    },
+    {
+      "id": "book-v1-vc-6.3",
+      "kind": "deduction",
+      "format": "Find a missing premise",
+      "category": "Logic",
+      "concept": "book-vc-6.3",
+      "prompt": "“If it is raining, the ground is wet. Therefore the ground is wet.”\n\nWhich additional premise supplies the missing step?",
+      "correct": "It is raining.",
+      "distractors": [
+        "The ground might be dry.",
+        "It rained somewhere last year.",
+        "The ground is wet only on Tuesdays."
+      ],
+      "explanation": "A conditional does not assert that its condition is met. Adding “It is raining” supplies that condition, allowing the stated rule to establish the conclusion.",
+      "source": "book:vc-6.3",
+      "difficulty": "stretch",
+      "reference": {
+        "document": "vancleave-v2",
+        "exercise": "6.3",
+        "originalExercise": "If it is raining then the ground is wet. Therefore, the ground must be wet.",
+        "publishedAnswer": "It is raining.",
+        "pdfPage": 37,
+        "title": "Introduction to Logic and Critical Thinking",
+        "author": "Matthew J. Van Cleave",
+        "edition": "Version 2.0 (2016)",
+        "licence": "CC BY 4.0",
+        "licenceUrl": "https://creativecommons.org/licenses/by/4.0/",
+        "changes": "Scenario shortened for a touch quiz; four answer choices and the teaching explanation added. The source answer is preserved.",
+        "url": "https://justinfer.com/media/books/Van%20Cleave%20-%20Introduction%20to%20Critical%20Thinking%20v%202.0.pdf#page=37",
+        "solutionUrl": "https://justinfer.com/media/books/Van%20Cleave%20-%20Introduction%20to%20Critical%20Thinking%20v%202.0.pdf#page=219",
+        "documentSha256": "84eeb325793925cf55ad17106514c56e292b8ccaf9960b3736152201c07f51c1",
+        "citation": "Van Cleave, Introduction to Logic and Critical Thinking, v2.0, exercise 6.3 (PDF p. 37). CC BY 4.0; adapted."
+      }
+    },
+    {
+      "id": "book-v1-vc-6.4",
+      "kind": "deduction",
+      "format": "Find a missing premise",
+      "category": "Logic",
+      "concept": "book-vc-6.4",
+      "prompt": "“All elves drink Guinness; therefore Olaf drinks Guinness.”\n\nWhich premise completes the intended argument?",
+      "correct": "Olaf is an elf.",
+      "distractors": [
+        "All Guinness drinkers are elves.",
+        "Olaf may prefer coffee.",
+        "Some Guinness drinkers are not elves."
+      ],
+      "explanation": "A rule about all elves applies to Olaf only after establishing that he belongs to that group. Reversing the group relationship does not provide that missing fact.",
+      "source": "book:vc-6.4",
+      "difficulty": "stretch",
+      "reference": {
+        "document": "vancleave-v2",
+        "exercise": "6.4",
+        "originalExercise": "All elves drink Guinness, which is why Olaf drinks Guinness.",
+        "publishedAnswer": "Olaf is an elf.",
+        "pdfPage": 37,
+        "title": "Introduction to Logic and Critical Thinking",
+        "author": "Matthew J. Van Cleave",
+        "edition": "Version 2.0 (2016)",
+        "licence": "CC BY 4.0",
+        "licenceUrl": "https://creativecommons.org/licenses/by/4.0/",
+        "changes": "Scenario shortened for a touch quiz; four answer choices and the teaching explanation added. The source answer is preserved.",
+        "url": "https://justinfer.com/media/books/Van%20Cleave%20-%20Introduction%20to%20Critical%20Thinking%20v%202.0.pdf#page=37",
+        "solutionUrl": "https://justinfer.com/media/books/Van%20Cleave%20-%20Introduction%20to%20Critical%20Thinking%20v%202.0.pdf#page=219",
+        "documentSha256": "84eeb325793925cf55ad17106514c56e292b8ccaf9960b3736152201c07f51c1",
+        "citation": "Van Cleave, Introduction to Logic and Critical Thinking, v2.0, exercise 6.4 (PDF p. 37). CC BY 4.0; adapted."
+      }
+    },
+    {
+      "id": "book-v1-vc-6.6",
+      "kind": "deduction",
+      "format": "Find a missing premise",
+      "category": "Logic",
+      "concept": "book-vc-6.6",
+      "prompt": "An ordinary twelve-hour analogue watch shows the same hand positions whenever I check it. I conclude it has stopped.\n\nWhat extra observation rules out merely checking at the same time each day?",
+      "correct": "I checked at frequent intervals, much less than twelve hours apart.",
+      "distractors": [
+        "I have owned the watch for twelve years.",
+        "The watch was a birthday present.",
+        "I always look at it in the same room."
+      ],
+      "explanation": "A working twelve-hour watch repeats its display. The published answer adds frequent checks within that cycle, addressing the alternative that the watch moved normally between identical daily check times.",
+      "source": "book:vc-6.6",
+      "difficulty": "stretch",
+      "reference": {
+        "document": "vancleave-v2",
+        "exercise": "6.6",
+        "originalExercise": "The watch must be broken because every time I have looked at it, the hands have been in the same place.",
+        "publishedAnswer": "I have looked at the watch in frequent intervals—much more often than every 12 hours.",
+        "pdfPage": 38,
+        "title": "Introduction to Logic and Critical Thinking",
+        "author": "Matthew J. Van Cleave",
+        "edition": "Version 2.0 (2016)",
+        "licence": "CC BY 4.0",
+        "licenceUrl": "https://creativecommons.org/licenses/by/4.0/",
+        "changes": "Scenario shortened for a touch quiz; four answer choices and the teaching explanation added. The source answer is preserved.",
+        "url": "https://justinfer.com/media/books/Van%20Cleave%20-%20Introduction%20to%20Critical%20Thinking%20v%202.0.pdf#page=38",
+        "solutionUrl": "https://justinfer.com/media/books/Van%20Cleave%20-%20Introduction%20to%20Critical%20Thinking%20v%202.0.pdf#page=219",
+        "documentSha256": "84eeb325793925cf55ad17106514c56e292b8ccaf9960b3736152201c07f51c1",
+        "citation": "Van Cleave, Introduction to Logic and Critical Thinking, v2.0, exercise 6.6 (PDF p. 38). CC BY 4.0; adapted."
+      }
+    },
+    {
+      "id": "book-v1-vc-6.8",
+      "kind": "deduction",
+      "format": "Find a missing premise",
+      "category": "Logic",
+      "concept": "book-vc-6.8",
+      "prompt": "“Mark jumped into the air. Therefore Mark landed back on the ground.”\n\nWhich background assumption does the source supply?",
+      "correct": "Mark is on Earth and has no device overcoming Earth’s gravity.",
+      "distractors": [
+        "Mark has never jumped before.",
+        "Mark is wearing red socks.",
+        "Mark prefers jumping to running."
+      ],
+      "explanation": "The conclusion assumes relevant background conditions. The source explicitly supplies Earth’s gravity and the absence of equipment that could prevent the expected return to the ground.",
+      "source": "book:vc-6.8",
+      "difficulty": "stretch",
+      "reference": {
+        "document": "vancleave-v2",
+        "exercise": "6.8",
+        "originalExercise": "Mark jumped into the air. Therefore, Mark landed back on the ground.",
+        "publishedAnswer": "Mark is on Earth and is unassisted by any devices that help him overcome the Earth’s gravity.",
+        "pdfPage": 38,
+        "title": "Introduction to Logic and Critical Thinking",
+        "author": "Matthew J. Van Cleave",
+        "edition": "Version 2.0 (2016)",
+        "licence": "CC BY 4.0",
+        "licenceUrl": "https://creativecommons.org/licenses/by/4.0/",
+        "changes": "Scenario shortened for a touch quiz; four answer choices and the teaching explanation added. The source answer is preserved.",
+        "url": "https://justinfer.com/media/books/Van%20Cleave%20-%20Introduction%20to%20Critical%20Thinking%20v%202.0.pdf#page=38",
+        "solutionUrl": "https://justinfer.com/media/books/Van%20Cleave%20-%20Introduction%20to%20Critical%20Thinking%20v%202.0.pdf#page=219",
+        "documentSha256": "84eeb325793925cf55ad17106514c56e292b8ccaf9960b3736152201c07f51c1",
+        "citation": "Van Cleave, Introduction to Logic and Critical Thinking, v2.0, exercise 6.8 (PDF p. 38). CC BY 4.0; adapted."
+      }
+    },
+    {
+      "id": "book-v1-vc-27.2",
+      "kind": "deduction",
+      "format": "Probability",
+      "category": "Logic",
+      "concept": "book-vc-27.2",
+      "prompt": "What is the probability of NOT rolling a five on one throw of a fair six-sided die?",
+      "correct": "5/6",
+      "distractors": [
+        "1/6",
+        "1/5",
+        "4/6"
+      ],
+      "explanation": "Five of the six equally likely faces are not five. A probability is the number of favourable outcomes divided by the total equally likely outcomes.",
+      "source": "book:vc-27.2",
+      "difficulty": "stretch",
+      "reference": {
+        "document": "vancleave-v2",
+        "exercise": "27.2",
+        "originalExercise": "What is the probability of not rolling a five on one throw of one die?",
+        "publishedAnswer": "5/6",
+        "pdfPage": 182,
+        "title": "Introduction to Logic and Critical Thinking",
+        "author": "Matthew J. Van Cleave",
+        "edition": "Version 2.0 (2016)",
+        "licence": "CC BY 4.0",
+        "licenceUrl": "https://creativecommons.org/licenses/by/4.0/",
+        "changes": "Scenario shortened for a touch quiz; four answer choices and the teaching explanation added. The source answer is preserved.",
+        "url": "https://justinfer.com/media/books/Van%20Cleave%20-%20Introduction%20to%20Critical%20Thinking%20v%202.0.pdf#page=182",
+        "solutionUrl": "https://justinfer.com/media/books/Van%20Cleave%20-%20Introduction%20to%20Critical%20Thinking%20v%202.0.pdf#page=242",
+        "documentSha256": "84eeb325793925cf55ad17106514c56e292b8ccaf9960b3736152201c07f51c1",
+        "citation": "Van Cleave, Introduction to Logic and Critical Thinking, v2.0, exercise 27.2 (PDF p. 182). CC BY 4.0; adapted."
+      },
+      "verification": {
+        "type": "dice",
+        "throws": 1,
+        "event": "not-face",
+        "face": 5
+      }
+    },
+    {
+      "id": "book-v1-vc-27.3",
+      "kind": "deduction",
+      "format": "Probability",
+      "category": "Logic",
+      "concept": "book-vc-27.3",
+      "prompt": "A fair six-sided die is rolled twice independently. What is the probability of a five on BOTH throws?",
+      "correct": "1/36",
+      "distractors": [
+        "1/6",
+        "1/12",
+        "11/36"
+      ],
+      "explanation": "There are 36 equally likely ordered pairs. Only (5,5) succeeds. Independence lets us multiply 1/6 by 1/6.",
+      "source": "book:vc-27.3",
+      "difficulty": "stretch",
+      "reference": {
+        "document": "vancleave-v2",
+        "exercise": "27.3",
+        "originalExercise": "What is the probability of rolling a five on your first throw and another five on the second throw of that die?",
+        "publishedAnswer": "1/36",
+        "pdfPage": 182,
+        "title": "Introduction to Logic and Critical Thinking",
+        "author": "Matthew J. Van Cleave",
+        "edition": "Version 2.0 (2016)",
+        "licence": "CC BY 4.0",
+        "licenceUrl": "https://creativecommons.org/licenses/by/4.0/",
+        "changes": "Scenario shortened for a touch quiz; four answer choices and the teaching explanation added. The source answer is preserved.",
+        "url": "https://justinfer.com/media/books/Van%20Cleave%20-%20Introduction%20to%20Critical%20Thinking%20v%202.0.pdf#page=182",
+        "solutionUrl": "https://justinfer.com/media/books/Van%20Cleave%20-%20Introduction%20to%20Critical%20Thinking%20v%202.0.pdf#page=242",
+        "documentSha256": "84eeb325793925cf55ad17106514c56e292b8ccaf9960b3736152201c07f51c1",
+        "citation": "Van Cleave, Introduction to Logic and Critical Thinking, v2.0, exercise 27.3 (PDF p. 182). CC BY 4.0; adapted."
+      },
+      "verification": {
+        "type": "dice",
+        "throws": 2,
+        "event": "all-face",
+        "face": 5
+      }
+    },
+    {
+      "id": "book-v1-vc-27.5",
+      "kind": "deduction",
+      "format": "Probability",
+      "category": "Logic",
+      "concept": "book-vc-27.5",
+      "prompt": "Two fair six-sided dice are rolled independently. What is the probability that AT LEAST ONE shows two?",
+      "correct": "11/36",
+      "distractors": [
+        "1/3",
+        "1/36",
+        "25/36"
+      ],
+      "explanation": "It is easier to count the opposite: neither die shows two in 25 of the 36 outcomes. Subtracting gives 36 − 25 = 11 successes. Simply adding 1/6 + 1/6 would count (2,2) twice.",
+      "source": "book:vc-27.5",
+      "difficulty": "stretch",
+      "reference": {
+        "document": "vancleave-v2",
+        "exercise": "27.5",
+        "originalExercise": "If you roll two dice at one time, what are the chances of rolling at least one two?",
+        "publishedAnswer": "1 – (5/6 x 5/6) = 11/36",
+        "pdfPage": 183,
+        "title": "Introduction to Logic and Critical Thinking",
+        "author": "Matthew J. Van Cleave",
+        "edition": "Version 2.0 (2016)",
+        "licence": "CC BY 4.0",
+        "licenceUrl": "https://creativecommons.org/licenses/by/4.0/",
+        "changes": "Scenario shortened for a touch quiz; four answer choices and the teaching explanation added. The source answer is preserved.",
+        "url": "https://justinfer.com/media/books/Van%20Cleave%20-%20Introduction%20to%20Critical%20Thinking%20v%202.0.pdf#page=183",
+        "solutionUrl": "https://justinfer.com/media/books/Van%20Cleave%20-%20Introduction%20to%20Critical%20Thinking%20v%202.0.pdf#page=242",
+        "documentSha256": "84eeb325793925cf55ad17106514c56e292b8ccaf9960b3736152201c07f51c1",
+        "citation": "Van Cleave, Introduction to Logic and Critical Thinking, v2.0, exercise 27.5 (PDF p. 183). CC BY 4.0; adapted."
+      },
+      "verification": {
+        "type": "dice",
+        "throws": 2,
+        "event": "at-least-one",
+        "face": 2
+      }
+    },
+    {
+      "id": "book-v1-vc-27.6",
+      "kind": "deduction",
+      "format": "Probability",
+      "category": "Logic",
+      "concept": "book-vc-27.6",
+      "prompt": "Two fair six-sided dice are rolled independently. What is the probability that AT MOST ONE shows two?",
+      "correct": "35/36",
+      "distractors": [
+        "11/36",
+        "25/36",
+        "1/36"
+      ],
+      "explanation": "“At most one” includes zero twos and exactly one two. The only excluded outcome is (2,2), so 35 of the 36 outcomes qualify.",
+      "source": "book:vc-27.6",
+      "difficulty": "stretch",
+      "reference": {
+        "document": "vancleave-v2",
+        "exercise": "27.6",
+        "originalExercise": "If you roll two dice at once, what are the chances that at most one of the dice will come up a two?",
+        "publishedAnswer": "35/36",
+        "pdfPage": 183,
+        "title": "Introduction to Logic and Critical Thinking",
+        "author": "Matthew J. Van Cleave",
+        "edition": "Version 2.0 (2016)",
+        "licence": "CC BY 4.0",
+        "licenceUrl": "https://creativecommons.org/licenses/by/4.0/",
+        "changes": "Scenario shortened for a touch quiz; four answer choices and the teaching explanation added. The source answer is preserved.",
+        "url": "https://justinfer.com/media/books/Van%20Cleave%20-%20Introduction%20to%20Critical%20Thinking%20v%202.0.pdf#page=183",
+        "solutionUrl": "https://justinfer.com/media/books/Van%20Cleave%20-%20Introduction%20to%20Critical%20Thinking%20v%202.0.pdf#page=242",
+        "documentSha256": "84eeb325793925cf55ad17106514c56e292b8ccaf9960b3736152201c07f51c1",
+        "citation": "Van Cleave, Introduction to Logic and Critical Thinking, v2.0, exercise 27.6 (PDF p. 183). CC BY 4.0; adapted."
+      },
+      "verification": {
+        "type": "dice",
+        "throws": 2,
+        "event": "at-most-one",
+        "face": 2
+      }
+    },
+    {
+      "id": "book-v1-vc-27.8",
+      "kind": "deduction",
+      "format": "Probability",
+      "category": "Logic",
+      "concept": "book-vc-27.8",
+      "prompt": "Two fair six-sided dice are rolled independently. What is the probability that NEITHER die shows four?",
+      "correct": "25/36",
+      "distractors": [
+        "5/6",
+        "11/36",
+        "1/36"
+      ],
+      "explanation": "Each die has five non-four outcomes. There are 5 × 5 = 25 qualifying ordered pairs out of 6 × 6 = 36.",
+      "source": "book:vc-27.8",
+      "difficulty": "stretch",
+      "reference": {
+        "document": "vancleave-v2",
+        "exercise": "27.8",
+        "originalExercise": "If you roll two dice at once, what are the chances that there will be no fours?",
+        "publishedAnswer": "1 – 11/36 = 25/36",
+        "pdfPage": 183,
+        "title": "Introduction to Logic and Critical Thinking",
+        "author": "Matthew J. Van Cleave",
+        "edition": "Version 2.0 (2016)",
+        "licence": "CC BY 4.0",
+        "licenceUrl": "https://creativecommons.org/licenses/by/4.0/",
+        "changes": "Scenario shortened for a touch quiz; four answer choices and the teaching explanation added. The source answer is preserved.",
+        "url": "https://justinfer.com/media/books/Van%20Cleave%20-%20Introduction%20to%20Critical%20Thinking%20v%202.0.pdf#page=183",
+        "solutionUrl": "https://justinfer.com/media/books/Van%20Cleave%20-%20Introduction%20to%20Critical%20Thinking%20v%202.0.pdf#page=242",
+        "documentSha256": "84eeb325793925cf55ad17106514c56e292b8ccaf9960b3736152201c07f51c1",
+        "citation": "Van Cleave, Introduction to Logic and Critical Thinking, v2.0, exercise 27.8 (PDF p. 183). CC BY 4.0; adapted."
+      },
+      "verification": {
+        "type": "dice",
+        "throws": 2,
+        "event": "not-face",
+        "face": 4
+      }
+    },
+    {
+      "id": "book-v1-vc-27.10",
+      "kind": "deduction",
+      "format": "Probability",
+      "category": "Logic",
+      "concept": "book-vc-27.10",
+      "prompt": "Two fair six-sided dice are rolled independently. What is the probability of DOUBLES, of any number?",
+      "correct": "1/6",
+      "distractors": [
+        "1/36",
+        "1/12",
+        "1/3"
+      ],
+      "explanation": "The six successful pairs are (1,1) through (6,6). Six out of 36 reduces to 1/6. The source prints the equivalent fraction 6/36.",
+      "source": "book:vc-27.10",
+      "difficulty": "stretch",
+      "reference": {
+        "document": "vancleave-v2",
+        "exercise": "27.10",
+        "originalExercise": "If you roll two dice at once, what are the chances of rolling doubles (of any number)?",
+        "publishedAnswer": "6/36",
+        "pdfPage": 183,
+        "title": "Introduction to Logic and Critical Thinking",
+        "author": "Matthew J. Van Cleave",
+        "edition": "Version 2.0 (2016)",
+        "licence": "CC BY 4.0",
+        "licenceUrl": "https://creativecommons.org/licenses/by/4.0/",
+        "changes": "Scenario shortened for a touch quiz; four answer choices and the teaching explanation added. The source answer is preserved.",
+        "url": "https://justinfer.com/media/books/Van%20Cleave%20-%20Introduction%20to%20Critical%20Thinking%20v%202.0.pdf#page=183",
+        "solutionUrl": "https://justinfer.com/media/books/Van%20Cleave%20-%20Introduction%20to%20Critical%20Thinking%20v%202.0.pdf#page=242",
+        "documentSha256": "84eeb325793925cf55ad17106514c56e292b8ccaf9960b3736152201c07f51c1",
+        "citation": "Van Cleave, Introduction to Logic and Critical Thinking, v2.0, exercise 27.10 (PDF p. 183). CC BY 4.0; adapted."
+      },
+      "verification": {
+        "type": "dice",
+        "throws": 2,
+        "event": "doubles",
+        "face": 0
+      }
+    },
+    {
+      "id": "book-v1-fx-2.A.1",
+      "kind": "deduction",
+      "format": "Validity & truth",
+      "category": "Logic",
+      "concept": "book-fx-2.A.1",
+      "prompt": "Socrates is a man. All men are carrots. Therefore Socrates is a carrot.\n\nWhat is the correct judgement of the argument’s structure?",
+      "correct": "Valid: the conclusion follows if both premises are granted.",
+      "distractors": [
+        "Invalid: any false premise makes an argument invalid.",
+        "Sound: the premises have been established as true.",
+        "Invalid: a conclusion about carrots can never follow logically."
+      ],
+      "explanation": "Validity asks whether true premises could lead to a false conclusion. If Socrates belongs to the first group and that entire group belongs to the second, he must belong to the second. The bizarre premise makes this unsound, not invalid.",
+      "source": "book:fx-2.A.1",
+      "difficulty": "stretch",
+      "reference": {
+        "document": "forallx-calgary",
+        "exercise": "chapter 2.A.1",
+        "originalExercise": "Socrates is a man. All men are carrots. Therefore Socrates is a carrot.",
+        "publishedAnswer": "Valid",
+        "url": "https://forallx.openlogicproject.org/html/Ch2.html",
+        "solutionUrl": "https://forallx.openlogicproject.org/html/A2a.html",
+        "documentSha256": "7b1d5629bd07efe61a3f594a17f4fca1c10a8d7bbdf803748dc04d67b1985d36",
+        "solutionSha256": "5b4075ad5daf03339f90696416a2b96e6d86ca0ec1554c707b8c959dfd96a809",
+        "title": "forall x: Calgary",
+        "author": "P. D. Magnus, Tim Button, Robert Trueman and Richard Zach; contributions by J. Robert Loftis and Aaron Thomas-Bolduc",
+        "edition": "Fall 2025; revision bb86fe9, 22 October 2026",
+        "licence": "CC BY 4.0",
+        "licenceUrl": "https://creativecommons.org/licenses/by/4.0/",
+        "changes": "Scenario shortened for a touch quiz; four answer choices and the teaching explanation added. The source answer is preserved.",
+        "citation": "Magnus et al., forall x: Calgary, chapter 2.A.1. CC BY 4.0; adapted."
+      },
+      "verification": {
+        "type": "categorical",
+        "case": "socrates-carrot",
+        "valid": true
+      }
+    },
+    {
+      "id": "book-v1-fx-2.A.5",
+      "kind": "deduction",
+      "format": "Test an inference",
+      "category": "Logic",
+      "concept": "book-fx-2.A.5",
+      "prompt": "If the world ends today, I will not need to get up tomorrow. I will need to get up tomorrow. Therefore the world will not end today.\n\nDoes the conclusion follow?",
+      "correct": "Yes: the second premise rules out the condition in the first.",
+      "distractors": [
+        "No: it wrongly infers a condition from its consequence.",
+        "No: the conclusion must be observed before any deduction is possible.",
+        "Yes: any two statements establish any conclusion."
+      ],
+      "explanation": "This is modus tollens. If the world ended, the first premise says getting up would not be needed. The second premise says it is needed, ruling out the world ending under these premises. The source marks the argument valid.",
+      "source": "book:fx-2.A.5",
+      "difficulty": "stretch",
+      "reference": {
+        "document": "forallx-calgary",
+        "exercise": "chapter 2.A.5",
+        "originalExercise": "If the world ends today, then I will not need to get up tomorrow morning. I will need to get up tomorrow morning. Therefore the world will not end today.",
+        "publishedAnswer": "Valid",
+        "url": "https://forallx.openlogicproject.org/html/Ch2.html",
+        "solutionUrl": "https://forallx.openlogicproject.org/html/A2a.html",
+        "documentSha256": "7b1d5629bd07efe61a3f594a17f4fca1c10a8d7bbdf803748dc04d67b1985d36",
+        "solutionSha256": "5b4075ad5daf03339f90696416a2b96e6d86ca0ec1554c707b8c959dfd96a809",
+        "title": "forall x: Calgary",
+        "author": "P. D. Magnus, Tim Button, Robert Trueman and Richard Zach; contributions by J. Robert Loftis and Aaron Thomas-Bolduc",
+        "edition": "Fall 2025; revision bb86fe9, 22 October 2026",
+        "licence": "CC BY 4.0",
+        "licenceUrl": "https://creativecommons.org/licenses/by/4.0/",
+        "changes": "Scenario shortened for a touch quiz; four answer choices and the teaching explanation added. The source answer is preserved.",
+        "citation": "Magnus et al., forall x: Calgary, chapter 2.A.5. CC BY 4.0; adapted."
+      },
+      "verification": {
+        "type": "validity",
+        "variables": [
+          "E",
+          "U"
+        ],
+        "premises": [
+          [
+            "if",
+            "E",
+            [
+              "not",
+              "U"
+            ]
+          ],
+          "U"
+        ],
+        "conclusion": [
+          "not",
+          "E"
+        ],
+        "valid": true
+      }
+    },
+    {
+      "id": "book-v1-fx-2.A.6",
+      "kind": "deduction",
+      "format": "Contradictory premises",
+      "category": "Logic",
+      "concept": "book-fx-2.A.6",
+      "prompt": "Joe is now 19 years old. Joe is now 87 years old. Therefore Bob is now 20 years old.\n\nWhy does classical logic count this argument as valid?",
+      "correct": "Its premises cannot both be true, so no case has true premises and a false conclusion.",
+      "distractors": [
+        "Joe’s age determines Bob’s age.",
+        "Any conclusion mentioning a number is true.",
+        "Both premises are known to be true."
+      ],
+      "explanation": "This is a deliberately surprising source exercise. “Valid” excludes a case in which all premises are true and the conclusion false. Joe cannot have both stated ages at the same time, so there is no such case. That does not establish Bob’s age or make this a sound argument.",
+      "source": "book:fx-2.A.6",
+      "difficulty": "stretch",
+      "reference": {
+        "document": "forallx-calgary",
+        "exercise": "chapter 2.A.6",
+        "originalExercise": "Joe is now 19 years old. Joe is now 87 years old. Therefore Bob is now 20 years old.",
+        "publishedAnswer": "Valid. An argument is valid if and only if it is impossible for all the premises to be true and the conclusion false. It is impossible for all the premises to be true; so it is certainly impossible that the premises are all true and the conclusion is false.",
+        "url": "https://forallx.openlogicproject.org/html/Ch2.html",
+        "solutionUrl": "https://forallx.openlogicproject.org/html/A2a.html",
+        "documentSha256": "7b1d5629bd07efe61a3f594a17f4fca1c10a8d7bbdf803748dc04d67b1985d36",
+        "solutionSha256": "5b4075ad5daf03339f90696416a2b96e6d86ca0ec1554c707b8c959dfd96a809",
+        "title": "forall x: Calgary",
+        "author": "P. D. Magnus, Tim Button, Robert Trueman and Richard Zach; contributions by J. Robert Loftis and Aaron Thomas-Bolduc",
+        "edition": "Fall 2025; revision bb86fe9, 22 October 2026",
+        "licence": "CC BY 4.0",
+        "licenceUrl": "https://creativecommons.org/licenses/by/4.0/",
+        "changes": "Scenario shortened for a touch quiz; four answer choices and the teaching explanation added. The source answer is preserved.",
+        "citation": "Magnus et al., forall x: Calgary, chapter 2.A.6. CC BY 4.0; adapted."
+      },
+      "verification": {
+        "type": "age-contradiction",
+        "ages": [
+          19,
+          87
+        ],
+        "valid": true
+      }
+    },
+    {
+      "id": "book-v1-fx-2.B.1",
+      "kind": "deduction",
+      "format": "Validity & truth",
+      "category": "Logic",
+      "concept": "book-fx-2.B.1",
+      "prompt": "Can a deductively valid argument have one true premise and one false premise?",
+      "correct": "Yes: validity concerns what follows if the premises are true.",
+      "distractors": [
+        "No: validity requires every premise to be true in reality.",
+        "Only if its conclusion is false.",
+        "Only if its conclusion repeats the false premise word for word."
+      ],
+      "explanation": "The source answers yes. Validity is about the relationship between premises and conclusion, not the actual truth of each premise. For a sound argument we additionally require true premises.",
+      "source": "book:fx-2.B.1",
+      "difficulty": "stretch",
+      "reference": {
+        "document": "forallx-calgary",
+        "exercise": "chapter 2.B.1",
+        "originalExercise": "Could there be a valid argument that has one false premise and one true premise?",
+        "publishedAnswer": "Yes. Example: the first argument, above.",
+        "url": "https://forallx.openlogicproject.org/html/Ch2.html",
+        "solutionUrl": "https://forallx.openlogicproject.org/html/A2a.html",
+        "documentSha256": "7b1d5629bd07efe61a3f594a17f4fca1c10a8d7bbdf803748dc04d67b1985d36",
+        "solutionSha256": "5b4075ad5daf03339f90696416a2b96e6d86ca0ec1554c707b8c959dfd96a809",
+        "title": "forall x: Calgary",
+        "author": "P. D. Magnus, Tim Button, Robert Trueman and Richard Zach; contributions by J. Robert Loftis and Aaron Thomas-Bolduc",
+        "edition": "Fall 2025; revision bb86fe9, 22 October 2026",
+        "licence": "CC BY 4.0",
+        "licenceUrl": "https://creativecommons.org/licenses/by/4.0/",
+        "changes": "Scenario shortened for a touch quiz; four answer choices and the teaching explanation added. The source answer is preserved.",
+        "citation": "Magnus et al., forall x: Calgary, chapter 2.B.1. CC BY 4.0; adapted."
+      }
+    },
+    {
+      "id": "book-v1-fx-2.B.4",
+      "kind": "deduction",
+      "format": "Strengthening an argument",
+      "category": "Logic",
+      "concept": "book-fx-2.B.4",
+      "prompt": "Can adding a new premise turn an invalid argument into a valid one?",
+      "correct": "Yes: an additional premise can supply missing support.",
+      "distractors": [
+        "No: validity can never change when premises are added.",
+        "Only changing the conclusion can make an argument valid.",
+        "Every additional premise automatically makes an argument valid."
+      ],
+      "explanation": "A suitable additional premise can eliminate the counterexample that made the original argument invalid. The source answers yes and also notes the formal extreme of adding contradictory premises. Validity alone does not ensure that the new premise is true or useful.",
+      "source": "book:fx-2.B.4",
+      "difficulty": "stretch",
+      "reference": {
+        "document": "forallx-calgary",
+        "exercise": "chapter 2.B.4",
+        "originalExercise": "Could there be an invalid argument that can be made valid by the addition of a new premise?",
+        "publishedAnswer": "Yes. Plenty of examples, but let me offer a more general observation. We can always make an invalid argument valid, by adding a contradiction into the premises. For an argument is valid if and only if it is impossible for all the premises to be true and the conclusion false. If the premises are contradictory, then it is impossible for them all to be true (and the conclusion false).",
+        "url": "https://forallx.openlogicproject.org/html/Ch2.html",
+        "solutionUrl": "https://forallx.openlogicproject.org/html/A2a.html",
+        "documentSha256": "7b1d5629bd07efe61a3f594a17f4fca1c10a8d7bbdf803748dc04d67b1985d36",
+        "solutionSha256": "5b4075ad5daf03339f90696416a2b96e6d86ca0ec1554c707b8c959dfd96a809",
+        "title": "forall x: Calgary",
+        "author": "P. D. Magnus, Tim Button, Robert Trueman and Richard Zach; contributions by J. Robert Loftis and Aaron Thomas-Bolduc",
+        "edition": "Fall 2025; revision bb86fe9, 22 October 2026",
+        "licence": "CC BY 4.0",
+        "licenceUrl": "https://creativecommons.org/licenses/by/4.0/",
+        "changes": "Scenario shortened for a touch quiz; four answer choices and the teaching explanation added. The source answer is preserved.",
+        "citation": "Magnus et al., forall x: Calgary, chapter 2.B.4. CC BY 4.0; adapted."
+      }
+    },
+    {
+      "id": "book-v1-fx-2.B.5",
+      "kind": "deduction",
+      "format": "Strengthening an argument",
+      "category": "Logic",
+      "concept": "book-fx-2.B.5",
+      "prompt": "Can adding an extra premise make a valid classical deductive argument invalid, with its original premises and conclusion unchanged?",
+      "correct": "No: extra premises cannot create a new counterexample.",
+      "distractors": [
+        "Yes: any irrelevant premise reverses the original conclusion.",
+        "Yes: an extra false premise always makes the argument invalid.",
+        "Yes: validity applies only to arguments with exactly two premises."
+      ],
+      "explanation": "A counterexample must make every premise true and the conclusion false. There was no such case before. Requiring another premise to be true cannot create one; it only narrows the allowed cases. This preserves validity, even though a false new premise could destroy soundness.",
+      "source": "book:fx-2.B.5",
+      "difficulty": "stretch",
+      "reference": {
+        "document": "forallx-calgary",
+        "exercise": "chapter 2.B.5",
+        "originalExercise": "Could there be a valid argument that can be made invalid by the addition of a new premise?",
+        "publishedAnswer": "No. An argument is valid if and only if it is impossible for all the premises to be true and the conclusion false. Adding another premise will only make it harder for the premises all to be true together.",
+        "url": "https://forallx.openlogicproject.org/html/Ch2.html",
+        "solutionUrl": "https://forallx.openlogicproject.org/html/A2a.html",
+        "documentSha256": "7b1d5629bd07efe61a3f594a17f4fca1c10a8d7bbdf803748dc04d67b1985d36",
+        "solutionSha256": "5b4075ad5daf03339f90696416a2b96e6d86ca0ec1554c707b8c959dfd96a809",
+        "title": "forall x: Calgary",
+        "author": "P. D. Magnus, Tim Button, Robert Trueman and Richard Zach; contributions by J. Robert Loftis and Aaron Thomas-Bolduc",
+        "edition": "Fall 2025; revision bb86fe9, 22 October 2026",
+        "licence": "CC BY 4.0",
+        "licenceUrl": "https://creativecommons.org/licenses/by/4.0/",
+        "changes": "Scenario shortened for a touch quiz; four answer choices and the teaching explanation added. The source answer is preserved.",
+        "citation": "Magnus et al., forall x: Calgary, chapter 2.B.5. CC BY 4.0; adapted."
+      }
+    },
+    {
+      "id": "book-v1-fx-3.E.1",
+      "kind": "deduction",
+      "format": "Possible together?",
+      "category": "Logic",
+      "concept": "book-fx-3.E.1",
+      "prompt": "At an imaginary animal park, there are exactly seven gorillas and at most two Martians. Every giraffe there is a Martian.\n\nCan all three statements be true together?",
+      "correct": "Yes: the park could have no giraffes and no Martians.",
+      "distractors": [
+        "No: “every giraffe” requires at least one giraffe.",
+        "No: all gorillas must also be Martians.",
+        "Yes, but only if there are at least seven Martians."
+      ],
+      "explanation": "In classical logic, “every giraffe is a Martian” does not by itself assert that giraffes exist. Seven gorillas, zero giraffes and zero Martians satisfy all three statements. The source marks this collection jointly possible.",
+      "source": "book:fx-3.E.1",
+      "difficulty": "stretch",
+      "reference": {
+        "document": "forallx-calgary",
+        "exercise": "chapter 3.E.1",
+        "originalExercise": "G1. There are at least four giraffes at the wild animal park. G2. There are exactly seven gorillas at the wild animal park. G3. There are not more than two Martians at the wild animal park. G4. Every giraffe at the wild animal park is a Martian. Sentences G2, G3, and G4: jointly possible or jointly impossible?",
+        "publishedAnswer": "Jointly possible",
+        "url": "https://forallx.openlogicproject.org/html/Ch3.html",
+        "solutionUrl": "https://forallx.openlogicproject.org/html/A3a.html",
+        "documentSha256": "5d2e32ec9a2dbad6f51afd413fc5bfd3e71d616cd0f62ab2bbae986d936da11b",
+        "solutionSha256": "8b6050a91ce02f64e65e5c979b0f567a6ff3de71c9d66b5317c7d7c213864770",
+        "title": "forall x: Calgary",
+        "author": "P. D. Magnus, Tim Button, Robert Trueman and Richard Zach; contributions by J. Robert Loftis and Aaron Thomas-Bolduc",
+        "edition": "Fall 2025; revision bb86fe9, 22 October 2026",
+        "licence": "CC BY 4.0",
+        "licenceUrl": "https://creativecommons.org/licenses/by/4.0/",
+        "changes": "Scenario shortened for a touch quiz; four answer choices and the teaching explanation added. The source answer is preserved.",
+        "citation": "Magnus et al., forall x: Calgary, chapter 3.E.1. CC BY 4.0; adapted."
+      },
+      "verification": {
+        "type": "cardinality",
+        "giraffesMin": 0,
+        "martiansMax": 2,
+        "gorillas": 7,
+        "possible": true
+      }
+    },
+    {
+      "id": "book-v1-fx-3.E.2",
+      "kind": "deduction",
+      "format": "Possible together?",
+      "category": "Logic",
+      "concept": "book-fx-3.E.2",
+      "prompt": "An imaginary park has at least four giraffes and at most two Martians. Every giraffe is a Martian.\n\nCan all three statements be true together?",
+      "correct": "No: the giraffes would require at least four Martians.",
+      "distractors": [
+        "Yes: four giraffes can fit within a maximum of two Martians.",
+        "Yes: “every” removes the stated minimum of four giraffes.",
+        "No: imaginary creatures can never be used in logic."
+      ],
+      "explanation": "If all four or more giraffes belong to the Martian group, that group must contain at least four members. It cannot at the same time contain at most two. The source marks the collection jointly impossible.",
+      "source": "book:fx-3.E.2",
+      "difficulty": "stretch",
+      "reference": {
+        "document": "forallx-calgary",
+        "exercise": "chapter 3.E.2",
+        "originalExercise": "G1. There are at least four giraffes at the wild animal park. G2. There are exactly seven gorillas at the wild animal park. G3. There are not more than two Martians at the wild animal park. G4. Every giraffe at the wild animal park is a Martian. Sentences G1, G3, and G4: jointly possible or jointly impossible?",
+        "publishedAnswer": "Jointly impossible",
+        "url": "https://forallx.openlogicproject.org/html/Ch3.html",
+        "solutionUrl": "https://forallx.openlogicproject.org/html/A3a.html",
+        "documentSha256": "5d2e32ec9a2dbad6f51afd413fc5bfd3e71d616cd0f62ab2bbae986d936da11b",
+        "solutionSha256": "8b6050a91ce02f64e65e5c979b0f567a6ff3de71c9d66b5317c7d7c213864770",
+        "title": "forall x: Calgary",
+        "author": "P. D. Magnus, Tim Button, Robert Trueman and Richard Zach; contributions by J. Robert Loftis and Aaron Thomas-Bolduc",
+        "edition": "Fall 2025; revision bb86fe9, 22 October 2026",
+        "licence": "CC BY 4.0",
+        "licenceUrl": "https://creativecommons.org/licenses/by/4.0/",
+        "changes": "Scenario shortened for a touch quiz; four answer choices and the teaching explanation added. The source answer is preserved.",
+        "citation": "Magnus et al., forall x: Calgary, chapter 3.E.2. CC BY 4.0; adapted."
+      },
+      "verification": {
+        "type": "cardinality",
+        "giraffesMin": 4,
+        "martiansMax": 2,
+        "possible": false
+      }
+    }
+  ],
+  "excluded": [
+    {
+      "document": "vancleave-v2",
+      "exercise": "27.7",
+      "reason": "Published key says 11/36 for a total of eight on two dice; independent counting gives 5/36. Excluded rather than importing the inconsistent answer."
+    }
+  ]
+}

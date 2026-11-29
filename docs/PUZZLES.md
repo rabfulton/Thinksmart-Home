@@ -123,14 +123,13 @@ No new runtime packages or network service are installed.
 
 A mixed twenty-question language and reasoning round, scored out of 20 with no
 clock. Nine formats cover vocabulary, sentence context, British-English usage,
-connections, ordering, deduction and visual sequences. Larger, centred touch choices disappear after answering to leave room for the explanation. Results
+connections, sourced reasoning/probability and visual sequences. Larger, centred touch choices disappear after answering to leave room for the explanation. Results
 show a category breakdown; Progress tracks accuracy and questions to revisit.
-Practise prioritises mistakes and has a separate best score. Existing rounds resume unchanged; start New for two visual questions. Exact rounds and
+Practise prioritises mistakes and has a separate best score. Pending generated text-logic items are replaced with sourced exercises; completed answers and scores are kept. Exact rounds and
 learning progress save automatically; the shared screen-awake preference applies.
 
-The bank has 470 offline questions and adds no runtime dependency or
-service. WordNet meanings retain their original licence; other questions are
-original MIT material. Logic answers are checked exhaustively on the host.
+The active bank has 398 offline questions, including 36 exercises adapted from open textbooks and adds no runtime dependency or
+service. WordNet meanings retain their original licence; book exercises retain CC BY 4.0; original language and visual questions are MIT. Sourced questions show the original exercise and published answer in-game.
 See [20 Questions](TWENTY-QUESTIONS.md) for scoring, progress, sources and rebuilding.
 
 ## Word Fall

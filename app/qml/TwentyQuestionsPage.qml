@@ -55,6 +55,7 @@ Item {
                     Layout.fillWidth: true; Layout.preferredWidth: page.wide ? 2 : 1; Layout.alignment: Qt.AlignTop; spacing: 18
                     Text { objectName: "quizFeedback"; text: page.game.feedback; color: page.game.answered ? Theme.accent : Theme.muted; font.pixelSize: 25; font.weight: page.game.answered ? Font.DemiBold : Font.Normal; Layout.fillWidth: true; wrapMode: Text.WordWrap }
                     Text { objectName: "quizChosenAnswer"; visible: page.game.answered; text: "Your answer: " + page.game.chosenAnswer; color: Theme.muted; font.pixelSize: 21; Layout.fillWidth: true; wrapMode: Text.WordWrap }
+                    UiButton { objectName: "quizSource"; visible: page.game.answered && page.game.source.indexOf("CC BY 4.0") >= 0; text: "Book exercise & answer"; Layout.fillWidth: true; onClicked: sourcePopup.open() }
                     QuizSymbol { objectName: "quizCorrectSymbol"; visible: page.game.answered && page.game.sequence.length > 0; symbol: page.game.answerSymbol; Layout.alignment: Qt.AlignHCenter; Layout.preferredWidth: 124; Layout.preferredHeight: 124 }
                     Text { objectName: "quizExplanation"; text: page.game.explanation; visible: text.length; color: Theme.ink; font.pixelSize: 23; Layout.fillWidth: true; wrapMode: Text.WordWrap }
                     Text { visible: page.game.answered; text: page.game.source; color: Theme.muted; font.pixelSize: 16; Layout.fillWidth: true; wrapMode: Text.WordWrap }
@@ -153,7 +154,7 @@ Item {
             Text { text: "A score of questions"; color: Theme.ink; font.pixelSize: 28 }
             ScrollView {
                 id: helpScroll; Layout.fillWidth: true; Layout.fillHeight: true; contentWidth: availableWidth; clip: true
-                Text { width: helpScroll.availableWidth; text: "Twenty questions: six vocabulary, four context, three usage, three connections, one ordering puzzle, one deduction and two visual patterns. The order and answer positions change each round.\n\nOne point per correct answer, no timer. You can answer only once. Read the explanation before tapping Next; after question twenty, tap Results.\n\nNew round replaces the current round and keeps your progress. Practise weak spots prioritises questions you missed while retaining the balanced mix. Normal and practice rounds have separate best scores.\n\nProgress saves automatically. Leaving, sleeping or restarting does not reset your round. The header lock remembers your preference, as in other puzzles.\n\nLanguage questions use British English. Vocabulary meanings derive from Princeton WordNet 3.0 under its original licence. Other questions and wording are original ThinkSmart material (MIT). Logic is checked against all possibilities; visual patterns follow the stated rule family. For deduction, rules have no exceptions: A cannot occur without B when A implies B. This is a practice game, not a proficiency qualification.\n\nAll questions work offline. No cloud account or new download is needed. Full vocabulary notices are available from the Puzzles licence screen."; color: Theme.ink; font.pixelSize: 20; wrapMode: Text.WordWrap }
+                Text { width: helpScroll.availableWidth; text: "Twenty questions: six vocabulary, four context, three usage, three connections, one critical-reasoning question, one reasoning or probability question and two visual patterns. The order and answer positions change each round.\n\nOne point per correct answer, no timer. You can answer only once. Read the explanation before tapping Next; after question twenty, tap Results.\n\nNew round replaces the current round and keeps your progress. Practise weak spots prioritises questions you missed while retaining the balanced mix. Normal and practice rounds have separate best scores.\n\nProgress saves automatically. Leaving, sleeping or restarting does not reset your round. The header lock remembers your preference, as in other puzzles.\n\nLanguage questions use British English. Vocabulary meanings derive from Princeton WordNet 3.0 under its original licence. Text logic is adapted from Van Cleave’s Introduction to Logic and Critical Thinking and forall x: Calgary (CC BY 4.0). Tap Book exercise & answer after answering to check its original wording and published key. Our touch choices and teaching explanations are adaptations. Visual patterns are original ThinkSmart material (MIT). For deduction, rules have no exceptions: A cannot occur without B when A implies B. This is a practice game, not a proficiency qualification.\n\nAll questions work offline. No cloud account or new download is needed. Full vocabulary notices are available from the Puzzles licence screen."; color: Theme.ink; font.pixelSize: 20; wrapMode: Text.WordWrap }
             }
             RowLayout {
                 Layout.fillWidth: true; spacing: 10
@@ -169,9 +170,26 @@ Item {
         contentItem: ColumnLayout {
             spacing: 18
             Text { text: "Sources & licences"; color: Theme.ink; font.pixelSize: 28 }
-            ScrollView { id: licenceScroll; Layout.fillWidth: true; Layout.fillHeight: true; contentWidth: availableWidth; clip: true; Text { width: licenceScroll.availableWidth; text: "20 Questions: original editorial and logic questions, MIT. Selected vocabulary meanings and derived questions: Princeton WordNet 3.0, original licence below. No other corpora are bundled.\n\n" + page.client.licence; color: Theme.ink; font.pixelSize: 16; wrapMode: Text.WordWrap } }
+            ScrollView { id: licenceScroll; Layout.fillWidth: true; Layout.fillHeight: true; contentWidth: availableWidth; clip: true; Text { width: licenceScroll.availableWidth; text: page.game.sourceNotes + "\n\n" + page.client.licence; color: Theme.ink; font.pixelSize: 16; wrapMode: Text.WordWrap } }
             UiButton { objectName: "quizLicencesClose"; text: "Close"; Layout.fillWidth: true; onClicked: licences.close() }
         }
     }
-    onActiveChanged: if (!active) { confirm.close(); progress.close(); help.close(); licences.close() }
+    Popup {
+        id: sourcePopup
+        anchors.centerIn: parent; width: Math.min(720, page.width - 40); height: Math.min(720, page.height - 40); modal: true; padding: 22
+        background: Rectangle { color: Theme.surface; border.color: Theme.border; radius: Theme.radius }
+        contentItem: ColumnLayout {
+            spacing: 18
+            Text { text: "Book exercise & published answer"; color: Theme.ink; font.pixelSize: 26; wrapMode: Text.WordWrap; Layout.fillWidth: true }
+            ScrollView {
+                id: sourceScroll; Layout.fillWidth: true; Layout.fillHeight: true; contentWidth: availableWidth; clip: true
+                Text {
+                    objectName: "quizSourceDetails"; width: sourceScroll.availableWidth; color: Theme.ink; font.pixelSize: 20; wrapMode: Text.WordWrap
+                    text: { var r = page.game.reference; return (r.citation || "") + "\n\nOriginal exercise\n" + (r.originalExercise || "") + "\n\nPublished answer (excerpt)\n" + (r.publishedAnswer || "") + "\n\nAdaptation\n" + (r.changes || "") + "\n\n" + (r.author || "") + "\n" + (r.edition || "") + "\n" + (r.licenceUrl || "") + "\n\nExercise: " + (r.url || "") + "\n\nAnswer: " + (r.solutionUrl || "") }
+                }
+            }
+            UiButton { objectName: "quizSourceClose"; text: "Close"; Layout.fillWidth: true; onClicked: sourcePopup.close() }
+        }
+    }
+    onActiveChanged: if (!active) { confirm.close(); progress.close(); help.close(); licences.close(); sourcePopup.close() }
 }

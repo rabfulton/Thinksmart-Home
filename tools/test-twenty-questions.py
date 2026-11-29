@@ -19,13 +19,59 @@ class QuizBankTests(unittest.TestCase):
         manifest=json.loads((BANK.parent/'manifest.json').read_text())
         self.assertEqual(manifest['count'],len(QUESTIONS));self.assertEqual(manifest['sha256'],hashlib.sha256(BANK.read_bytes()).hexdigest())
     def test_balanced_pool_and_unique_choices(self):
-        quota={'synonym':2,'antonym':2,'definition':2,'context':4,'usage':3,'connection':3,'ordering':1,'deduction':1,'pattern':2}
+        quota={'synonym':2,'antonym':2,'definition':2,'context':4,'usage':3,'connection':3,'argument':1,'deduction':1,'pattern':2}
         self.assertEqual(sum(quota.values()),20)
         self.assertEqual(len({q['id'] for q in QUESTIONS}),len(QUESTIONS))
-        for kind,count in quota.items():self.assertGreaterEqual(sum(q['kind']==kind for q in QUESTIONS),count*5)
+        for kind,count in quota.items():self.assertGreaterEqual(sum(q['kind']==kind and not q.get('retired') for q in QUESTIONS),count*5)
         for q in QUESTIONS:
             self.assertEqual(len({s.casefold() for s in [q['correct'],*q['distractors']]}),4,q['id'])
             self.assertTrue(q['explanation'].strip(),q['id']);self.assertTrue(q['source'],q['id'])
+    def test_sourced_logic_and_dice_answers(self):
+        from fractions import Fraction
+        sourced=[q for q in QUESTIONS if q.get('source','').startswith('book:')]
+        self.assertEqual(len(sourced),36)
+        self.assertEqual(sum(not q.get('retired',False) for q in QUESTIONS),398)
+        for q in QUESTIONS:
+            if not q.get('retired') and q['kind'] in ['argument','deduction']:
+                self.assertTrue(q['source'].startswith('book:'),q['id'])
+        for q in sourced:
+            r=q['reference'];self.assertEqual(r['licence'],'CC BY 4.0')
+            for key in ['originalExercise','publishedAnswer','citation','edition','changes','url','solutionUrl','documentSha256']:self.assertTrue(r[key],q['id'])
+            proof=q.get('verification',{})
+            if proof.get('type')=='dice':
+                outcomes=list(itertools.product(range(1,7),repeat=proof['throws']));face=proof['face'];event=proof['event']
+                def wins(o):
+                    if event=='not-face':return face not in o
+                    if event=='all-face':return all(x==face for x in o)
+                    if event=='at-least-one':return face in o
+                    if event=='at-most-one':return o.count(face)<=1
+                    if event=='doubles':return len(set(o))==1
+                    raise ValueError(event)
+                result=Fraction(sum(wins(o) for o in outcomes),len(outcomes))
+                self.assertEqual(result,Fraction(q['correct']),q['id'])
+                self.assertEqual(sum(Fraction(x)==result for x in [q['correct'],*q['distractors']]),1)
+            if proof.get('type')=='validity':
+                def evaluate(expr, values):
+                    if isinstance(expr,str):return values[expr]
+                    if expr[0]=='not':return not evaluate(expr[1],values)
+                    if expr[0]=='if':return not evaluate(expr[1],values) or evaluate(expr[2],values)
+                    raise ValueError(expr)
+                valid=True
+                for assignment in itertools.product([False,True],repeat=len(proof['variables'])):
+                    values=dict(zip(proof['variables'],assignment))
+                    if all(evaluate(p,values) for p in proof['premises']) and not evaluate(proof['conclusion'],values):valid=False
+                self.assertEqual(valid,proof['valid']);self.assertEqual(r['publishedAnswer'],'Valid' if valid else 'Invalid')
+            if proof.get('type')=='age-contradiction':
+                self.assertFalse(any(all(age==a for a in proof['ages']) for age in range(121)))
+                self.assertTrue(r['publishedAnswer'].startswith('Valid.'))
+            if proof.get('type')=='categorical':
+                self.assertTrue(all(carrot for man,carrot in itertools.product([False,True],repeat=2) if man and (not man or carrot)))
+                self.assertEqual(r['publishedAnswer'],'Valid')
+            if proof.get('type')=='cardinality':
+                possible=any(g>=proof['giraffesMin'] and m<=proof['martiansMax'] and g<=m for g in range(9) for m in range(9))
+                self.assertEqual(possible,proof['possible'],q['id'])
+        self.assertNotIn('book-v1-vc-27.7',{q['id'] for q in sourced})
+
     def test_wordnet_provenance(self):
         source=json.loads((ROOT/'app/wordlists/games/synonyms.json').read_text())['questions'];senses={q['sourceSynset'] for q in source}
         for q in QUESTIONS:
@@ -74,7 +120,7 @@ class QuizBankTests(unittest.TestCase):
 
     def test_deduction_distractors_have_counterexamples(self):
         for q in QUESTIONS:
-            if q['kind']!='deduction':continue
+            if q['kind']!='deduction' or not q.get('retired'):continue
             proof=q['proof'];possible=[]
             for mask in range(8):
                 values=[bool(mask & (1<<i)) for i in range(3)];ok=True

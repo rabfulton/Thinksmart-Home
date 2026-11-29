@@ -28,6 +28,8 @@ class TwentyQuestions : public QObject {
     Q_PROPERTY(QVariantList sequence READ sequence NOTIFY changed)
     Q_PROPERTY(QVariantMap answerSymbol READ answerSymbol NOTIFY changed)
     Q_PROPERTY(QString chosenAnswer READ chosenAnswer NOTIFY changed)
+    Q_PROPERTY(QVariantMap reference READ reference NOTIFY changed)
+    Q_PROPERTY(QString sourceNotes READ sourceNotes CONSTANT)
     Q_PROPERTY(QString error READ error NOTIFY changed)
     Q_PROPERTY(QVariantList options READ options NOTIFY changed)
     Q_PROPERTY(QVariantList statistics READ statistics NOTIFY changed)
@@ -52,6 +54,8 @@ public:
     QString feedback()const;
     QString explanation()const;
     QString source()const;
+    QVariantMap reference()const;
+    QString sourceNotes()const;
     QString error()const{return m_error;}
     QVariantList options()const;
     QVariantList sequence()const;
@@ -78,5 +82,6 @@ private:
     bool loadBank();
     const QJsonObject question()const;
     void load();
+    bool replaceRetired();
     void save();
 };

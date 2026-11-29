@@ -27,10 +27,10 @@ private slots:
         write(DeviceConfig::path(),R"({"modules":{"puzzles":true}})");DeviceConfig::reload();g.setActive(true);QVERIFY(g.ready());const auto before=saved();g.setActive(false);g.answer(0);g.next();g.newRound();QCOMPARE(saved(),before);
     }
     void roundsHaveTwentyBalancedDistinctQuestions(){
-        TwentyQuestions g;g.setActive(true);QVERIFY(g.ready());QVERIFY(g.error().isEmpty());QCOMPARE(g.m_bank.size(),470);
+        TwentyQuestions g;g.setActive(true);QVERIFY(g.ready());QVERIFY(g.error().isEmpty());QCOMPARE(g.m_bank.size(),506);
         for(int round=0;round<30;++round){
             QMap<QString,int> counts;QSet<QString> ids,concepts;
-            for(const auto &c:g.m_cards){const auto q=g.m_bank[c.id];++counts[q.value("category").toString()];ids.insert(c.id);concepts.insert(q.value("concept").toString());QCOMPARE(c.options.size(),4);QCOMPARE(QSet<QString>(c.options.begin(),c.options.end()).size(),4);}
+            for(const auto &c:g.m_cards){const auto q=g.m_bank[c.id];++counts[q.value("category").toString()];QVERIFY(!q.value("retired").toBool());ids.insert(c.id);concepts.insert(q.value("concept").toString());QCOMPARE(c.options.size(),4);QCOMPARE(QSet<QString>(c.options.begin(),c.options.end()).size(),4);}
             QCOMPARE(ids.size(),20);QCOMPARE(concepts.size(),20);QCOMPARE(counts.value("Vocabulary"),6);QCOMPARE(counts.value("Context"),4);QCOMPARE(counts.value("Usage"),3);QCOMPARE(counts.value("Connections"),3);QCOMPARE(counts.value("Logic"),4);
             g.answer(correct(g));g.newRound();
         }
@@ -55,9 +55,9 @@ private slots:
         g.newRound();int replaced=0;QSet<QString> used;for(const auto &c:g.m_cards)used.insert(c.id);
         for(auto &c:g.m_cards)if(g.m_bank[c.id].value("kind")=="pattern"){
             const auto wanted=replaced++?"deduction":"ordering";
-            for(auto it=g.m_bank.cbegin();it!=g.m_bank.cend();++it)if(it.value().value("kind")==wanted&&!used.contains(it.key())){c.id=it.key();c.options.clear();c.options<<it.value().value("correct").toString();for(auto v:it.value().value("distractors").toArray())c.options<<v.toString();used.insert(c.id);break;}
+            for(auto it=g.m_bank.cbegin();it!=g.m_bank.cend();++it)if(it.value().value("kind")==wanted&&it.value().value("retired").toBool()&&!used.contains(it.key())){c.id=it.key();c.options.clear();c.options<<it.value().value("correct").toString();for(auto v:it.value().value("distractors").toArray())c.options<<v.toString();used.insert(c.id);break;}
         }
-        g.answer(correct(g));const auto before=saved();TwentyQuestions legacy;legacy.setActive(true);QVERIFY(legacy.ready());QCOMPARE(legacy.score(),1);QCOMPARE(legacy.options(),g.options());QCOMPARE(saved(),before);
+        g.answer(correct(g));const auto before=saved();TwentyQuestions legacy;legacy.setActive(true);QVERIFY(legacy.ready());QCOMPARE(legacy.score(),1);QCOMPARE(legacy.options(),g.options());QVERIFY(QFile::exists(WordGameData::savePath("twentyquestions")+".before-sourced"));for(const auto &c:legacy.m_cards)if(c.answer<0)QVERIFY(!legacy.m_bank[c.id].value("retired").toBool());
     }
     void exactQuestionOrderChoicesAndAnswersResume(){
         TwentyQuestions g;g.setActive(true);g.answer(correct(g));g.next();const auto prompt=g.prompt();const auto options=g.options();const auto before=saved();g.setActive(false);
@@ -79,6 +79,11 @@ private slots:
         g.m_progress[id].lastDay=yesterday;repeat();QCOMPARE(g.m_progress[id].streak,2);g.m_progress[id].lastDay=yesterday;repeat();QCOMPARE(g.secureCount(),1);
         g.m_cards=cards;g.m_index=0;g.answer((correct(g)+1)%4);QCOMPARE(g.m_progress[id].streak,0);QCOMPARE(g.secureCount(),0);QCOMPARE(g.reviewCount(),1);
         repeat();QCOMPARE(g.reviewCount(),0);QCOMPARE(g.m_progress[id].streak,0); // Same-day correction does not establish a secure day.
+    }
+    void sourcedQuestionsHaveVisibleReferences(){
+        TwentyQuestions g;g.setActive(true);int sourced=0;for(const auto &c:g.m_cards)if(g.m_bank[c.id].value("source").toString().startsWith("book:"))++sourced;QCOMPARE(sourced,2);
+        while(!g.question().value("source").toString().startsWith("book:")){g.answer(correct(g));g.next();}
+        QVERIFY(g.reference().isEmpty());g.answer(correct(g));QVERIFY(g.source().contains("CC BY 4.0"));QVERIFY(!g.reference().value("originalExercise").toString().isEmpty());QVERIFY(!g.reference().value("publishedAnswer").toString().isEmpty());
     }
     void malformedSavesStayUntouchedUntilExplicitReplacement(){
         TwentyQuestions g;g.setActive(true);g.answer(correct(g));const auto valid=state();
