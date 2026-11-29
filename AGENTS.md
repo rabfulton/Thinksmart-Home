@@ -51,3 +51,23 @@ Use this repository's scripts and record the configuration you actually install.
 
 Detailed guides live in docs/. Keep README concise: description, screenshots,
 copyable starting prompt and links. Use demonstration data for public screenshots.
+
+## Host storage
+
+- Check current disk use and estimate peak space before firmware builds, model
+  training or large downloads. Explain the expected retained outputs first.
+- Reuse one current native and ARM64 build directory. Remove obsolete build/test
+  trees and downloaded source caches after successful validation; do not retain
+  a full source export for every iteration. Commit source changes in Git.
+- After firmware validation, verify the compressed image against the raw image
+  before removing the redundant raw copy. Preserve calibration, device identities,
+  original inputs and one verified recovery image per device. Remove unmounted
+  chroots/package caches; never delete or traverse a mounted firmware tree.
+- Training is opt-in. Preserve recordings, final models/weights, recipes and
+  evaluation results; remove regenerable datasets/features, download caches and
+  dedicated training environments when finished. Do not archive disposable caches.
+- Use `python3 tools/clean-host.py` for a dry run before `--apply`. Never delete
+  credentials, personal data, purchased game assets, unique source, device backup
+  archives or unrelated Docker data. Inspect active jobs and mounts first.
+- Aim to keep disposable host data below 2 GiB after a task; report retained large
+  files and why they are needed. Warn before growing disposable data beyond 5 GiB.

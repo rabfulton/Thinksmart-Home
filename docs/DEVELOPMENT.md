@@ -62,6 +62,35 @@ use a loopback mock WebSocket, dummy credentials and fake audio processes; they
 do not contact OpenAI or capture a microphone. Public tests generate silent WAV
 fixtures instead of relying on the developer's voice-preview collection.
 
+## Host disk housekeeping
+
+Keep one current native and ARM64 build, final trained models, original inputs
+and verified compressed recovery images. Build outputs do not belong in Git.
+Estimate peak space before firmware/training jobs and clean intermediates when
+validation finishes. Aim for less than 2 GiB of disposable data between tasks;
+report exceptions before exceeding 5 GiB. Do not duplicate backups of caches.
+
+```sh
+python3 tools/clean-host.py                  # dry run: obsolete build caches
+python3 tools/clean-host.py --apply
+python3 tools/clean-host.py --group training # opt-in: datasets and training venvs
+python3 tools/clean-host.py --group downloads
+python3 tools/clean-host.py --group firmware-work
+```
+
+Inspect active jobs first. The tool refuses symlinks, tracked files and mounted
+trees. Root-owned firmware chroots need administrative cleanup through a scoped
+builder container or administrator; never delete mounted chroots. Firmware
+images, calibration, credentials, final models, original recordings, purchased
+game assets and device backup archives are not cleanup candidates. Verify a
+compressed image by decompressed hash before removing its redundant raw copy.
+Training environments and generated datasets can be recreated from retained
+scripts/package receipts; training itself remains opt-in. Run
+`python3 tools/test-clean-host.py` when changing these boundaries.
+
+If a cache contains local Git edits, cleanup stops. Preserve it with
+`--keep PATH` while reviewing or committing those edits; do not force-delete it.
+
 ## Public screenshots
 
 `capturePublicScreenshots` renders the real UI with synthetic London weather,

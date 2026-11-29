@@ -20,6 +20,7 @@ TOOLS = (
     'check-live-api.py', 'configure-device.py', 'thinksmart-ssh', 'thinksmartctl',
     'build-wordlists.py', 'build-word-games.py', 'export-public.py', 'check-public.py', 'test-public.py', 'render-screenshots.sh',
     'check-git.py', 'test-git.py', 'local_paths.py', 'local-paths.sh',
+    'clean-host.py', 'test-clean-host.py',
     'git-hooks/pre-commit', 'git-hooks/pre-push',
     'thinksmart-warp-ready.py', 'test-appliance.py', 'install-appliance.py',
     'Dockerfile.calls', 'Dockerfile.camera', 'fetch-calls.py', 'build-calls.sh',
