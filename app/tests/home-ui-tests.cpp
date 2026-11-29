@@ -510,6 +510,10 @@ exec sleep 20
             window->resize(size);QTest::qWait(100);if(game->endless())click("fallClearMode");
             auto rect=[&](const char *name){auto item=qobject_cast<QQuickItem *>(object(name));return item?item->mapRectToScene(QRectF(0,0,item->width(),item->height())):QRectF();};
             for(const auto *name:{"fallBack","fallKeepAwake","fallClearMode","fallEndlessMode","fallNew","fallRetry","fallUndo","fallHint","fallShuffle","fallEnter"}){QVERIFY(QRectF(0,0,window->width(),window->height()).contains(rect(name)));}
+            auto equalButtons=[&](const QStringList &names){for(const auto &name:names){QTRY_VERIFY(qAbs(rect(name.toUtf8().constData()).width()-rect(names[0].toUtf8().constData()).width())<=1);QCOMPARE(rect(name.toUtf8().constData()).height(),rect(names[0].toUtf8().constData()).height());}};
+            QCOMPARE(object("fallClearMode")->property("text").toString(),QString("Normal"));
+            equalButtons({"fallClearMode","fallEndlessMode"});equalButtons({"fallNew","fallRetry"});equalButtons({"fallUndo","fallHint","fallShuffle"});
+            QTRY_VERIFY(qAbs(rect("fallNew").width()-rect("fallClearMode").width())<=1);
             click("fallHint");QVERIFY(game->word().size()>=3);const int expectedPoints=game->selectionScore();const auto path=game->selection();QVERIFY(path.size()>=3);QVERIFY(rect(("fallCell_"+QString::number(path[0].toInt())).toUtf8().constData()).width()>=44);game->cancel();
             auto point=[&](int i){const auto name=("fallCell_"+QString::number(i)).toUtf8();return rect(name.constData()).center().toPoint();};
             QTest::mousePress(window,Qt::LeftButton,Qt::NoModifier,point(path[0].toInt()));for(int i=1;i<path.size();++i)QTest::mouseMove(window,point(path[i].toInt()),20);QTest::mouseRelease(window,Qt::LeftButton,Qt::NoModifier,point(path.last().toInt()));QCOMPARE(game->score(),expectedPoints);QVERIFY(game->tilesLeft()<64);
@@ -517,6 +521,8 @@ exec sleep 20
             click("fallKeepAwake");QVERIFY(screen->idleInhibited());
             const auto capture=qEnvironmentVariable("THINKSMART_CAPTURE_DIR");if(!capture.isEmpty()){QDir().mkpath(capture);QTest::qWait(100);QVERIFY(window->grabWindow().save(capture+QString("/wordfall-clear-%1.png").arg(size.width())));}
             click("fallEndlessMode");QVERIFY(game->endless());QVERIFY(game->paused());QVERIFY(QRectF(0,0,window->width(),window->height()).contains(rect("fallPause")));click("fallPause");QVERIFY(!game->paused());QMetaObject::invokeMethod(game,"dropLetter");QVERIFY(game->tilesLeft()>=25);
+            equalButtons({"fallNew","fallRetry","fallPause"});equalButtons({"fallUndo","fallHint","fallShuffle"});
+            for(const auto &pair:{QPair<const char *,const char *>{"fallNew","fallUndo"},{"fallRetry","fallHint"},{"fallPause","fallShuffle"}})QTRY_VERIFY(qAbs(rect(pair.first).left()-rect(pair.second).left())<=1);
             if(!capture.isEmpty()){game->setPaused(true);QTest::qWait(80);QVERIFY(window->grabWindow().save(capture+QString("/wordfall-endless-%1.png").arg(size.width())));}
             click("fallBack");QVERIFY(client->choosing());QVERIFY(game->paused());QVERIFY(!screen->idleInhibited());QCOMPARE(client->games()[0].toMap().value("id").toString(),QString("wordfall"));client->selectGame("wordfall");QTest::qWait(60);
         }

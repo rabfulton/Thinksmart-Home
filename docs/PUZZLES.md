@@ -142,13 +142,13 @@ selected word resolves automatically to a valid spelling; if several match,
 the first in dictionary order is shown. Word length still includes wildcard
 tiles. A selection with no matching word is rejected without spending tiles.
 Each starting tile has an independent **3/64 chance (about 4.69%)** of being a
-wildcard: Clear averages three per 64-tile board, while the 24-tile Endless start
+wildcard: Normal averages three per 64-tile board, while the 24-tile Endless start
 averages 1.125. Incoming Endless tiles use the same chance. Wildcards are applied
 after the guaranteed starting word so all starting tiles have equal chances.
 The remaining ordinary tiles retain the English-frequency distribution above.
 Hints, Shuffle, Undo and Retry all support wildcards.
 
-**Clear** is the default on first play: start with 64 letters and clear as much of the
+**Normal** is the default on first play: start with 64 letters and clear as much of the
 board as possible. There are no replacement tiles. **Retry** restores the exact starting
 board with a fresh score; **New** generates a different board. Both ask for confirmation
 and preserve the best score. If no words remain, Shuffle or Undo can help.
@@ -161,7 +161,7 @@ reset it. A stack reaching the top ends the game.
 **Pause**, leaving the game, screen sleep and opening Help pause it. New/Retry confirms
 while paused. Falling also waits while a word is being traced, so tiles cannot change
 under a finger. Switching modes or reopening the app always leaves Endless paused;
-there is no catch-up of missed drops. Each mode retains its own board and best score.
+there is no catch-up of missed drops. Each mode retains its own board and best score. Renaming Clear to Normal preserves existing progress and best scores.
 
 **Hint** selects an available word; **Enter** clears it. **Shuffle** rearranges only the
 remaining letters without adding any, and pauses Endless. **Undo** restores the previous

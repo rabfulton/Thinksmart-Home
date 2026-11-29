@@ -431,7 +431,7 @@ English-frequency sampling (exhaustive probability checks without random tests),
 wildcard probability/matching, zero-point scoring, old-save migration and
 wildcard Undo/Retry/resume,
 backtracking and tile-reuse limits, rejected words, Undo/Retry, saved games, independent
-Clear/Endless modes, timer guards, top-out and malformed-save preservation. Timer
+Normal/Endless modes, timer guards, top-out and malformed-save preservation. Timer
 ticks are invoked directly in local tests; no timed gameplay or network is required.
 `home-ui-tests puzzlesWordFallTouchAndLayout` checks real drag selection, score changes,
 New/Retry controls, mode switching, pause and lock release in both orientations.

@@ -101,6 +101,18 @@ private slots:
         game.setActive(true);QVERIFY(game.paused());game.setEndless(false);QCOMPARE(saved().value("clear"),clear);QCOMPARE(game.score(),5);QCOMPARE(game.best(),5);game.setEndless(true);QCOMPARE(game.tilesLeft(),25);QCOMPARE(game.best(),0);
         game.setActive(false);WordFall restored;restored.setActive(true);QVERIFY(restored.endless());QVERIFY(restored.paused());QCOMPARE(restored.tilesLeft(),25);
     }
+    void modesRetainIndependentNonzeroBestsAcrossNewRetryAndReload(){
+        const auto normalBoard=QString(56,'.')+"dog.....",endlessBoard=QString(56,'.')+"quiz....";
+        QDir().mkpath(dir.filePath("puzzles"));
+        auto round=[&](const QString &board){return QJsonObject{{"initial",board},{"best",0},{"state",state(board)},{"undo",QJsonArray()}};};
+        write(WordGameData::savePath("wordfall"),QJsonDocument(QJsonObject{{"version",2},{"mode","clear"},{"clear",round(normalBoard)},{"endless",round(endlessBoard)}}).toJson());
+        WordFall game;game.setActive(true);dog(game);QCOMPARE(game.best(),5);
+        game.setEndless(true);QCOMPARE(game.best(),0);game.setPaused(false);game.begin(56);game.append(57);game.append(58);game.append(59);game.submit();QCOMPARE(game.best(),44);
+        game.retry();QCOMPARE(game.best(),44);game.newGame();QCOMPARE(game.best(),44);
+        game.setEndless(false);QCOMPARE(game.best(),5);game.retry();QCOMPARE(game.best(),5);game.newGame();QCOMPARE(game.best(),5);game.setActive(false);
+        WordFall restored;restored.setActive(true);QCOMPARE(restored.best(),5);restored.setEndless(true);QCOMPARE(restored.best(),44);restored.setEndless(false);QCOMPARE(restored.best(),5);
+        QCOMPARE(saved().value("clear").toObject().value("best").toInt(),5);QCOMPARE(saved().value("endless").toObject().value("best").toInt(),44);
+    }
     void reachingTopEndsEndlessAndUndoPauses(){
         seed(QString(8,'.')+QString(56,'a'),true);WordFall game;game.setActive(true);game.setPaused(false);QMetaObject::invokeMethod(&game,"dropLetter");QVERIFY(game.finished());QVERIFY(game.paused());QVERIFY(!game.findChild<QTimer *>()->isActive());game.undo();QVERIFY(!game.finished());QVERIFY(game.paused());QCOMPARE(game.tilesLeft(),56);
     }

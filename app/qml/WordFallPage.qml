@@ -30,17 +30,17 @@ Item {
             UiButton { objectName: "fallHelp"; text: "?"; description: "How to play"; implicitWidth: 60; implicitHeight: 60; onClicked: help.open() }
         }
         RowLayout {
-            Layout.fillWidth: true; spacing: 10
-            UiButton { objectName: "fallClearMode"; text: "Clear"; selected: !page.game.endless; Layout.fillWidth: true; implicitHeight: 52; onClicked: page.game.endless = false }
-            UiButton { objectName: "fallEndlessMode"; text: "Endless"; selected: page.game.endless; Layout.fillWidth: true; implicitHeight: 52; onClicked: page.game.endless = true }
+            Layout.fillWidth: true; spacing: 8
+            UiButton { objectName: "fallClearMode"; text: "Normal"; selected: !page.game.endless; Layout.fillWidth: true; Layout.preferredWidth: 1; implicitHeight: 52; onClicked: page.game.endless = false }
+            UiButton { objectName: "fallEndlessMode"; text: "Endless"; selected: page.game.endless; Layout.fillWidth: true; Layout.preferredWidth: 1; implicitHeight: 52; onClicked: page.game.endless = true }
         }
         RowLayout {
-            Layout.fillWidth: true; spacing: 10
+            Layout.fillWidth: true; spacing: 8
             Repeater {
                 model: [{label: "SCORE", value: page.game.score}, {label: "BEST", value: page.game.best}]
                 Rectangle {
                     required property var modelData
-                    Layout.fillWidth: true; implicitHeight: 64; color: Theme.raised; radius: 12
+                    Layout.fillWidth: true; Layout.preferredWidth: 1; implicitHeight: 64; color: Theme.raised; radius: 12
                     Row { anchors.centerIn: parent; spacing: 14; Text { text: modelData.label; color: Theme.muted; font.pixelSize: 15; anchors.verticalCenter: parent.verticalCenter } Text { text: modelData.value; color: Theme.accent; font.pixelSize: 30; font.weight: Font.DemiBold } }
                 }
             }
@@ -54,15 +54,15 @@ Item {
         }
         RowLayout {
             Layout.fillWidth: true; spacing: 8
-            UiButton { objectName: "fallNew"; text: "New"; Layout.fillWidth: true; implicitHeight: 56; onClicked: { confirm.retrying = false; confirm.open() } }
-            UiButton { objectName: "fallRetry"; text: "Retry"; Layout.fillWidth: true; implicitHeight: 56; enabled: page.game.ready; onClicked: { confirm.retrying = true; confirm.open() } }
-            UiButton { objectName: "fallPause"; visible: page.game.endless; text: page.game.paused ? "Start" : "Pause"; Layout.fillWidth: true; implicitHeight: 56; enabled: page.game.ready && !page.game.finished; onClicked: page.game.paused = !page.game.paused }
+            UiButton { objectName: "fallNew"; text: "New"; Layout.fillWidth: true; Layout.preferredWidth: 1; implicitHeight: 56; onClicked: { confirm.retrying = false; confirm.open() } }
+            UiButton { objectName: "fallRetry"; text: "Retry"; Layout.fillWidth: true; Layout.preferredWidth: 1; implicitHeight: 56; enabled: page.game.ready; onClicked: { confirm.retrying = true; confirm.open() } }
+            UiButton { objectName: "fallPause"; visible: page.game.endless; text: page.game.paused ? "Start" : "Pause"; Layout.fillWidth: true; Layout.preferredWidth: 1; implicitHeight: 56; enabled: page.game.ready && !page.game.finished; onClicked: page.game.paused = !page.game.paused }
         }
         RowLayout {
             Layout.fillWidth: true; spacing: 8
-            UiButton { objectName: "fallUndo"; text: "Undo"; Layout.fillWidth: true; implicitHeight: 56; enabled: page.game.canUndo; onClicked: page.game.undo() }
-            UiButton { objectName: "fallHint"; text: "Hint"; Layout.fillWidth: true; implicitHeight: 56; enabled: page.game.ready && !page.game.finished && (!page.game.endless || !page.game.paused); onClicked: page.game.hint() }
-            UiButton { objectName: "fallShuffle"; text: "Shuffle"; Layout.fillWidth: true; implicitHeight: 56; enabled: page.game.ready && page.game.tilesLeft >= 3 && (!page.game.endless || !page.game.finished); onClicked: page.game.shuffle() }
+            UiButton { objectName: "fallUndo"; text: "Undo"; Layout.fillWidth: true; Layout.preferredWidth: 1; implicitHeight: 56; enabled: page.game.canUndo; onClicked: page.game.undo() }
+            UiButton { objectName: "fallHint"; text: "Hint"; Layout.fillWidth: true; Layout.preferredWidth: 1; implicitHeight: 56; enabled: page.game.ready && !page.game.finished && (!page.game.endless || !page.game.paused); onClicked: page.game.hint() }
+            UiButton { objectName: "fallShuffle"; text: "Shuffle"; Layout.fillWidth: true; Layout.preferredWidth: 1; implicitHeight: 56; enabled: page.game.ready && page.game.tilesLeft >= 3 && (!page.game.endless || !page.game.finished); onClicked: page.game.shuffle() }
         }
         ScrollView {
             Layout.fillWidth: true; Layout.fillHeight: true; Layout.minimumHeight: 48
@@ -79,7 +79,7 @@ Item {
             spacing: 16
             Text { text: confirm.retrying ? "Retry this board?" : "Start a new board?"; color: Theme.ink; font.pixelSize: 26; Layout.fillWidth: true }
             Text { text: "This mode’s score resets. Your best score and other puzzles are kept."; color: Theme.muted; font.pixelSize: 18; wrapMode: Text.WordWrap; Layout.fillWidth: true }
-            RowLayout { Layout.fillWidth: true; UiButton { text: "Cancel"; Layout.fillWidth: true; onClicked: confirm.close() } UiButton { objectName: "fallConfirm"; text: confirm.retrying ? "Retry" : "New"; primary: true; Layout.fillWidth: true; onClicked: { if (confirm.retrying) page.game.retry(); else page.game.newGame(); confirm.close() } } }
+            RowLayout { Layout.fillWidth: true; spacing: 8; UiButton { text: "Cancel"; Layout.fillWidth: true; Layout.preferredWidth: 1; onClicked: confirm.close() } UiButton { objectName: "fallConfirm"; text: confirm.retrying ? "Retry" : "New"; primary: true; Layout.fillWidth: true; Layout.preferredWidth: 1; onClicked: { if (confirm.retrying) page.game.retry(); else page.game.newGame(); confirm.close() } } }
         }
     }
     Popup {
@@ -89,7 +89,7 @@ Item {
         contentItem: ColumnLayout {
             spacing: 16
             Text { text: "Word Fall"; color: Theme.ink; font.pixelSize: 28 }
-            ScrollView { Layout.fillWidth: true; Layout.fillHeight: true; contentWidth: availableWidth; Text { width: parent.width; text: "Trace words of 3–15 letters through neighbouring tiles, including diagonals. Use each tile once. Drag back to shorten your selection. Tap letters to build a word and press Enter; tapping a selected letter removes it and the letters after it. Release a drag to submit; valid words disappear and the remaining tiles fall down.\n\n★ wildcards stand for any one letter and score zero. Words resolve automatically; if several spellings fit, the first in dictionary order is used. Roughly three in every 64 tiles are wildcards, including new Endless tiles.\n\nScore = letter values × (word length − 2). Common letters are worth 1; D/G 2; B/C/M/P 3; F/H/V/W/Y 4; K 5; J/X 8; Q/Z 10.\n\nClear: no new tiles. Clear as much as possible. Retry restores exactly the same starting board.\n\nEndless: tap Start. Letters start arriving every three seconds and speed up by 0.25 seconds every 30 seconds of active play, down to one second. A stack reaching the top ends the game. Falling pauses while tracing, when reading help, on leaving the game or when the screen sleeps. Each mode keeps its own board and best score.\n\nHint highlights a word; Enter clears it. Shuffle rearranges remaining letters and pauses Endless. Undo restores the previous board and pauses Endless. Progress saves automatically.\n\nSpellings: ESDB/SCOWL. Game code: ThinkSmart Home (MIT)."; color: Theme.muted; font.pixelSize: 19; wrapMode: Text.WordWrap } }
+            ScrollView { Layout.fillWidth: true; Layout.fillHeight: true; contentWidth: availableWidth; Text { width: parent.width; text: "Trace words of 3–15 letters through neighbouring tiles, including diagonals. Use each tile once. Drag back to shorten your selection. Tap letters to build a word and press Enter; tapping a selected letter removes it and the letters after it. Release a drag to submit; valid words disappear and the remaining tiles fall down.\n\n★ wildcards stand for any one letter and score zero. Words resolve automatically; if several spellings fit, the first in dictionary order is used. Roughly three in every 64 tiles are wildcards, including new Endless tiles.\n\nScore = letter values × (word length − 2). Common letters are worth 1; D/G 2; B/C/M/P 3; F/H/V/W/Y 4; K 5; J/X 8; Q/Z 10.\n\nNormal: no new tiles. Clear as much as possible. Retry restores exactly the same starting board.\n\nEndless: tap Start. Letters start arriving every three seconds and speed up by 0.25 seconds every 30 seconds of active play, down to one second. A stack reaching the top ends the game. Falling pauses while tracing, when reading help, on leaving the game or when the screen sleeps. Each mode keeps its own board and best score.\n\nHint highlights a word; Enter clears it. Shuffle rearranges remaining letters and pauses Endless. Undo restores the previous board and pauses Endless. Progress saves automatically.\n\nSpellings: ESDB/SCOWL. Game code: ThinkSmart Home (MIT)."; color: Theme.muted; font.pixelSize: 19; wrapMode: Text.WordWrap } }
             UiButton { text: "Close"; Layout.fillWidth: true; onClicked: help.close() }
         }
     }
