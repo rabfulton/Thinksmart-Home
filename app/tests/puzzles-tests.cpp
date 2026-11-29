@@ -45,7 +45,7 @@ private slots:
     }
     void recentPuzzleSelectionPersistsAndLockIsScoped(){
         QDir().mkpath(dir.filePath("puzzles"));write(dir.filePath("puzzles/state.json"),R"({"version":1,"game":"keen"})");
-        PuzzlesClient client;client.setActive(true);QVERIFY(client.choosing());QVERIFY(!client.ready());
+        PuzzlesClient client;client.setActive(true);QVERIFY(client.choosing());QVERIFY(!client.ready());QVERIFY(client.licence().contains("Kevin Atkinson"));QVERIFY(client.licence().contains("Simon Tatham"));
         QCOMPARE(client.games()[0].toMap().value("id").toString(),QString("keen")); // Upgrade retains the last game from the old save format.
         client.setKeepAwake(true);QVERIFY(!client.keepAwake());
         client.selectGame("2048");QVERIFY(client.ready());QVERIFY(!client.choosing());

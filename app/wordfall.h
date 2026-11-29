@@ -1,0 +1,101 @@
+#pragma once
+#include <QObject>
+#include <QJsonObject>
+#include <QVariantList>
+#include <QPointF>
+#include <QElapsedTimer>
+#include <array>
+
+class QTimer;
+class WordFall : public QObject {
+    Q_OBJECT
+    Q_PROPERTY(bool ready READ ready NOTIFY changed)
+    Q_PROPERTY(bool endless READ endless WRITE setEndless NOTIFY changed)
+    Q_PROPERTY(bool paused READ paused WRITE setPaused NOTIFY changed)
+    Q_PROPERTY(bool finished READ finished NOTIFY changed)
+    Q_PROPERTY(bool canUndo READ canUndo NOTIFY changed)
+    Q_PROPERTY(int dropInterval READ dropInterval NOTIFY changed)
+    Q_PROPERTY(int score READ score NOTIFY changed)
+    Q_PROPERTY(int best READ best NOTIFY changed)
+    Q_PROPERTY(int tilesLeft READ tilesLeft NOTIFY changed)
+    Q_PROPERTY(QString word READ word NOTIFY changed)
+    Q_PROPERTY(int selectionScore READ selectionScore NOTIFY changed)
+    Q_PROPERTY(QString status READ status NOTIFY changed)
+    Q_PROPERTY(QString message READ message NOTIFY changed)
+    Q_PROPERTY(QString error READ error NOTIFY changed)
+    Q_PROPERTY(QVariantList cells READ cells NOTIFY changed)
+    Q_PROPERTY(QVariantList selection READ selection NOTIFY changed)
+public:
+    explicit WordFall(QObject *parent=nullptr);
+    void setActive(bool active);
+    bool ready()const{return current().ready&&!m_invalid;}
+    bool endless()const{return m_endless;}
+    void setEndless(bool value);
+    bool paused()const{return m_paused;}
+    void setPaused(bool value);
+    bool finished()const;
+    bool canUndo()const{return ready()&&!current().undo.isEmpty();}
+    int dropInterval()const;
+    int score()const{return current().state.score;}
+    int best()const{return current().best;}
+    int tilesLeft()const{return current().state.board.size()-current().state.board.count('.');}
+    QString word()const;
+    int selectionScore()const{return wordScore(word());}
+    QString status()const;
+    QString message()const;
+    QString error()const{return m_error;}
+    QVariantList cells()const;
+    QVariantList selection()const;
+    Q_INVOKABLE void begin(int index);
+    Q_INVOKABLE void append(int index);
+    Q_INVOKABLE void tap(int index);
+    Q_INVOKABLE void pointerPress(qreal x,qreal y);
+    Q_INVOKABLE void pointerMove(qreal x,qreal y);
+    Q_INVOKABLE void pointerRelease(qreal x,qreal y);
+    Q_INVOKABLE void cancel();
+    Q_INVOKABLE void submit();
+    Q_INVOKABLE void newGame();
+    Q_INVOKABLE void retry();
+    Q_INVOKABLE void undo();
+    Q_INVOKABLE void hint();
+    Q_INVOKABLE void shuffle();
+    static int letterValue(QChar letter);
+    static int wordScore(const QString &word);
+signals:
+    void changed();
+private slots:
+    void dropLetter();
+private:
+    struct State {QString board,lastWord;int score=0,lastPoints=0,words=0;bool over=false;};
+    struct Session {State state;QString initial;QList<State> undo;int best=0;qint64 activeMs=0;bool ready=false;};
+    std::array<Session,2> m_sessions;
+    QList<int> m_path,m_available;
+    QTimer *m_timer;
+    QElapsedTimer m_playClock;
+    QPointF m_pressPoint,m_lastPoint,m_touchOffset;
+    QPoint m_pendingStep;
+    int m_pressedIndex=-1,m_dragSteps=0;
+    bool m_pointerDown=false,m_dragging=false;
+    bool m_active=false,m_loaded=false,m_invalid=false,m_endless=false,m_paused=true;
+    QString m_error,m_notice;
+    Session &current(){return m_sessions[m_endless?1:0];}
+    const Session &current()const{return m_sessions[m_endless?1:0];}
+    bool allowed()const;
+    bool playing()const;
+    void refresh();
+    void updateTimer();
+    qint64 activeMs()const;
+    void stopClock();
+    void resetPointer();
+    void tracePoint(const QPointF &point);
+    void checkpoint();
+    void load();
+    void save();
+    static QChar randomLetter();
+    static QString freshBoard(bool endless);
+    static void compact(QString &board);
+    static QList<int> findWord(const QString &board);
+    static bool validBoard(const QString &board);
+    static QJsonObject encode(const State &state);
+    static bool decode(const QJsonObject &json,State &state);
+};

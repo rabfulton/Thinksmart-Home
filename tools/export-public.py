@@ -16,7 +16,7 @@ TOOLS = (
     'fetch-wakeword.py', 'prepare-wakeword.py', 'prepare-voice-previews.py',
     'prepare_sheila_helpers.py', 'check-wakeword.py', 'check-voice-api.py',
     'check-live-api.py', 'configure-device.py', 'thinksmart-ssh', 'thinksmartctl',
-    'export-public.py', 'check-public.py', 'test-public.py', 'render-screenshots.sh',
+    'build-wordlists.py', 'build-word-games.py', 'export-public.py', 'check-public.py', 'test-public.py', 'render-screenshots.sh',
     'thinksmart-warp-ready.py', 'test-appliance.py', 'install-appliance.py',
     'Dockerfile.calls', 'Dockerfile.camera', 'fetch-calls.py', 'build-calls.sh',
     'build-calls-camera.sh', 'install-calls.py', 'install-calls-camera.py', 'test-calls-firewall.py',
@@ -42,7 +42,7 @@ def files():
         relative = path.relative_to(ROOT).as_posix()
         if relative.startswith(('app/audio/training/', 'app/audio/fixtures/', 'app/deploy/voice-previews/')):
             continue
-        if path.suffix in APP_SUFFIXES or relative in {'app/games/ascent-main.lua'} or path.name in APP_NAMES or relative.startswith('app/deploy/assistant/') and path.suffix == '.md' or relative.startswith(('app/deploy/calls/','app/deploy/cast/','app/deploy/games/')) and path.suffix in {'.py','.patch'} or relative.startswith(('app/calls/patches/','app/games/patches/')) and path.suffix == '.patch':
+        if relative.startswith('app/wordlists/') and path.suffix == '.txt' or path.suffix in APP_SUFFIXES or relative in {'app/games/ascent-main.lua'} or path.name in APP_NAMES or relative.startswith('app/deploy/assistant/') and path.suffix == '.md' or relative.startswith(('app/deploy/calls/','app/deploy/cast/','app/deploy/games/')) and path.suffix in {'.py','.patch'} or relative.startswith(('app/calls/patches/','app/games/patches/')) and path.suffix == '.patch':
             yield path
 
 

@@ -1,5 +1,7 @@
 #include "puzzles.h"
 #include "deviceconfig.h"
+#include "englishwords.h"
+#include "wordgamedata.h"
 #include <QBuffer>
 #include <QDir>
 #include <QFileInfo>
@@ -50,7 +52,9 @@ const QList<Preset> keenPresets{{0,4,"4 × 4 · Easy"},{1,5,"5 × 5 · Easy"},{3
 const QList<Preset> netPresets{{0,5,"5 × 5"},{1,7,"7 × 7"},{2,9,"9 × 9"},{3,11,"11 × 11"},{5,5,"5 × 5 · Wrapping"},{6,7,"7 × 7 · Wrapping"},{7,9,"9 × 9 · Wrapping"}};
 const QList<Preset> &choices(int index) { return index==3?netPresets:index==0?soloPresets:keenPresets; }
 const game *engine(int index) { return index==3?&net:index==0?&solo:&keen; }
-QString id(int index) { return index==3?"net":index==0?"solo":index==1?"keen":"2048"; }
+const QStringList gameIds{"solo","keen","2048","net","wordguess","letterlinks","codeword","synonyms","wordfall"};
+int gameIndex(const QString &name){return gameIds.indexOf(name);}
+QString id(int index) { return gameIds.value(index,"solo"); }
 QString storage() { return qEnvironmentVariable("THINKSMART_PUZZLES_DIR",QStandardPaths::writableLocation(QStandardPaths::AppDataLocation)+"/puzzles"); }
 QString savePath(int index) { return storage()+"/"+id(index)+".save"; }
 void writeBytes(void *ctx,const void *buf,int len) { static_cast<QByteArray *>(ctx)->append(static_cast<const char *>(buf),len); }
@@ -119,50 +123,67 @@ struct PuzzlesClient::Impl {
     std::array<Session,4> sessions; // Index 2 belongs to the separate 2048 engine.
     int selected=0;
     Game2048 tiles;
+    WordGuess words;
+    CrosswordGame links{false},codeword{true};
+    SynonymQuiz synonyms;
+    WordFall fall;
     QStringList recent;
     bool choosing=true,keepAwake=false;
     bool active=false,busy=false,loaded=false,metadataInvalid=false;
     QString error;
     QVariantMap palette;
-    Session &current(){return sessions[selected];}
+    Session &current(){return sessions[selected>=4?2:selected];}
 };
 PuzzlesClient::PuzzlesClient(QObject *parent):QObject(parent),d(std::make_unique<Impl>()) {
     d->sessions[1].preset=2;d->sessions[3].number=0;
     connect(&d->tiles,&Game2048::changed,this,&PuzzlesClient::changed);
+    connect(&d->words,&WordGuess::changed,this,&PuzzlesClient::changed);
+    connect(&d->links,&CrosswordGame::changed,this,&PuzzlesClient::changed);
+    connect(&d->codeword,&CrosswordGame::changed,this,&PuzzlesClient::changed);
+    connect(&d->synonyms,&SynonymQuiz::changed,this,&PuzzlesClient::changed);
+    connect(&d->fall,&WordFall::changed,this,&PuzzlesClient::changed);
     static const int registered=qmlRegisterType<PuzzleBoard>("ThinkSmart.Puzzles",1,0,"PuzzleBoard");Q_UNUSED(registered);
 }
 PuzzlesClient::~PuzzlesClient()=default;
 bool PuzzlesClient::active()const{return d->active;}
 bool PuzzlesClient::busy()const{return d->busy;}
-bool PuzzlesClient::ready()const{return d->selected==2?d->tiles.ready():d->current().me!=nullptr;}
+bool PuzzlesClient::ready()const{return d->selected==8?d->fall.ready():d->selected==5?d->links.ready():d->selected==6?d->codeword.ready():d->selected==7?d->synonyms.ready():d->selected==4?d->words.ready():d->selected==2?d->tiles.ready():d->current().me!=nullptr;}
 bool PuzzlesClient::choosing()const{return d->choosing;}
 bool PuzzlesClient::keepAwake()const{return d->keepAwake;}
 void PuzzlesClient::setKeepAwake(bool value){value=value&&d->active&&!d->choosing&&DeviceConfig::enabled("puzzles");if(d->keepAwake==value)return;d->keepAwake=value;emit changed();}
 Game2048 *PuzzlesClient::tiles(){return &d->tiles;}
+WordGuess *PuzzlesClient::words(){return &d->words;}
+CrosswordGame *PuzzlesClient::links(){return &d->links;}
+CrosswordGame *PuzzlesClient::codeword(){return &d->codeword;}
+SynonymQuiz *PuzzlesClient::synonyms(){return &d->synonyms;}
+WordFall *PuzzlesClient::fall(){return &d->fall;}
 QVariantList PuzzlesClient::games()const{
-    const QStringList defaults{"solo","keen","2048","net"};auto order=d->recent;for(const auto &name:defaults)if(!order.contains(name))order<<name;
-    QVariantList list;for(const auto &name:order)list<<QVariantMap{{"id",name},{"title",name=="net"?"Net":name=="solo"?"Sudoku":name=="keen"?"Keen":"2048"},{"description",name=="net"?"Turn tiles to connect the network":name=="solo"?"Classic number logic":name=="keen"?"Arithmetic cages":"Swipe, combine and reach 2048"},{"badge",name=="net"?"NET":name=="solo"?"1–9":name=="keen"?"6×6":"2048"}};return list;
+    auto order=d->recent;for(const auto &name:gameIds)if(!order.contains(name))order<<name;
+    const QStringList titles{"Sudoku","Keen","2048","Net","Word Guess","Letter Links","Codeword","Synonyms","Word Fall"};
+    const QStringList descriptions{"Classic number logic","Arithmetic cages","Swipe, combine and reach 2048","Turn tiles to connect the network","Five letters · six tries · helpful hints","Six letters · interlocking words · bonus finds","Crack the alphabet · matching numbers share a letter","Choose the synonym · four choices · learn meanings","Trace words · falling tiles · clear or endless"};
+    const QStringList badges{"1–9","6×6","2048","NET","A–Z","LINK","123","Aa","FALL"};
+    QVariantList list;for(const auto &name:order){int i=gameIndex(name);if(i<0)continue;list<<QVariantMap{{"id",name},{"title",titles[i]},{"description",descriptions[i]},{"badge",badges[i]}};}return list;
 }
-void PuzzlesClient::showSelection(){if(!d->active||d->busy)return;d->choosing=true;d->keepAwake=false;d->tiles.setActive(false);emit changed();}
+void PuzzlesClient::showSelection(){if(!d->active||d->busy)return;d->choosing=true;d->keepAwake=false;d->tiles.setActive(false);d->words.setActive(false);d->links.setActive(false);d->codeword.setActive(false);d->synonyms.setActive(false);d->fall.setActive(false);emit changed();}
 QString PuzzlesClient::gameId()const{return id(d->selected);}
-QString PuzzlesClient::title()const{return d->selected==3?"Net":d->selected==0?"Sudoku":d->selected==1?"Keen":"2048";}
-int PuzzlesClient::order()const{return d->selected==2?4:choices(d->selected)[d->current().preset].order;}
-int PuzzlesClient::number()const{return d->selected==2?0:d->current().number;}
-bool PuzzlesClient::pencil()const{return d->selected!=2&&d->current().pencil;}
-int PuzzlesClient::presetIndex()const{return d->selected==2?0:d->current().preset;}
-QString PuzzlesClient::error()const{return d->selected==2?d->tiles.error():d->error;}
-QString PuzzlesClient::licence()const{QFile file(":/third_party/puzzles/LICENSE");return file.open(QIODevice::ReadOnly)?QString::fromUtf8(file.readAll()):QString();}
-bool PuzzlesClient::canUndo()const{return d->selected==2?d->tiles.canUndo():ready()&&midend_can_undo(d->current().me);}
-bool PuzzlesClient::canRedo()const{return d->selected==2?d->tiles.canRedo():ready()&&midend_can_redo(d->current().me);}
-bool PuzzlesClient::completed()const{return d->selected==2?d->tiles.won():ready()&&midend_status(d->current().me)>0;}
-QVariantList PuzzlesClient::presets()const{QVariantList list;if(d->selected==2)return list;for(const auto &p:choices(d->selected))list<<QString::fromUtf8(p.title);return list;}
+QString PuzzlesClient::title()const{return d->selected==8?"Word Fall":d->selected==5?"Letter Links":d->selected==6?"Codeword":d->selected==7?"Synonyms":d->selected==4?"Word Guess":d->selected==3?"Net":d->selected==0?"Sudoku":d->selected==1?"Keen":"2048";}
+int PuzzlesClient::order()const{return d->selected>=5?0:d->selected==4?5:d->selected==2?4:choices(d->selected)[d->current().preset].order;}
+int PuzzlesClient::number()const{return d->selected>=4||d->selected==2?0:d->current().number;}
+bool PuzzlesClient::pencil()const{return d->selected<2&&d->current().pencil;}
+int PuzzlesClient::presetIndex()const{return d->selected>=4||d->selected==2?0:d->current().preset;}
+QString PuzzlesClient::error()const{return d->selected==8?d->fall.error():d->selected==5?d->links.error():d->selected==6?d->codeword.error():d->selected==7?d->synonyms.error():d->selected==4?d->words.error():d->selected==2?d->tiles.error():d->error;}
+QString PuzzlesClient::licence()const{QFile file(":/third_party/puzzles/LICENSE");const auto puzzles=file.open(QIODevice::ReadOnly)?QString::fromUtf8(file.readAll()):QString();return "Simon Tatham’s Portable Puzzle Collection\n\n"+puzzles+"\n\nESDB/SCOWL English vocabulary\n\n"+EnglishWords::instance().licence()+"\n\nPrinceton WordNet 3.0\n\n"+WordGameData::licence();}
+bool PuzzlesClient::canUndo()const{return d->selected>=4?false:d->selected==2?d->tiles.canUndo():ready()&&midend_can_undo(d->current().me);}
+bool PuzzlesClient::canRedo()const{return d->selected>=4?false:d->selected==2?d->tiles.canRedo():ready()&&midend_can_redo(d->current().me);}
+bool PuzzlesClient::completed()const{return d->selected==8?(!d->fall.endless()&&d->fall.ready()&&d->fall.tilesLeft()==0):d->selected==5?d->links.finished():d->selected==6?d->codeword.finished():d->selected==7?false:d->selected==4?d->words.won():d->selected==2?d->tiles.won():ready()&&midend_status(d->current().me)>0;}
+QVariantList PuzzlesClient::presets()const{QVariantList list;if(d->selected==2||d->selected>=4)return list;for(const auto &p:choices(d->selected))list<<QString::fromUtf8(p.title);return list;}
 QJsonObject PuzzlesClient::snapshot()const{return {{"enabled",DeviceConfig::enabled("puzzles")},{"active",active()},{"choosing",choosing()},{"keepAwake",keepAwake()},{"ready",ready()},{"busy",busy()},{"game",gameId()},{"error",error()}};}
-QImage PuzzlesClient::image()const{return d->selected==2?QImage():d->current().render.image.copy(d->current().render.crop);}
+QImage PuzzlesClient::image()const{return d->selected==2||d->selected>=4?QImage():d->current().render.image.copy(d->current().render.crop);}
 void PuzzlesClient::setActive(bool value) {
     value=value&&DeviceConfig::enabled("puzzles");if(d->active==value)return;
-    d->active=value;if(value){load();if(!d->choosing)selectGame(gameId());}else {d->keepAwake=false;d->tiles.setActive(false);}emit changed();
+    d->active=value;if(value){load();if(!d->choosing)selectGame(gameId());}else {d->keepAwake=false;d->tiles.setActive(false);d->words.setActive(false);d->links.setActive(false);d->codeword.setActive(false);d->synonyms.setActive(false);d->fall.setActive(false);}emit changed();
 }
-void PuzzlesClient::setNumber(int value){if(!DeviceConfig::enabled("puzzles")||!d->active||d->choosing||d->selected==2||d->busy||value<0||value>(d->selected==3?2:order()))return;d->current().number=value;save();emit changed();}
+void PuzzlesClient::setNumber(int value){if(!DeviceConfig::enabled("puzzles")||!d->active||d->choosing||(d->selected==2||d->selected>=4)||d->busy||value<0||value>(d->selected==3?2:order()))return;d->current().number=value;save();emit changed();}
 void PuzzlesClient::setPencil(bool value){if(!DeviceConfig::enabled("puzzles")||!d->active||d->choosing||d->selected>=2||d->busy)return;d->current().pencil=value;save();emit changed();}
 void PuzzlesClient::load() {
     if(d->loaded)return;d->loaded=true;
@@ -171,18 +192,18 @@ void PuzzlesClient::load() {
     if(!file.open(QIODevice::ReadOnly)||file.size()>4096){d->metadataInvalid=true;d->error="Cannot read saved puzzle settings.";return;}
     const auto json=QJsonDocument::fromJson(file.readAll(),&parse).object();
     if(parse.error!=QJsonParseError::NoError||json.value("version").toInt()!=1){d->metadataInvalid=true;d->error="Saved puzzle settings are damaged; the file has been preserved.";return;}
-    d->selected=json.value("game")=="net"?3:json.value("game")=="2048"?2:json.value("game")=="keen"?1:0;
-    for(const auto &value:json.value("recent").toArray()){auto name=value.toString();if(QStringList{"solo","keen","2048","net"}.contains(name)&&!d->recent.contains(name))d->recent<<name;}
-    if(d->recent.isEmpty()&&QStringList{"solo","keen","2048","net"}.contains(json.value("game").toString()))d->recent<<json.value("game").toString();
+    d->selected=qMax(0,gameIndex(json.value("game").toString()));
+    for(const auto &value:json.value("recent").toArray()){auto name=value.toString();if(gameIds.contains(name)&&!d->recent.contains(name))d->recent<<name;}
+    if(d->recent.isEmpty()&&gameIds.contains(json.value("game").toString()))d->recent<<json.value("game").toString();
     for(int i:{0,1,3}){auto &s=d->sessions[i];const auto obj=json.value(id(i)).toObject();s.preset=qBound(0,obj.value("preset").toInt(i==1?2:0),int(choices(i).size())-1);s.number=qBound(0,obj.value("number").toInt(i==3?0:1),i==3?2:choices(i)[s.preset].order);s.pencil=obj.value("pencil").toBool();}
 }
 void PuzzlesClient::selectGame(const QString &name) {
-    if(!DeviceConfig::enabled("puzzles")||!d->active||d->busy||(name!="solo"&&name!="keen"&&name!="2048"&&name!="net"))return;
+    if(!DeviceConfig::enabled("puzzles")||!d->active||d->busy||!gameIds.contains(name))return;
     const bool selectedByUser=d->choosing||gameId()!=name;
-    d->selected=name=="net"?3:name=="2048"?2:name=="solo"?0:1;d->choosing=false;
+    d->selected=gameIndex(name);d->choosing=false;
     if(selectedByUser){d->recent.removeAll(name);d->recent.prepend(name);}
-    d->tiles.setActive(d->selected==2);
-    if(d->selected==2){save();emit boardChanged();emit changed();return;}
+    d->tiles.setActive(d->selected==2);d->words.setActive(d->selected==4);d->links.setActive(d->selected==5);d->codeword.setActive(d->selected==6);d->synonyms.setActive(d->selected==7);d->fall.setActive(d->selected==8);
+    if(d->selected==2||d->selected>=4){save();emit boardChanged();emit changed();return;}
     auto &s=d->current();
     if(!s.loaded){
         s.loaded=true;QFile file(savePath(d->selected));
@@ -204,6 +225,11 @@ void PuzzlesClient::selectGame(const QString &name) {
 }
 void PuzzlesClient::newGame(int preset) {
     if(!DeviceConfig::enabled("puzzles")||!d->active||d->choosing||d->busy)return;
+    if(d->selected==8){d->fall.newGame();return;}
+    if(d->selected==5){d->links.newGame();return;}
+    if(d->selected==6){d->codeword.newGame();return;}
+    if(d->selected==7){d->synonyms.next();return;}
+    if(d->selected==4){d->words.newGame();return;}
     if(d->selected==2){d->tiles.newGame();return;}
     if(preset<0)preset=d->current().preset;
     if(preset>=choices(d->selected).size())return;
@@ -229,13 +255,13 @@ void PuzzlesClient::newGame(int preset) {
 }
 void PuzzlesClient::save() {
     if(!DeviceConfig::enabled("puzzles")||!d->loaded)return;
-    bool ok=true;auto &s=d->current();if(d->selected!=2&&s.me&&!s.invalid)ok=writeFile(savePath(d->selected),serialise(s.me));
+    bool ok=true;auto &s=d->current();if(d->selected!=2&&d->selected<4&&s.me&&!s.invalid)ok=writeFile(savePath(d->selected),serialise(s.me));
     if(!d->metadataInvalid){QJsonObject json{{"version",1},{"game",gameId()},{"recent",QJsonArray::fromStringList(d->recent)}};for(int i:{0,1,3}){auto &v=d->sessions[i];json.insert(id(i),QJsonObject{{"preset",v.preset},{"number",v.number},{"pencil",v.pencil}});}ok=writeFile(storage()+"/state.json",QJsonDocument(json).toJson(QJsonDocument::Compact))&&ok;}
     if(!ok)d->error="Cannot save progress. Check available storage.";
 }
 void PuzzlesClient::setPalette(const QVariantMap &palette){if(d->palette==palette)return;d->palette=palette;if(ready())redraw();}
 void PuzzlesClient::redraw() {
-    if(d->selected==2||!ready()){emit boardChanged();return;}auto &s=d->current();auto &r=s.render;
+    if(d->selected==2||d->selected>=4||!ready()){emit boardChanged();return;}auto &s=d->current();auto &r=s.render;
     auto params=midend_get_params(s.me);int w,h;engine(d->selected)->compute_size(params,96,nullptr,&w,&h);engine(d->selected)->free_params(params);
     midend_size(s.me,&w,&h,true,1.0);
     r.image=QImage(w,h,QImage::Format_ARGB32_Premultiplied);
@@ -249,7 +275,7 @@ void PuzzlesClient::redraw() {
     midend_force_redraw(s.me);emit boardChanged();
 }
 void PuzzlesClient::tap(qreal x,qreal y,int action) {
-    if(!DeviceConfig::enabled("puzzles")||!d->active||d->choosing||d->selected==2||d->busy||!ready()||x<0||y<0||x>=1||y>=1)return;
+    if(!DeviceConfig::enabled("puzzles")||!d->active||d->choosing||(d->selected==2||d->selected>=4)||d->busy||!ready()||x<0||y<0||x>=1||y>=1)return;
     auto &s=d->current();const auto crop=s.render.crop;int px=crop.x()+qRound(x*crop.width()),py=crop.y()+qRound(y*crop.height());
     if(d->selected==3){
         // Net uses real mouse-button actions, without numeric entry. Holding
@@ -268,7 +294,7 @@ void PuzzlesClient::tap(qreal x,qreal y,int action) {
     }
     midend_stop_anim(s.me);midend_timer(s.me,10.0f);save();emit boardChanged();emit changed();
 }
-void PuzzlesClient::history(bool forward){if(!DeviceConfig::enabled("puzzles")||!d->active||d->choosing||d->busy||!ready())return;if(d->selected==2){if(forward)d->tiles.redo();else d->tiles.undo();return;}auto me=d->current().me;midend_process_key(me,0,0,forward?UI_REDO:UI_UNDO);midend_stop_anim(me);midend_timer(me,10.0f);save();emit boardChanged();emit changed();}
+void PuzzlesClient::history(bool forward){if(!DeviceConfig::enabled("puzzles")||!d->active||d->choosing||d->selected>=4||d->busy||!ready())return;if(d->selected==2){if(forward)d->tiles.redo();else d->tiles.undo();return;}auto me=d->current().me;midend_process_key(me,0,0,forward?UI_REDO:UI_UNDO);midend_stop_anim(me);midend_timer(me,10.0f);save();emit boardChanged();emit changed();}
 void PuzzlesClient::undo(){history(false);}
 void PuzzlesClient::redo(){history(true);}
 PuzzleBoard::PuzzleBoard(QQuickItem *parent):QQuickPaintedItem(parent){setAntialiasing(true);}

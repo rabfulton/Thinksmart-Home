@@ -155,3 +155,30 @@ see [Puzzles](PUZZLES.md) for recovery and checks.
 Puzzles also stores 2048 board/score/best/undo history in `2048.json`; `state.json`
 includes last-played ordering. The screen-awake lock is temporary and does not
 change the saved display timers. See [Puzzles](PUZZLES.md).
+
+Word Guess stores its round, draft, hints and recent answers in `wordguess.json`
+in the existing puzzles data folder. Upgrades retain earlier daily histories and
+resume the previously selected round. If migrating from Daily, the former practice
+round is retained under `previousPractice`. The additive save format remains readable
+by the previous dashboard for rollback. Ordinary upgrades preserve this file. See [Puzzles](PUZZLES.md) for vocabulary provenance and regeneration.
+
+
+Letter Links, Codeword and Synonyms store independent progress in `letterlinks.json`,
+`codeword.json` and `synonyms.json` under the same private puzzles data directory.
+Preserve these files and their bundled pack IDs during upgrades. Codeword saves its
+per-puzzle alphabet mapping and undo history; Synonyms saves the selected answer so
+restarts cannot count a question twice. The small WordNet-derived pack is compiled
+into the dashboard; no system WordNet package or dictionary service is required.
+
+
+Word Fall saves both Clear and Endless rounds, their original Retry boards, scores,
+best scores and undo histories in `wordfall.json` in the same private puzzles folder.
+Preserve this file on upgrades. Endless only runs after Start while the enabled game
+is active, and pauses on exit/sleep; reloading never advances elapsed offline time.
+There are no new dependencies or dictionary assets.
+
+
+Word Fall also records elapsed active Endless play as an additive `activeMs` field
+per mode in `wordfall.json`. Old saves default to zero and remain readable by the
+previous dashboard. Pause/offline time is excluded; Retry/New resets speed, Undo
+retains it. Older dashboards ignore this field.

@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "maxSize": 35,
+  "description": "Common British-English five-letter lemmas; reviewed exclusions keep the answer pool familiar and avoid awkward slang or ambiguous answer choices. Excluded answers remain valid guesses when in the shared vocabulary.",
+  "excluded": [
+    "appal", "bawdy", "bitch", "booby", "booty", "burro", "butte", "buxom",
+    "chink", "drily", "dunno", "enema", "fiche", "gimme", "gonna", "halon",
+    "homey", "horny", "infix", "karat", "kinda", "kinky", "lemme", "letup",
+    "loony", "lynch", "moron", "multi", "ninny", "octal", "paddy", "penis",
+    "phony", "prick", "pussy", "roman", "scram", "semen", "sissy", "sorta",
+    "sperm", "spunk", "sunup", "tepee", "tilde", "tramp", "urine", "wanna",
+    "whore"
+  ]
+}

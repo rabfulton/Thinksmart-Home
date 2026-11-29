@@ -1,0 +1,9 @@
+Original crossword layouts: ThinkSmart Home (MIT).
+Word spellings: pinned ESDB/SCOWL 1e5b7d3a72f47a71da5d28686c1dd4b397178485. See ../LICENSE.
+Synonyms and definitions: Princeton WordNet 3.0, original licence in LICENSE.
+https://wordnetcode.princeton.edu/3.0/WNdb-3.0.tar.gz
+Archive SHA256: 658b1ba191f5f98c2e9bae3e25c186013158f30ef779f191d2a44e5d25046dc8
+Generated with tools/build-word-games.py; seed 2026112901 (layouts), 2026112902 (quiz).
+Common lowercase SCOWL words; synonym pairs share their first tagged sense.
+Synonym distractors exclude every listed sense of the prompt and answer.
+Codeword uniqueness checked against the complete bundled 3-8 letter vocabulary, with an injective substitution.

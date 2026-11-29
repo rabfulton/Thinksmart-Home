@@ -9,6 +9,8 @@ drivers, models or linked libraries. Preserve their notices when redistributing.
 | Files | Upstream / terms | Included notice |
 | --- | --- | --- |
 | `app/third_party/libretro/` | Libretro API header from the pinned MAME 2003-Plus tree; MIT | [LICENSE](app/third_party/libretro/LICENSE), [SOURCE](app/third_party/libretro/SOURCE) |
+| `app/wordlists/` | British-English word data generated from pinned ESDB/SCOWL; upstream permissive permission notices | [LICENSE](app/wordlists/LICENSE), [SOURCE](app/wordlists/SOURCE) |
+| `app/wordlists/games/` | Synonyms and definitions derived from Princeton WordNet 3.0; original WordNet licence. Crossword spellings retain the parent ESDB/SCOWL notice; generated layouts and game code are original MIT | [LICENSE](app/wordlists/games/LICENSE), [SOURCE](app/wordlists/games/SOURCE) |
 | `app/third_party/puzzles/` | Simon Tatham’s Portable Puzzle Collection; pinned Solo/Keen/Net engines and shared C code; MIT | [LICENSE](app/third_party/puzzles/LICENSE), [SOURCE](app/third_party/puzzles/SOURCE) |
 | `app/third_party/chess/` | Disservin chess-library 0.9.11; MIT | [LICENSE](app/third_party/chess/LICENSE), [SOURCE](app/third_party/chess/SOURCE) |
 | `app/third_party/microfrontend/tensorflow/` | TensorFlow Lite Micro frontend, via pinned rhasspy/pymicro-features; Apache-2.0 | [LICENSE](app/third_party/microfrontend/LICENSE), [provenance](app/third_party/microfrontend/SOURCE.json); copyright headers retained |

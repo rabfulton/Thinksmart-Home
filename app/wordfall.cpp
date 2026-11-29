@@ -1,0 +1,237 @@
+#include "wordfall.h"
+#include "deviceconfig.h"
+#include "englishwords.h"
+#include "wordgamedata.h"
+#include <QFile>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QRandomGenerator>
+#include <QTimer>
+#include <algorithm>
+#include <functional>
+#include <cmath>
+#include <QLineF>
+
+WordFall::WordFall(QObject *parent):QObject(parent),m_timer(new QTimer(this)){
+    m_timer->setInterval(3000);connect(m_timer,&QTimer::timeout,this,&WordFall::dropLetter);
+}
+bool WordFall::allowed()const{return m_active&&DeviceConfig::enabled("puzzles");}
+bool WordFall::playing()const{return allowed()&&ready()&&!finished()&&(!m_endless||!m_paused);}
+int WordFall::letterValue(QChar letter){
+    static const int values[]{1,3,3,2,1,4,2,4,1,8,5,1,3,1,1,3,10,1,1,1,1,4,4,8,4,10};
+    const auto c=letter.toLower();return c>='a'&&c<='z'?values[c.unicode()-'a']:0;
+}
+int WordFall::wordScore(const QString &word){
+    if(word.size()<3||word.size()>15)return 0;
+    int total=0;for(QChar c:word){const int value=letterValue(c);if(!value)return 0;total+=value;}
+    return total*qMax(1,int(word.size())-2);
+}
+QChar WordFall::randomLetter(){
+    static const QString bag="aaaaaaaaabbccddddeeeeeeeeeeeeffggghhiiiiiiiiijkllllmmnnnnnnooooooooppqrrrrrrssssssttttttttuuuuvvwwxyyz";
+    return bag[QRandomGenerator::global()->bounded(int(bag.size()))];
+}
+QString WordFall::freshBoard(bool endless){
+    QString board(64,'.');for(int i=endless?40:0;i<64;++i)board[i]=randomLetter();
+    const auto &answers=EnglishWords::instance().answers();
+    const auto word=answers[QRandomGenerator::global()->bounded(int(answers.size()))];
+    const int row=endless?7:QRandomGenerator::global()->bounded(8),col=QRandomGenerator::global()->bounded(4);
+    for(int i=0;i<5;++i)board[row*8+col+i]=word[i];return board;
+}
+void WordFall::compact(QString &board){
+    for(int x=0;x<8;++x){int target=7;for(int y=7;y>=0;--y)if(board[y*8+x]!='.'){const QChar c=board[y*8+x];board[y*8+x]='.';board[target*8+x]=c;--target;}}
+}
+QList<int> WordFall::findWord(const QString &board){
+    if(board.size()!=64)return {};
+    auto &words=EnglishWords::instance();QString prefix;QList<int> path;
+    std::function<bool(int,quint64)> visit=[&](int index,quint64 used){
+        prefix+=board[index];path<<index;
+        if(!words.hasPrefix(prefix)){prefix.chop(1);path.removeLast();return false;}
+        if(prefix.size()>=3&&words.contains(prefix))return true;
+        used|=quint64(1)<<index;
+        if(prefix.size()<15)for(int dy=-1;dy<=1;++dy)for(int dx=-1;dx<=1;++dx){
+            const int x=index%8+dx,y=index/8+dy,next=y*8+x;
+            if((dx||dy)&&x>=0&&x<8&&y>=0&&y<8&&board[next]!='.'&&!(used&(quint64(1)<<next))&&visit(next,used))return true;
+        }
+        prefix.chop(1);path.removeLast();return false;
+    };
+    for(int i=0;i<64;++i)if(board[i]!='.'&&visit(i,0))return path;
+    return {};
+}
+void WordFall::refresh(){m_available=findWord(current().state.board);updateTimer();}
+bool WordFall::finished()const{return ready()&&(m_endless?current().state.over:m_available.isEmpty());}
+qint64 WordFall::activeMs()const{return current().activeMs+(m_playClock.isValid()?m_playClock.elapsed():0);}
+int WordFall::dropInterval()const{return 3000-int(qBound<qint64>(qint64(0),activeMs()/30000,qint64(8)))*250;}
+void WordFall::stopClock(){if(m_playClock.isValid()){current().activeMs=activeMs();m_playClock.invalidate();}}
+void WordFall::updateTimer(){
+    if(allowed()&&ready()&&m_endless&&!m_paused&&!finished()){
+        if(!m_playClock.isValid())m_playClock.start();
+        const int interval=dropInterval();if(m_timer->interval()!=interval)m_timer->setInterval(interval);
+        if(!m_timer->isActive())m_timer->start();
+    }else {stopClock();m_timer->stop();}
+}
+void WordFall::setActive(bool active){
+    const bool next=active&&DeviceConfig::enabled("puzzles");
+    if(!next){m_paused=true;m_path.clear();resetPointer();updateTimer();if(m_endless)save();m_active=false;emit changed();return;}
+    m_active=true;
+    if(!EnglishWords::instance().load(m_error)){emit changed();return;}
+    if(!m_loaded){m_loaded=true;load();if(!m_invalid&&!current().ready)newGame();else if(!m_invalid)refresh();}
+    updateTimer();emit changed();
+}
+void WordFall::setEndless(bool value){
+    if(!allowed()||m_invalid||value==m_endless)return;
+    m_paused=true;updateTimer();m_path.clear();resetPointer();m_endless=value;m_notice.clear();
+    if(!current().ready)newGame();else{refresh();save();emit changed();}
+}
+void WordFall::setPaused(bool value){
+    if(!m_endless||(!value&&(!allowed()||!ready()||finished())))return;
+    m_paused=value;m_path.clear();resetPointer();m_notice.clear();updateTimer();save();emit changed();
+}
+QString WordFall::word()const{QString text;const auto &board=current().state.board;for(int i:m_path)text+=board[i];return text.toUpper();}
+QVariantList WordFall::selection()const{QVariantList result;for(int index:m_path)result<<index;return result;}
+QVariantList WordFall::cells()const{
+    QVariantList result;const auto &board=current().state.board;for(int i=0;i<board.size();++i)result<<QVariantMap{{"letter",board[i]=='.'?QString():QString(board[i]).toUpper()},{"value",letterValue(board[i])},{"selected",m_path.contains(i)}};return result;
+}
+QString WordFall::status()const{return QString("%1 tiles · %2 words%3").arg(tilesLeft()).arg(current().state.words).arg(m_endless?(finished()?" · top reached":m_paused?" · paused":QString(" · %1s per letter").arg(QString::number(dropInterval()/1000.,'g',3))):QString());}
+QString WordFall::message()const{
+    if(!m_notice.isEmpty())return m_notice;
+    if(finished())return m_endless?"A stack reached the top. Retry this board or start New.":tilesLeft()==0?"Board cleared! Retry or start a new board.":"No words left. Try Shuffle, Undo or Retry.";
+    if(m_endless&&m_paused)return "Tap Start to play. Leaving the game pauses falling letters.";
+    if(!current().state.lastWord.isEmpty())return QString("%1 · +%2 points").arg(current().state.lastWord.toUpper()).arg(current().state.lastPoints);
+    return "Trace neighbouring letters, including diagonals. Longer words score more.";
+}
+void WordFall::begin(int index){if(!playing())return;if(index<0||index>=64||current().state.board[index]=='.'){cancel();return;}m_path.clear();append(index);}
+void WordFall::append(int index){
+    if(!playing()||index<0||index>=64||current().state.board[index]=='.')return;
+    if(!m_path.isEmpty()){
+        if(index==m_path.last())return;
+        const int last=m_path.last();if(qAbs(last%8-index%8)>1||qAbs(last/8-index/8)>1)return;
+    }
+    const int selected=m_path.indexOf(index);if(selected>=0){m_path.resize(selected+1);m_notice.clear();emit changed();return;}
+    if(m_path.size()>=15)return;
+    m_path<<index;m_notice.clear();emit changed();
+}
+void WordFall::tap(int index){
+    if(!playing()||index<0||index>=64||current().state.board[index]=='.')return;
+    const int selected=m_path.indexOf(index);
+    if(selected>=0){m_path.resize(selected);m_notice.clear();emit changed();return;}
+    if(!m_path.isEmpty()){const int last=m_path.last();if(qAbs(last%8-index%8)>1||qAbs(last/8-index/8)>1)m_path.clear();}
+    append(index);
+}
+void WordFall::resetPointer(){m_pointerDown=false;m_dragging=false;m_pressedIndex=-1;m_dragSteps=0;m_pendingStep={};}
+void WordFall::pointerPress(qreal x,qreal y){
+    resetPointer();if(!playing()||!std::isfinite(x)||!std::isfinite(y)||x<0||x>=8||y<0||y>=8)return;
+    const int index=int(y)*8+int(x);if(current().state.board[index]=='.')return;
+    m_pressedIndex=index;m_pressPoint={x,y};m_lastPoint=m_pressPoint;m_pointerDown=true;
+    // Compensate for off-centre finger contact without moving hit areas by a full cell.
+    m_touchOffset={qBound(-.25,index%8+.5-x,.25),qBound(-.25,index/8+.5-y,.25)};
+}
+void WordFall::tracePoint(const QPointF &point){
+    if(m_path.isEmpty())return;
+    const int last=m_path.last();const qreal dx=point.x()-(last%8+.5),dy=point.y()-(last/8+.5);
+    const qreal ax=qAbs(dx),ay=qAbs(dy),major=qMax(ax,ay);
+    if(major<.38)return;
+    const qreal ratio=qMin(ax,ay)/major;
+    const bool hadDirection=!m_pendingStep.isNull(),wasDiagonal=m_pendingStep.x()&&m_pendingStep.y();
+    const bool diagonal=ratio>=(wasDiagonal?.38:hadDirection?.60:.50);
+    const int sx=dx<0?-1:1,sy=dy<0?-1:1;
+    m_pendingStep=diagonal?QPoint(sx,sy):ax>=ay?QPoint(sx,0):QPoint(0,sy);
+    const int col=last%8+m_pendingStep.x(),row=last/8+m_pendingStep.y();
+    if(col<0||col>=8||row<0||row>=8)return;
+    // Corner crossings are ambiguous: wait for a smaller central hit area there.
+    const qreal core=ratio>.35&&ratio<.65?.25:.37;
+    if(qAbs(point.x()-(col+.5))>core||qAbs(point.y()-(row+.5))>core)return;
+    const auto before=m_path;append(row*8+col);
+    if(m_path!=before){++m_dragSteps;m_pendingStep={};}
+}
+void WordFall::pointerMove(qreal x,qreal y){
+    if(!m_pointerDown||!playing()||!std::isfinite(x)||!std::isfinite(y))return;
+    const QPointF point(qBound(-1.,x,9.),qBound(-1.,y,9.));
+    if(!m_dragging){
+        if(QLineF(m_pressPoint,point).length()<.18)return;
+        m_dragging=true;const int selected=m_path.indexOf(m_pressedIndex);
+        if(selected>=0){m_path.resize(selected+1);m_notice.clear();emit changed();}
+        else tap(m_pressedIndex);
+    }
+    // Sample fast strokes so skipped pointer events cannot jump over a letter.
+    const int steps=qBound(1,int(std::ceil(QLineF(m_lastPoint,point).length()/.10)),256);
+    for(int i=1;i<=steps;++i)tracePoint(m_lastPoint+(point-m_lastPoint)*(qreal(i)/steps)+m_touchOffset);
+    m_lastPoint=point;
+}
+void WordFall::pointerRelease(qreal x,qreal y){
+    if(!m_pointerDown)return;pointerMove(x,y);
+    const bool dragged=m_dragging;const bool edited=m_dragSteps>0;const int pressed=m_pressedIndex;resetPointer();
+    if(!playing())return;
+    if(!dragged)tap(pressed);else if(edited&&m_path.size()>=3)submit();
+}
+void WordFall::cancel(){resetPointer();if(m_path.isEmpty())return;m_path.clear();emit changed();}
+void WordFall::checkpoint(){current().undo<<current().state;while(current().undo.size()>32)current().undo.removeFirst();}
+void WordFall::submit(){
+    if(!playing())return;
+    const auto text=word().toLower();
+    if(text.size()<3){m_notice="Use at least three letters.";emit changed();return;}
+    if(!EnglishWords::instance().contains(text)){m_notice="Not in the word list.";emit changed();return;}
+    checkpoint();auto &s=current().state;for(int index:m_path)s.board[index]='.';compact(s.board);
+    s.lastWord=text;s.lastPoints=wordScore(text);s.score+=s.lastPoints;++s.words;current().best=qMax(current().best,s.score);
+    m_path.clear();m_notice.clear();refresh();save();emit changed();
+}
+void WordFall::newGame(){
+    if(!allowed()||!EnglishWords::instance().ready())return;
+    if(m_invalid){if(!WordGameData::archive("wordfall",m_error)){emit changed();return;}m_sessions={};m_invalid=false;}
+    stopClock();auto &s=current();s.activeMs=0;s.state={};s.initial=freshBoard(m_endless);s.state.board=s.initial;s.undo.clear();s.ready=true;
+    m_path.clear();resetPointer();m_paused=true;m_notice.clear();refresh();save();emit changed();
+}
+void WordFall::retry(){
+    if(!allowed()||!ready())return;stopClock();auto &s=current();s.activeMs=0;s.state={};s.state.board=s.initial;s.undo.clear();
+    m_path.clear();resetPointer();m_paused=true;m_notice.clear();refresh();save();emit changed();
+}
+void WordFall::undo(){
+    if(!allowed()||!canUndo())return;stopClock();current().state=current().undo.takeLast();m_path.clear();resetPointer();m_paused=true;m_notice.clear();refresh();save();emit changed();
+}
+void WordFall::hint(){
+    if(!playing()||m_available.isEmpty())return;m_path=m_available;m_notice="Try "+word()+QString(" · %1 points. Tap Enter to clear it.").arg(selectionScore());emit changed();
+}
+void WordFall::shuffle(){
+    if(!allowed()||!ready()||tilesLeft()<3||(m_endless&&finished()))return;
+    const auto before=current().state.board;QString letters;for(QChar c:before)if(c!='.')letters+=c;
+    QString after=before;for(int attempt=0;attempt<16;++attempt){std::shuffle(letters.begin(),letters.end(),*QRandomGenerator::global());int n=0;for(int i=0;i<64;++i)if(after[i]!='.')after[i]=letters[n++];if(!findWord(after).isEmpty())break;}
+    if(after==before)return;stopClock();checkpoint();current().state.board=after;m_path.clear();resetPointer();m_paused=true;m_notice="Letters shuffled.";refresh();save();emit changed();
+}
+void WordFall::dropLetter(){
+    if(!allowed()){m_paused=true;updateTimer();return;}
+    if(!playing()||!m_endless)return;
+    updateTimer();if(m_pointerDown||!m_path.isEmpty())return;
+    checkpoint();auto &s=current().state;const int col=QRandomGenerator::global()->bounded(8);int row=7;
+    while(row>=0&&s.board[row*8+col]!='.')--row;
+    if(row<0)s.over=true;else{s.board[row*8+col]=randomLetter();if(row==0)s.over=true;}
+    if(s.over)m_paused=true;m_notice.clear();refresh();save();emit changed();
+}
+bool WordFall::validBoard(const QString &board){
+    if(board.size()!=64)return false;
+    for(int x=0;x<8;++x){bool occupied=false;for(int y=0;y<8;++y){QChar c=board[y*8+x];if(c=='.'){if(occupied)return false;}else{if(c<'a'||c>'z')return false;occupied=true;}}}return true;
+}
+QJsonObject WordFall::encode(const State &s){return {{"board",s.board},{"score",s.score},{"lastWord",s.lastWord},{"lastPoints",s.lastPoints},{"words",s.words},{"over",s.over}};}
+bool WordFall::decode(const QJsonObject &json,State &s){
+    s.board=json.value("board").toString();s.score=json.value("score").toInt(-1);s.lastWord=json.value("lastWord").toString();s.lastPoints=json.value("lastPoints").toInt(-1);s.words=json.value("words").toInt(-1);s.over=json.value("over").toBool();
+    if(!validBoard(s.board)||s.score<0||s.score>100000000||s.lastPoints<0||s.words<0||s.words>10000000)return false;
+    if(s.lastWord.isEmpty())return s.lastPoints==0&&s.words==0&&s.score==0;
+    return s.words>0&&EnglishWords::instance().contains(s.lastWord)&&s.lastPoints==wordScore(s.lastWord)&&s.lastPoints>0&&s.score>=s.lastPoints;
+}
+void WordFall::load(){
+    QFile file(WordGameData::savePath("wordfall"));if(!file.exists())return;
+    auto invalid=[&](){m_sessions={};m_invalid=true;m_error="Saved Word Fall could not be loaded. New will keep a backup.";};
+    if(!file.open(QIODevice::ReadOnly)||file.size()>65536){invalid();return;}
+    const auto json=QJsonDocument::fromJson(file.readAll()).object();const auto mode=json.value("mode").toString();
+    if(json.value("version").toInt()!=1||(mode!="clear"&&mode!="endless")){invalid();return;}
+    for(int i=0;i<2;++i){const auto key=i?"endless":"clear";if(!json.contains(key))continue;const auto value=json.value(key).toObject();auto &s=m_sessions[i];
+        s.initial=value.value("initial").toString();s.best=value.value("best").toInt(-1);
+        s.activeMs=value.value("activeMs").toVariant().toLongLong();if(s.activeMs<0||s.activeMs>31536000000LL){invalid();return;}
+        if(!validBoard(s.initial)||!decode(value.value("state").toObject(),s.state)||s.best<s.state.score||s.best>100000000){invalid();return;}
+        const auto undo=value.value("undo").toArray();if(undo.size()>32){invalid();return;}for(auto v:undo){State state;if(!decode(v.toObject(),state)||state.score>s.best){invalid();return;}s.undo<<state;}s.ready=true;
+    }
+    m_endless=mode=="endless";m_paused=true;if(!current().ready)invalid();
+}
+void WordFall::save(){
+    if(!allowed()||!ready())return;if(m_playClock.isValid()){current().activeMs=activeMs();m_playClock.restart();}QJsonObject json{{"version",1},{"mode",m_endless?"endless":"clear"}};
+    for(int i=0;i<2;++i){const auto &s=m_sessions[i];if(!s.ready)continue;QJsonArray undo;for(const auto &state:s.undo)undo<<encode(state);json.insert(i?"endless":"clear",QJsonObject{{"initial",s.initial},{"state",encode(s.state)},{"best",s.best},{"activeMs",double(s.activeMs)},{"undo",undo}});}
+    WordGameData::write("wordfall",json,m_error);
+}

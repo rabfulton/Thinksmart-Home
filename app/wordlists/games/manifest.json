@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "letterLinksCount": 64,
+  "codewordCount": 64,
+  "synonymCount": 600,
+  "files": {
+    "crosswords.json": "d5769c30cfc10c96029a452d29b65ab73ba87c74a66b605f2c353164ebe92861",
+    "synonyms.json": "ecb6beb4a9d408b1a53811ef6439facd2460cda73d63d127bd1cb320414fc76c",
+    "LICENSE": "7731175a77952e259390b496fab905e57118b8d19ad3a8383c67eee724ff443f"
+  }
+}

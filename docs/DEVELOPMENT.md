@@ -356,3 +356,35 @@ Net is covered by `puzzles-tests netRotationsLocksAndResume` and
 `home-ui-tests puzzlesNetTouchAndLayout`: rotations/inverse turns, locked-tile
 protection, touch-and-hold without an extra turn, undo/redo, independent
 resume/last-played ordering, wrapping generation and both orientations.
+
+`wordguess-tests` checks the pinned vocabulary, duplicate-letter feedback, invalid
+and repeated guesses, wins/losses, drafts and result persistence, old-mode migration,
+letter/position hints with repeated letters, exhausted hints, disabled inactivity and
+preserved malformed saves. `home-ui-tests puzzlesWordGuessTouchAndLayout` checks touch keys,
+New confirmation, Hint without spending a guess, recency and keyboard bounds in both
+orientations. Word data is generated with `tools/build-wordlists.py`; see [Puzzles](PUZZLES.md).
+
+
+`wordgames-tests` checks connected crossword layouts without stray word runs, letter
+limits and bonus words, Codeword propagation/givens/undo/hints, independent saved
+progress, malformed-file preservation, disabled inactivity and one-count synonym
+answers. `home-ui-tests puzzlesNewWordGamesTouchAndLayout` covers all three new
+games through real touch controls, both orientations, New confirmation, last-played
+ordering and the temporary screen lock. Generate packs with `tools/build-word-games.py`;
+full source dictionaries remain on the build host.
+
+
+`wordfall-tests` covers letter/length scoring, exact gravity order, diagonal tracing,
+backtracking and tile-reuse limits, rejected words, Undo/Retry, saved games, independent
+Clear/Endless modes, timer guards, top-out and malformed-save preservation. Timer
+ticks are invoked directly in local tests; no timed gameplay or network is required.
+`home-ui-tests puzzlesWordFallTouchAndLayout` checks real drag selection, score changes,
+New/Retry controls, mode switching, pause and lock release in both orientations.
+The existing word-game UI test checks the enlarged synonym definition under the word.
+
+
+Word Fall gesture checks include noisy corner crossings in both diagonal directions,
+off-centre horizontal/vertical starts, rapid strokes, direction changes, tap editing
+and backtracking. `puzzlesWordFallDiagonalJitterAndTapEditing` routes actual pointer
+events through QML in both orientations. Speed tests seed elapsed active time to
+verify the ramp, persistence, pause and Retry without waiting for timed gameplay.

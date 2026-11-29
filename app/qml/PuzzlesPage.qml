@@ -9,10 +9,12 @@ Rectangle {
     property bool showBack: false
     readonly property bool wide: width > height
     readonly property var client: home.puzzles
+    readonly property bool newWordGame: ["letterlinks","codeword","synonyms","wordfall"].indexOf(client.gameId) >= 0
+    readonly property bool wordGame: client.gameId === "wordguess"
     readonly property bool netGame: client.gameId === "net"
     readonly property bool tilesGame: client.gameId === "2048"
-    readonly property real panelWidth: wide ? Math.min(400, width * .35) : width - 32
-    readonly property real boardSize: Math.floor(Math.max(0, Math.min(wide ? width - panelWidth - 52 : width - 32, wide ? height - 24 : height - (tilesGame ? 340 : netGame ? 520 : 540))))
+    readonly property real panelWidth: wide ? (wordGame ? Math.min(560,width*.46) : Math.min(400, width * .35)) : width - 32
+    readonly property real boardSize: Math.floor(Math.max(0, Math.min(wide ? width - panelWidth - 52 : width - 32, wide ? height - 24 : height - (wordGame ? 580 : tilesGame ? 340 : netGame ? 520 : 540))))
     signal back()
     color: Theme.surface; radius: Theme.radius; border.color: Theme.border
     enabled: active
@@ -25,16 +27,23 @@ Rectangle {
         onBack: page.back()
         onChoose: gameId => page.client.selectGame(gameId)
     }
+    Loader {
+        anchors.fill: parent
+        active: page.newWordGame && !page.client.choosing
+        sourceComponent: page.client.gameId === "wordfall" ? wordFallComponent : wordPuzzleComponent
+    }
+    Component { id: wordPuzzleComponent; WordPuzzlePage { client: page.client; active: page.active } }
+    Component { id: wordFallComponent; WordFallPage { client: page.client; active: page.active } }
     Item {
         id: boardFrame
-        visible: !page.client.choosing
+        visible: !page.client.choosing && !page.newWordGame
         objectName: "puzzleBoardFrame"
         x: page.wide ? Math.max(12, (page.width - page.panelWidth - 28 - width) / 2) : (page.width - width) / 2
         y: page.wide ? (page.height - height) / 2 : 16
         width: page.boardSize; height: width
         PuzzleBoard {
             id: board
-            visible: !page.tilesGame
+            visible: !page.tilesGame && !page.wordGame
             objectName: "puzzleBoard"
             anchors.fill: parent
             client: page.client; palette: Theme.palette
@@ -51,6 +60,7 @@ Rectangle {
                 onClicked: mouse => { if(!held)page.client.tap(mouse.x / width, mouse.y / height) }
             }
         }
+        WordGuessBoard { objectName: "wordGuessBoard"; anchors.fill: parent; visible: page.wordGame; game: page.client.words }
         Tiles2048Board {
             objectName: "board2048"
             anchors.fill: parent; visible: page.tilesGame
@@ -58,7 +68,7 @@ Rectangle {
         }
         Text {
             anchors.centerIn: parent
-            visible: page.client.busy || !page.client.ready
+            visible: !page.wordGame && (page.client.busy || !page.client.ready)
             text: page.client.busy ? "Creating puzzle…" : "Choose a new puzzle"
             color: Theme.ink; font.pixelSize: 24
         }
@@ -66,7 +76,7 @@ Rectangle {
     ColumnLayout {
         id: controls
         objectName: "puzzleControls"
-        visible: !page.client.choosing
+        visible: !page.client.choosing && !page.newWordGame
         x: page.wide ? page.width - page.panelWidth - 20 : 16
         y: page.wide ? 16 : boardFrame.y + boardFrame.height + 16
         width: page.panelWidth
@@ -79,6 +89,11 @@ Rectangle {
             Text { text: page.client.title; color: Theme.ink; font.pixelSize: 28; Layout.fillWidth: true }
             UiButton { objectName: "puzzleKeepAwake"; iconName: page.client.keepAwake ? "lock" : "unlock"; selected: page.client.keepAwake; description: page.client.keepAwake ? "Screen stays awake; tap to allow sleep" : "Keep screen awake"; implicitWidth: 60; implicitHeight: 60; onClicked: page.client.keepAwake = !page.client.keepAwake }
             UiButton { objectName: "puzzlesHelp"; text: "?"; description: "How to play"; implicitWidth: 60; implicitHeight: 60; onClicked: instructions.open() }
+        }
+        RowLayout {
+            visible: page.wordGame; Layout.fillWidth: true; spacing: 10
+            UiButton { objectName: "wordNew"; text: "New"; description: "New word"; Layout.fillWidth: true; implicitHeight: 56; enabled: !page.client.busy; onClicked: newPuzzle.open() }
+            UiButton { objectName: "wordHint"; text: "Hint"; description: "Reveal a letter or its position"; Layout.fillWidth: true; implicitHeight: 56; enabled: page.client.words.canHint; onClicked: page.client.words.hint() }
         }
         RowLayout {
             visible: page.tilesGame; Layout.fillWidth: true; spacing: 16
@@ -98,13 +113,13 @@ Rectangle {
         }
         Text {
             objectName: "puzzleStatus"
-            text: page.tilesGame ? (page.client.tiles.gameOver ? "No moves left" : page.client.tiles.won ? "2048 reached! Keep going…" : "Slide matching tiles together") : page.client.completed ? "Puzzle complete!" : page.client.presets[page.client.presetIndex]
+            text: page.newWordGame ? "" : page.wordGame ? page.client.words.status : page.tilesGame ? (page.client.tiles.gameOver ? "No moves left" : page.client.tiles.won ? "2048 reached! Keep going…" : "Slide matching tiles together") : page.client.completed ? "Puzzle complete!" : page.client.presets[page.client.presetIndex]
             color: page.client.completed ? Theme.accent : Theme.muted
             font.pixelSize: 18; Layout.fillWidth: true
         }
         GridLayout {
             objectName: "puzzleNumberPad"
-            visible: !page.tilesGame && !page.netGame
+            visible: !page.tilesGame && !page.netGame && !page.wordGame
             columns: page.wide ? 3 : 5
             Layout.fillWidth: true; columnSpacing: 8; rowSpacing: 8
             Repeater {
@@ -123,9 +138,17 @@ Rectangle {
             }
         }
         RowLayout {
-            visible: !page.tilesGame && !page.netGame; Layout.fillWidth: true; spacing: 8
+            visible: !page.tilesGame && !page.netGame && !page.wordGame; Layout.fillWidth: true; spacing: 8
             UiButton { objectName: "puzzlePencil"; text: "Pencil"; selected: page.client.pencil; description: page.client.pencil ? "Pencil notes on" : "Pencil notes off"; Layout.fillWidth: true; implicitHeight: 60; enabled: !page.client.busy; onClicked: page.client.pencil = !page.client.pencil }
             UiButton { objectName: "puzzleErase"; text: "Erase"; description: "Select eraser"; primary: page.client.number === 0; Layout.fillWidth: true; implicitHeight: 60; enabled: !page.client.busy; onClicked: page.client.number = 0 }
+        }
+        WordGuessKeyboard { objectName: "wordGuessKeyboard"; visible: page.wordGame; Layout.fillWidth: true; Layout.preferredHeight: implicitHeight; largeKeys: page.wide; game: page.client.words; active: page.active && !page.client.choosing && page.wordGame }
+        RowLayout {
+            visible: page.wordGame && !page.client.error.length; Layout.fillWidth: true; spacing: 12
+            Repeater {
+                model: [{label:"Right place",color:Theme.secondary},{label:"Wrong place",color:Theme.accent}]
+                Row { required property var modelData; spacing: 6; Rectangle { width: 16; height: 16; radius: 4; color: modelData.color; anchors.verticalCenter: parent.verticalCenter } Text { text: modelData.label; color: Theme.muted; font.pixelSize: 15 } }
+            }
         }
         GridLayout {
             visible: page.netGame; columns: page.wide ? 2 : 3; Layout.fillWidth: true
@@ -136,15 +159,17 @@ Rectangle {
         }
         Text { visible: page.netGame; text: "Connect every tile to the centre without loops. Highlighted wires are connected; shaded tiles are locked."; color: Theme.muted; font.pixelSize: 18; Layout.fillWidth: true; wrapMode: Text.WordWrap }
         Text {
-            text: page.netGame ? (page.client.number === 2 ? "Tap tiles to lock or unlock them." : "Tap to turn. Hold a tile to lock or unlock it.") : page.tilesGame ? "Swipe the board in any direction. Each tile merges once per move." : page.client.number === 0 ? "Tap cells to erase." : page.client.pencil ? "Tap cells to toggle pencil notes." : "Choose a number, then tap cells."
+            visible: !page.wordGame || !page.client.error.length
+            text: page.wordGame ? page.client.words.message : page.netGame ? (page.client.number === 2 ? "Tap tiles to lock or unlock them." : "Tap to turn. Hold a tile to lock or unlock it.") : page.tilesGame ? "Swipe the board in any direction. Each tile merges once per move." : page.client.number === 0 ? "Tap cells to erase." : page.client.pencil ? "Tap cells to toggle pencil notes." : "Choose a number, then tap cells."
             color: Theme.muted; font.pixelSize: 16; Layout.fillWidth: true; wrapMode: Text.WordWrap
         }
         Text { visible: page.client.error.length > 0; text: page.client.error; color: Theme.danger; font.pixelSize: 15; Layout.fillWidth: true; wrapMode: Text.WordWrap }
         Item { Layout.fillHeight: true; Layout.minimumHeight: 0 }
         RowLayout {
+            visible: !page.wordGame
             Layout.fillWidth: true; spacing: 8
-            UiButton { objectName: "puzzleUndo"; text: "Undo"; Layout.fillWidth: true; implicitHeight: 60; enabled: page.client.canUndo && !page.client.busy; onClicked: page.client.undo() }
-            UiButton { objectName: "puzzleRedo"; text: "Redo"; Layout.fillWidth: true; implicitHeight: 60; enabled: page.client.canRedo && !page.client.busy; onClicked: page.client.redo() }
+            UiButton { visible: !page.wordGame; objectName: "puzzleUndo"; text: "Undo"; Layout.fillWidth: true; implicitHeight: 60; enabled: page.client.canUndo && !page.client.busy; onClicked: page.client.undo() }
+            UiButton { visible: !page.wordGame; objectName: "puzzleRedo"; text: "Redo"; Layout.fillWidth: true; implicitHeight: 60; enabled: page.client.canRedo && !page.client.busy; onClicked: page.client.redo() }
             UiButton {
                 objectName: "puzzleNew"; text: "New…"; description: "New puzzle"; Layout.fillWidth: true
                 implicitHeight: 60; enabled: !page.client.busy
@@ -165,7 +190,7 @@ Rectangle {
             Text { text: "New " + page.client.title + " puzzle"; color: Theme.ink; font.pixelSize: 24; Layout.fillWidth: true }
             Text { text: "Replaces this game only. Your other puzzles are kept."; color: Theme.muted; font.pixelSize: 16; wrapMode: Text.WordWrap; Layout.fillWidth: true }
             ScrollView {
-                visible: !page.tilesGame; Layout.fillWidth: true; Layout.fillHeight: true; Layout.preferredHeight: presetList.implicitHeight
+                visible: !page.tilesGame && !page.wordGame; Layout.fillWidth: true; Layout.fillHeight: true; Layout.preferredHeight: presetList.implicitHeight
                 clip: true; contentWidth: availableWidth
                 ColumnLayout {
                     id: presetList; width: parent.width; spacing: 8
@@ -197,11 +222,12 @@ Rectangle {
             Text { text: page.client.title; color: Theme.ink; font.pixelSize: 27 }
             Text {
                 Layout.fillWidth: true; wrapMode: Text.WordWrap; color: Theme.ink; font.pixelSize: 19
-                text: page.netGame ? "Rotate tiles to connect every wire to the source in the centre, without closed loops. Choose Turn right or Turn left, then tap tiles. Hold a tile to lock or unlock it, or select Tile lock and tap. Locked tiles cannot be rotated. Wrapping boards connect opposite edges." : page.tilesGame ? "Swipe up, down, left or right to slide all tiles. Equal neighbours merge once per move, adding their new value to your score. Every successful move adds a 2 or, occasionally, a 4. Reach 2048, then keep going if you like. The game ends when no moves remain." : page.client.gameId === "solo"
+                text: page.wordGame ? "Find the secret five-letter word in six guesses. Type a word and tap Enter. A right-place tile is correct; a wrong-place tile is in the word elsewhere. Dim tiles mark absent or extra letters. Repeated letters are only marked as many times as they occur in the answer. New starts another word after confirmation. Hint reveals a letter in the word or the numbered position of a letter already discovered. Hints stay visible, colour the keyboard and do not use a guess. Position 1 is the leftmost letter. Guesses cannot be undone." : page.netGame ? "Rotate tiles to connect every wire to the source in the centre, without closed loops. Choose Turn right or Turn left, then tap tiles. Hold a tile to lock or unlock it, or select Tile lock and tap. Locked tiles cannot be rotated. Wrapping boards connect opposite edges." : page.tilesGame ? "Swipe up, down, left or right to slide all tiles. Equal neighbours merge once per move, adding their new value to your score. Every successful move adds a 2 or, occasionally, a 4. Reach 2048, then keep going if you like. The game ends when no moves remain." : page.client.gameId === "solo"
                     ? "Fill each row, column and 3 × 3 box with the numbers 1–9, once each. The starting numbers stay fixed."
                     : "Fill each row and column with every number once. Numbers in each outlined cage must make its target using the shown operation. Subtraction and division can use either order. Numbers may repeat in a cage when they are in different rows and columns."
             }
-            Text { visible: !page.tilesGame && !page.netGame; text: "Select a number, then tap cells to place it. Pencil toggles small notes; tapping again removes a note. Erase clears a cell. Progress is saved automatically.\n\nEngines: Simon Tatham’s Portable Puzzle Collection (MIT)."; Layout.fillWidth: true; wrapMode: Text.WordWrap; color: Theme.muted; font.pixelSize: 16 }
+            Text { visible: !page.tilesGame && !page.netGame && !page.wordGame; text: "Select a number, then tap cells to place it. Pencil toggles small notes; tapping again removes a note. Erase clears a cell. Progress is saved automatically.\n\nEngines: Simon Tatham’s Portable Puzzle Collection (MIT)."; Layout.fillWidth: true; wrapMode: Text.WordWrap; color: Theme.muted; font.pixelSize: 16 }
+            Text { visible: page.wordGame; text: "British-English vocabulary: ESDB/SCOWL, Kevin Atkinson and contributors. Progress is saved automatically. Game code: ThinkSmart Home (MIT)."; Layout.fillWidth: true; wrapMode: Text.WordWrap; color: Theme.muted; font.pixelSize: 16 }
             RowLayout {
                 Layout.fillWidth: true
                 UiButton { visible: !page.tilesGame; text: "Licence"; onClicked: licence.open() }
@@ -216,7 +242,7 @@ Rectangle {
         background: Rectangle { color: Theme.surface; border.color: Theme.border; radius: Theme.radius }
         contentItem: ColumnLayout {
             spacing: 16
-            Text { text: "Portable Puzzle Collection"; color: Theme.ink; font.pixelSize: 23 }
+            Text { text: "Puzzle & vocabulary licences"; color: Theme.ink; font.pixelSize: 23 }
             ScrollView {
                 Layout.fillWidth: true; Layout.fillHeight: true; clip: true; contentWidth: availableWidth
                 TextArea { text: page.client.licence; readOnly: true; wrapMode: TextEdit.WordWrap; color: Theme.ink; font.pixelSize: 16; background: null }

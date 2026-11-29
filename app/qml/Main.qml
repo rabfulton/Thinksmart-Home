@@ -153,7 +153,7 @@ ApplicationWindow {
                 // An axis-locked handler also supports touchscreen buttons and
                 // leaves vertical feed scrolling to the news lists.
                 DragHandler {
-                    id: swipe; target: null; yAxis.enabled: false; enabled: dashboardPages.count > 1 && !(window.currentPage.module === "puzzles" && !home.puzzles.choosing && home.puzzles.gameId === "2048")
+                    id: swipe; target: null; yAxis.enabled: false; enabled: dashboardPages.count > 1 && !(window.currentPage.module === "puzzles" && !home.puzzles.choosing && ["2048","letterlinks","wordfall"].indexOf(home.puzzles.gameId) >= 0)
                     property real origin: 0
                     property real draggedOffset: 0
                     onActiveChanged: {
