@@ -52,7 +52,7 @@ const QList<Preset> keenPresets{{0,4,"4 × 4 · Easy"},{1,5,"5 × 5 · Easy"},{3
 const QList<Preset> netPresets{{0,5,"5 × 5"},{1,7,"7 × 7"},{2,9,"9 × 9"},{3,11,"11 × 11"},{5,5,"5 × 5 · Wrapping"},{6,7,"7 × 7 · Wrapping"},{7,9,"9 × 9 · Wrapping"}};
 const QList<Preset> &choices(int index) { return index==3?netPresets:index==0?soloPresets:keenPresets; }
 const game *engine(int index) { return index==3?&net:index==0?&solo:&keen; }
-const QStringList gameIds{"solo","keen","2048","net","wordguess","letterlinks","codeword","synonyms","wordfall"};
+const QStringList gameIds{"solo","keen","2048","net","wordguess","letterlinks","codeword","synonyms","wordfall","twentyquestions"};
 int gameIndex(const QString &name){return gameIds.indexOf(name);}
 QString id(int index) { return gameIds.value(index,"solo"); }
 QString storage() { return qEnvironmentVariable("THINKSMART_PUZZLES_DIR",QStandardPaths::writableLocation(QStandardPaths::AppDataLocation)+"/puzzles"); }
@@ -127,6 +127,7 @@ struct PuzzlesClient::Impl {
     CrosswordGame links{false},codeword{true};
     SynonymQuiz synonyms;
     WordFall fall;
+    TwentyQuestions quiz;
     QStringList recent;
     bool choosing=true,keepAwake=false,keepAwakePreference=false;
     bool active=false,busy=false,loaded=false,metadataInvalid=false;
@@ -142,12 +143,13 @@ PuzzlesClient::PuzzlesClient(QObject *parent):QObject(parent),d(std::make_unique
     connect(&d->codeword,&CrosswordGame::changed,this,&PuzzlesClient::changed);
     connect(&d->synonyms,&SynonymQuiz::changed,this,&PuzzlesClient::changed);
     connect(&d->fall,&WordFall::changed,this,&PuzzlesClient::changed);
+    connect(&d->quiz,&TwentyQuestions::changed,this,&PuzzlesClient::changed);
     static const int registered=qmlRegisterType<PuzzleBoard>("ThinkSmart.Puzzles",1,0,"PuzzleBoard");Q_UNUSED(registered);
 }
 PuzzlesClient::~PuzzlesClient()=default;
 bool PuzzlesClient::active()const{return d->active;}
 bool PuzzlesClient::busy()const{return d->busy;}
-bool PuzzlesClient::ready()const{return d->selected==8?d->fall.ready():d->selected==5?d->links.ready():d->selected==6?d->codeword.ready():d->selected==7?d->synonyms.ready():d->selected==4?d->words.ready():d->selected==2?d->tiles.ready():d->current().me!=nullptr;}
+bool PuzzlesClient::ready()const{return d->selected==9?d->quiz.ready():d->selected==8?d->fall.ready():d->selected==5?d->links.ready():d->selected==6?d->codeword.ready():d->selected==7?d->synonyms.ready():d->selected==4?d->words.ready():d->selected==2?d->tiles.ready():d->current().me!=nullptr;}
 bool PuzzlesClient::choosing()const{return d->choosing;}
 bool PuzzlesClient::keepAwake()const{return d->keepAwake;}
 void PuzzlesClient::setKeepAwake(bool value){
@@ -161,31 +163,32 @@ CrosswordGame *PuzzlesClient::links(){return &d->links;}
 CrosswordGame *PuzzlesClient::codeword(){return &d->codeword;}
 SynonymQuiz *PuzzlesClient::synonyms(){return &d->synonyms;}
 WordFall *PuzzlesClient::fall(){return &d->fall;}
+TwentyQuestions *PuzzlesClient::quiz(){return &d->quiz;}
 QVariantList PuzzlesClient::games()const{
     auto order=d->recent;for(const auto &name:gameIds)if(!order.contains(name))order<<name;
-    const QStringList titles{"Sudoku","Keen","2048","Net","Word Guess","Letter Links","Codeword","Synonyms","Word Fall"};
-    const QStringList descriptions{"Classic number logic","Arithmetic cages","Swipe, combine and reach 2048","Turn tiles to connect the network","Five letters · six tries · helpful hints","Six letters · interlocking words · bonus finds","Crack the alphabet · matching numbers share a letter","Choose the synonym · four choices · learn meanings","Trace words · Normal, Endless or Titan"};
-    const QStringList badges{"1–9","6×6","2048","NET","A–Z","LINK","123","Aa","FALL"};
+    const QStringList titles{"Sudoku","Keen","2048","Net","Word Guess","Letter Links","Codeword","Synonyms","Word Fall","20 Questions"};
+    const QStringList descriptions{"Classic number logic","Arithmetic cages","Swipe, combine and reach 2048","Turn tiles to connect the network","Five letters · six tries · helpful hints","Six letters · interlocking words · bonus finds","Crack the alphabet · matching numbers share a letter","Choose the synonym · four choices · learn meanings","Trace words · Normal, Endless or Titan","Words, meanings & logic · a score out of twenty"};
+    const QStringList badges{"1–9","6×6","2048","NET","A–Z","LINK","123","Aa","FALL","20"};
     QVariantList list;for(const auto &name:order){int i=gameIndex(name);if(i<0)continue;list<<QVariantMap{{"id",name},{"title",titles[i]},{"description",descriptions[i]},{"badge",badges[i]}};}return list;
 }
-void PuzzlesClient::showSelection(){if(!d->active||d->busy)return;d->choosing=true;d->keepAwake=false;d->tiles.setActive(false);d->words.setActive(false);d->links.setActive(false);d->codeword.setActive(false);d->synonyms.setActive(false);d->fall.setActive(false);emit changed();}
+void PuzzlesClient::showSelection(){if(!d->active||d->busy)return;d->choosing=true;d->keepAwake=false;d->tiles.setActive(false);d->words.setActive(false);d->links.setActive(false);d->codeword.setActive(false);d->synonyms.setActive(false);d->fall.setActive(false);d->quiz.setActive(false);emit changed();}
 QString PuzzlesClient::gameId()const{return id(d->selected);}
-QString PuzzlesClient::title()const{return d->selected==8?"Word Fall":d->selected==5?"Letter Links":d->selected==6?"Codeword":d->selected==7?"Synonyms":d->selected==4?"Word Guess":d->selected==3?"Net":d->selected==0?"Sudoku":d->selected==1?"Keen":"2048";}
+QString PuzzlesClient::title()const{return d->selected==9?"20 Questions":d->selected==8?"Word Fall":d->selected==5?"Letter Links":d->selected==6?"Codeword":d->selected==7?"Synonyms":d->selected==4?"Word Guess":d->selected==3?"Net":d->selected==0?"Sudoku":d->selected==1?"Keen":"2048";}
 int PuzzlesClient::order()const{return d->selected>=5?0:d->selected==4?5:d->selected==2?4:choices(d->selected)[d->current().preset].order;}
 int PuzzlesClient::number()const{return d->selected>=4||d->selected==2?0:d->current().number;}
 bool PuzzlesClient::pencil()const{return d->selected<2&&d->current().pencil;}
 int PuzzlesClient::presetIndex()const{return d->selected>=4||d->selected==2?0:d->current().preset;}
-QString PuzzlesClient::error()const{return d->selected==8?d->fall.error():d->selected==5?d->links.error():d->selected==6?d->codeword.error():d->selected==7?d->synonyms.error():d->selected==4?d->words.error():d->selected==2?d->tiles.error():d->error;}
+QString PuzzlesClient::error()const{return d->selected==9?d->quiz.error():d->selected==8?d->fall.error():d->selected==5?d->links.error():d->selected==6?d->codeword.error():d->selected==7?d->synonyms.error():d->selected==4?d->words.error():d->selected==2?d->tiles.error():d->error;}
 QString PuzzlesClient::licence()const{QFile file(":/third_party/puzzles/LICENSE");const auto puzzles=file.open(QIODevice::ReadOnly)?QString::fromUtf8(file.readAll()):QString();return "Simon Tatham’s Portable Puzzle Collection\n\n"+puzzles+"\n\nESDB/SCOWL English vocabulary\n\n"+EnglishWords::instance().licence()+"\n\nPrinceton WordNet 3.0\n\n"+WordGameData::licence();}
 bool PuzzlesClient::canUndo()const{return d->selected>=4?false:d->selected==2?d->tiles.canUndo():ready()&&midend_can_undo(d->current().me);}
 bool PuzzlesClient::canRedo()const{return d->selected>=4?false:d->selected==2?d->tiles.canRedo():ready()&&midend_can_redo(d->current().me);}
-bool PuzzlesClient::completed()const{return d->selected==8?(!d->fall.endless()&&d->fall.ready()&&d->fall.tilesLeft()==0):d->selected==5?d->links.finished():d->selected==6?d->codeword.finished():d->selected==7?false:d->selected==4?d->words.won():d->selected==2?d->tiles.won():ready()&&midend_status(d->current().me)>0;}
+bool PuzzlesClient::completed()const{return d->selected==9?d->quiz.finished():d->selected==8?(!d->fall.endless()&&d->fall.ready()&&d->fall.tilesLeft()==0):d->selected==5?d->links.finished():d->selected==6?d->codeword.finished():d->selected==7?false:d->selected==4?d->words.won():d->selected==2?d->tiles.won():ready()&&midend_status(d->current().me)>0;}
 QVariantList PuzzlesClient::presets()const{QVariantList list;if(d->selected==2||d->selected>=4)return list;for(const auto &p:choices(d->selected))list<<QString::fromUtf8(p.title);return list;}
 QJsonObject PuzzlesClient::snapshot()const{return {{"enabled",DeviceConfig::enabled("puzzles")},{"active",active()},{"choosing",choosing()},{"keepAwake",keepAwake()},{"ready",ready()},{"busy",busy()},{"game",gameId()},{"error",error()}};}
 QImage PuzzlesClient::image()const{return d->selected==2||d->selected>=4?QImage():d->current().render.image.copy(d->current().render.crop);}
 void PuzzlesClient::setActive(bool value) {
     value=value&&DeviceConfig::enabled("puzzles");if(d->active==value)return;
-    d->active=value;if(value){load();if(!d->choosing)selectGame(gameId());}else {d->keepAwake=false;d->tiles.setActive(false);d->words.setActive(false);d->links.setActive(false);d->codeword.setActive(false);d->synonyms.setActive(false);d->fall.setActive(false);}emit changed();
+    d->active=value;if(value){load();if(!d->choosing)selectGame(gameId());}else {d->keepAwake=false;d->tiles.setActive(false);d->words.setActive(false);d->links.setActive(false);d->codeword.setActive(false);d->synonyms.setActive(false);d->fall.setActive(false);d->quiz.setActive(false);}emit changed();
 }
 void PuzzlesClient::setNumber(int value){if(!DeviceConfig::enabled("puzzles")||!d->active||d->choosing||(d->selected==2||d->selected>=4)||d->busy||value<0||value>(d->selected==3?2:order()))return;d->current().number=value;save();emit changed();}
 void PuzzlesClient::setPencil(bool value){if(!DeviceConfig::enabled("puzzles")||!d->active||d->choosing||d->selected>=2||d->busy)return;d->current().pencil=value;save();emit changed();}
@@ -207,7 +210,7 @@ void PuzzlesClient::selectGame(const QString &name) {
     const bool selectedByUser=d->choosing||gameId()!=name;
     d->selected=gameIndex(name);d->choosing=false;d->keepAwake=d->keepAwakePreference;
     if(selectedByUser){d->recent.removeAll(name);d->recent.prepend(name);}
-    d->tiles.setActive(d->selected==2);d->words.setActive(d->selected==4);d->links.setActive(d->selected==5);d->codeword.setActive(d->selected==6);d->synonyms.setActive(d->selected==7);d->fall.setActive(d->selected==8);
+    d->tiles.setActive(d->selected==2);d->words.setActive(d->selected==4);d->links.setActive(d->selected==5);d->codeword.setActive(d->selected==6);d->synonyms.setActive(d->selected==7);d->fall.setActive(d->selected==8);d->quiz.setActive(d->selected==9);
     if(d->selected==2||d->selected>=4){save();emit boardChanged();emit changed();return;}
     auto &s=d->current();
     if(!s.loaded){
@@ -230,6 +233,7 @@ void PuzzlesClient::selectGame(const QString &name) {
 }
 void PuzzlesClient::newGame(int preset) {
     if(!DeviceConfig::enabled("puzzles")||!d->active||d->choosing||d->busy)return;
+    if(d->selected==9){d->quiz.newRound();return;}
     if(d->selected==8){d->fall.newGame();return;}
     if(d->selected==5){d->links.newGame();return;}
     if(d->selected==6){d->codeword.newGame();return;}

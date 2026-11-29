@@ -9,7 +9,7 @@ Rectangle {
     property bool showBack: false
     readonly property bool wide: width > height
     readonly property var client: home.puzzles
-    readonly property bool newWordGame: ["letterlinks","codeword","synonyms","wordfall"].indexOf(client.gameId) >= 0
+    readonly property bool newWordGame: ["letterlinks","codeword","synonyms","wordfall","twentyquestions"].indexOf(client.gameId) >= 0
     readonly property bool wordGame: client.gameId === "wordguess"
     readonly property bool netGame: client.gameId === "net"
     readonly property bool tilesGame: client.gameId === "2048"
@@ -30,9 +30,10 @@ Rectangle {
     Loader {
         anchors.fill: parent
         active: page.newWordGame && !page.client.choosing
-        sourceComponent: page.client.gameId === "wordfall" ? wordFallComponent : wordPuzzleComponent
+        sourceComponent: page.client.gameId === "twentyquestions" ? quizComponent : page.client.gameId === "wordfall" ? wordFallComponent : wordPuzzleComponent
     }
     Component { id: wordPuzzleComponent; WordPuzzlePage { client: page.client; active: page.active } }
+    Component { id: quizComponent; TwentyQuestionsPage { client: page.client; active: page.active } }
     Component { id: wordFallComponent; WordFallPage { client: page.client; active: page.active } }
     Item {
         id: boardFrame

@@ -1,7 +1,7 @@
 # Puzzles
 
 The optional **Puzzles** module runs Simon Tatham’s Solo (shown as **Sudoku**), Keen and
-Net, plus original 2048, Word Guess, Letter Links, Codeword, Synonyms and Word Fall games, natively inside Qt Quick. It works offline, needs no
+Net, plus original 2048, Word Guess, Letter Links, Codeword, Synonyms, Word Fall and 20 Questions games, natively inside Qt Quick. It works offline, needs no
 keyboard or controller, and starts disabled. Enable it in **Settings → Pages & modules →
 Add application**. Choose a widget on an existing page, a full page, or opening on
 request. Enabling it does not change other placements.
@@ -119,6 +119,20 @@ on the build host. Both crossword packs, the synonym questions and their notices
 about **240 KiB** to the existing shared vocabulary before binary resource compression.
 No new runtime packages or network service are installed.
 
+## 20 Questions
+
+A mixed twenty-question language and reasoning round, scored out of 20 with no
+clock. Eight formats cover vocabulary, sentence context, British-English usage,
+connections, ordering and deduction. Each answer reveals an explanation. Results
+show a category breakdown; Progress tracks accuracy and questions to revisit.
+Practise prioritises mistakes and has a separate best score. Exact rounds and
+learning progress save automatically; the shared screen-awake preference applies.
+
+The initial bank has 406 offline questions and adds no runtime dependency or
+service. WordNet meanings retain their original licence; other questions are
+original MIT material. Logic answers are checked exhaustively on the host.
+See [20 Questions](TWENTY-QUESTIONS.md) for scoring, progress, sources and rebuilding.
+
 ## Word Fall
 
 Trace a word of **3–15 letters** on the **8 × 8** board, moving between neighbouring
@@ -227,7 +241,7 @@ binary.
 Progress uses upstream save files plus versioned JSON at
 `~thinksmart/.local/share/ThinkSmart/Home/puzzles/` (`solo.save`, `keen.save`,
 `net.save`, `state.json`, `2048.json`, `wordguess.json`, `letterlinks.json`,
-`codeword.json`, `synonyms.json`, `wordfall.json`), written atomically with private permissions. The
+`codeword.json`, `synonyms.json`, `wordfall.json`, `twentyquestions.json`), written atomically with private permissions. The
 path can be redirected with `THINKSMART_PUZZLES_DIR` for local tests. Damaged files are
 kept; an explicitly requested new game archives them as `.invalid`, `.invalid-1`, etc.
 before replacing them. Ordinary upgrades preserve this directory.

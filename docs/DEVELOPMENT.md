@@ -458,3 +458,26 @@ without score accumulation, separate mode bests, legacy-save loading, Undo/Retry
 and the absence of falling tiles. `puzzlesWordFallTitanAndModeGoals` tests the
 third mode, letter-count preview and changing goal text in both orientations
 and two themes.
+
+
+### 20 Questions
+
+`python3 tools/test-twenty-questions.py` checks deterministic generation, provenance,
+choice uniqueness and independently solves all 108 logic questions. Run
+`python3 tools/build-twenty-questions.py --check` after editing the generator or
+editorial content. No download, external solver or cloud service is used.
+
+Build and run `twentyquestions-tests` with the existing native Docker builder.
+It covers exact twenty-question quotas, one-count answers/completion, scores,
+separate practice bests, missed-question selection, exact save/resume, distinct-day
+security, malformed-save preservation, private permissions, disabled inactivity
+and Puzzles lifecycle. `home-ui-tests puzzlesTwentyQuestionsTouchThemesAndResume`
+uses real pointer events through complete rounds in Spring/Dusk and both
+orientations; it checks explanations, results, progress, practice confirmation,
+picker re-entry and visible touch controls. Use THINKSMART_CAPTURE_DIR for private
+synthetic preview images. Run existing puzzles/wordgames/wordfall tests when
+changing their shared catalogue or build resources.
+
+Question editing standards and actual source licences are recorded in
+[app/questions/SOURCE](../app/questions/SOURCE). Automated checks do not replace
+reviewing sentence meaning, grammar, distractors and teaching explanations.

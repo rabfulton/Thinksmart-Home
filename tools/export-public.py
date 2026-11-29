@@ -18,7 +18,7 @@ TOOLS = (
     'fetch-wakeword.py', 'prepare-wakeword.py', 'prepare-voice-previews.py',
     'prepare_sheila_helpers.py', 'check-wakeword.py', 'check-voice-api.py',
     'check-live-api.py', 'configure-device.py', 'thinksmart-ssh', 'thinksmartctl',
-    'build-wordlists.py', 'build-word-games.py', 'export-public.py', 'check-public.py', 'test-public.py', 'render-screenshots.sh',
+    'build-wordlists.py', 'build-word-games.py', 'build-twenty-questions.py', 'test-twenty-questions.py', 'export-public.py', 'check-public.py', 'test-public.py', 'render-screenshots.sh',
     'check-git.py', 'test-git.py', 'local_paths.py', 'local-paths.sh',
     'clean-host.py', 'test-clean-host.py',
     'git-hooks/pre-commit', 'git-hooks/pre-push',

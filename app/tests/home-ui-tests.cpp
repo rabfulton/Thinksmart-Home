@@ -538,6 +538,35 @@ exec sleep 20
         }
         click("fallBack");click("puzzlesBack");QVERIFY(!client->active());
     }
+    void puzzlesTwentyQuestionsTouchThemesAndResume(){
+        screen->wake();media->openApplication("puzzles");auto client=media->puzzles();client->selectGame("twentyquestions");QTRY_VERIFY(client->ready());auto game=client->quiz();
+        QFile bankFile(":/questions/bank.json");QVERIFY(bankFile.open(QIODevice::ReadOnly));QMap<QString,QJsonObject> bank;for(auto v:QJsonDocument::fromJson(bankFile.readAll()).object().value("questions").toArray())bank.insert(v.toObject().value("id").toString(),v.toObject());
+        auto saved=[&](){QFile f(WordGameData::savePath("twentyquestions"));if(!f.open(QIODevice::ReadOnly))return QJsonObject();return QJsonDocument::fromJson(f.readAll()).object();};
+        auto visibleRect=[&](const char *name){auto item=qobject_cast<QQuickItem *>(object(name));return item&&item->isVisible()&&QRectF(0,0,window->width(),window->height()).contains(item->mapRectToScene(QRectF(0,0,item->width(),item->height())));};
+        for(const auto &theme:{"spring","dusk"})for(const auto &size:{QSize(1280,800),QSize(800,1280)}){
+            media->setTheme(theme);window->resize(size);game->newRound();QTest::qWait(100);
+            for(const char *name:{"quizBack","quizNew","quizNext","quizReview","quizStats","quizKeepAwake"})QVERIFY(visibleRect(name));
+            for(int n=0;n<20;++n){
+                const auto state=saved();const auto card=state.value("cards").toArray()[n].toObject();const auto q=bank.value(card.value("id").toString());int right=-1;const auto options=game->options();for(int i=0;i<4;++i)if(options[i].toMap().value("text").toString()==q.value("correct").toString())right=i;QVERIFY(right>=0);
+                const auto captures=qEnvironmentVariable("THINKSMART_CAPTURE_DIR");
+                if(!captures.isEmpty()){QDir().mkpath(captures);QTest::qWait(30);QVERIFY(window->grabWindow().save(captures+QString("/twenty-%1-%2-%3.png").arg(q.value("kind").toString()).arg(theme).arg(size.width())));}
+                const auto name=("quizOption_"+QString::number(n%2?((right+1)%4):right)).toUtf8();QTRY_VERIFY(object(name.constData()));
+                auto item=qobject_cast<QQuickItem *>(object(name.constData()));auto scroll=qobject_cast<QQuickItem *>(object("quizBody"));auto flick=qvariant_cast<QObject *>(scroll->property("contentItem"));QVERIFY(flick);
+                const auto rect=item->mapRectToScene(QRectF(0,0,item->width(),item->height()));const auto viewport=scroll->mapRectToScene(QRectF(0,0,scroll->width(),scroll->height()));
+                if(!viewport.contains(rect)){const double y=flick->property("contentY").toDouble()+rect.center().y()-viewport.center().y();flick->setProperty("contentY",qBound(0.,y,qMax(0.,flick->property("contentHeight").toDouble()-scroll->height())));QTest::qWait(30);}
+                QVERIFY(item->height()>=60);QVERIFY(visibleRect(name.constData()));QTest::mouseClick(window,Qt::LeftButton,Qt::NoModifier,item->mapToScene(QPointF(item->width()/2,item->height()/2)).toPoint());QTRY_VERIFY(game->answered());QVERIFY(!game->explanation().isEmpty());
+                QVERIFY(!object(name.constData())->property("enabled").toBool());
+                if(n==0){const auto prompt=game->prompt();click("quizBack");QVERIFY(!screen->idleInhibited());client->selectGame("twentyquestions");QTest::qWait(50);QCOMPARE(game->prompt(),prompt);QVERIFY(game->answered());}
+                click("quizNext");QTest::qWait(25);
+            }
+            QVERIFY(game->finished());QCOMPARE(game->score(),10);QTRY_VERIFY(visibleRect("quizResult"));QVERIFY(object("quizResult")->property("text").toString().contains("10 / 20"));
+            const auto capture=qEnvironmentVariable("THINKSMART_CAPTURE_DIR");if(!capture.isEmpty()){QDir().mkpath(capture);QVERIFY(window->grabWindow().save(capture+QString("/twenty-results-%1-%2.png").arg(theme).arg(size.width())));}
+            click("quizHelp");QTest::qWait(50);click("quizLicences");QTest::qWait(50);click("quizLicencesClose");click("quizHelpClose");
+            click("quizStats");QTest::qWait(50);click("quizProgressClose");click("quizReview");QTest::qWait(50);click("quizConfirm");QVERIFY(game->reviewing());QVERIFY(!game->answered());QCOMPARE(game->score(),0);QVERIFY(game->reviewCount()>0);
+            if(!capture.isEmpty()){QTest::qWait(80);QVERIFY(window->grabWindow().save(capture+QString("/twenty-question-%1-%2.png").arg(theme).arg(size.width())));}
+        }
+        QVERIFY2(warnings.isEmpty(),qPrintable(warnings.join("\n")));click("quizBack");QVERIFY(client->choosing());QCOMPARE(client->games()[0].toMap().value("id").toString(),QString("twentyquestions"));
+    }
     void puzzlesWordFallTitanAndModeGoals(){
         const auto initial=QString(48,'.')+"cat.....planet..";QDir().mkpath(directory.filePath("puzzles"));
         const QJsonObject state{{"board",initial},{"score",0},{"lastWord",""},{"lastPoints",0},{"words",0},{"over",false}};

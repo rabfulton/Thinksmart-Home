@@ -1,0 +1,1749 @@
+{
+  "version": 1,
+  "questions": [
+    {
+      "id": "antonym-v1-001",
+      "kind": "antonym",
+      "category": "Vocabulary",
+      "concept": "antonym-1",
+      "prompt": "Which word is opposite in meaning to “transient”?",
+      "correct": "enduring",
+      "distractors": [
+        "fleeting",
+        "temporary",
+        "brief"
+      ],
+      "explanation": "Transient means lasting only a short time. Enduring means continuing for a long time; the other choices describe short duration.",
+      "source": "thinksmart-editorial-v1",
+      "difficulty": "stretch"
+    },
+    {
+      "id": "antonym-v1-002",
+      "kind": "antonym",
+      "category": "Vocabulary",
+      "concept": "antonym-2",
+      "prompt": "Which word is opposite in meaning to “explicit”?",
+      "correct": "implicit",
+      "distractors": [
+        "clear",
+        "direct",
+        "unambiguous"
+      ],
+      "explanation": "Explicit means directly stated. Implicit means suggested or understood without being directly stated.",
+      "source": "thinksmart-editorial-v1",
+      "difficulty": "stretch"
+    },
+    {
+      "id": "antonym-v1-003",
+      "kind": "antonym",
+      "category": "Vocabulary",
+      "concept": "antonym-3",
+      "prompt": "Which word is opposite in meaning to “frugal”?",
+      "correct": "extravagant",
+      "distractors": [
+        "thrifty",
+        "economical",
+        "sparing"
+      ],
+      "explanation": "Frugal means careful with money or resources. Extravagant describes spending excessively.",
+      "source": "thinksmart-editorial-v1",
+      "difficulty": "stretch"
+    },
+    {
+      "id": "antonym-v1-004",
+      "kind": "antonym",
+      "category": "Vocabulary",
+      "concept": "antonym-4",
+      "prompt": "Which word is opposite in meaning to “reluctant”?",
+      "correct": "eager",
+      "distractors": [
+        "hesitant",
+        "unwilling",
+        "averse"
+      ],
+      "explanation": "Reluctance is unwillingness or hesitation. Eagerness is an enthusiastic willingness.",
+      "source": "thinksmart-editorial-v1",
+      "difficulty": "stretch"
+    },
+    {
+      "id": "antonym-v1-005",
+      "kind": "antonym",
+      "category": "Vocabulary",
+      "concept": "antonym-5",
+      "prompt": "Which word is opposite in meaning to “concise”?",
+      "correct": "wordy",
+      "distractors": [
+        "succinct",
+        "brief",
+        "compact"
+      ],
+      "explanation": "Concise language expresses much in few words. Wordy language uses more words than necessary.",
+      "source": "thinksmart-editorial-v1",
+      "difficulty": "stretch"
+    },
+    {
+      "id": "antonym-v1-006",
+      "kind": "antonym",
+      "category": "Vocabulary",
+      "concept": "antonym-6",
+      "prompt": "Which word is opposite in meaning to “benevolent”?",
+      "correct": "malevolent",
+      "distractors": [
+        "kindly",
+        "charitable",
+        "generous"
+      ],
+      "explanation": "Benevolent means wishing others well. Malevolent means wishing harm; the shared ending does not make them synonyms.",
+      "source": "thinksmart-editorial-v1",
+      "difficulty": "stretch"
+    },
+    {
+      "id": "antonym-v1-007",
+      "kind": "antonym",
+      "category": "Vocabulary",
+      "concept": "antonym-7",
+      "prompt": "Which word is opposite in meaning to “impartial”?",
+      "correct": "biased",
+      "distractors": [
+        "neutral",
+        "fair",
+        "disinterested"
+      ],
+      "explanation": "An impartial judge does not favour either side. A biased judge does. Here disinterested means free from personal interest, rather than bored.",
+      "source": "thinksmart-editorial-v1",
+      "difficulty": "stretch"
+    },
+    {
+      "id": "antonym-v1-008",
+      "kind": "antonym",
+      "category": "Vocabulary",
+      "concept": "antonym-8",
+      "prompt": "Which word is opposite in meaning to “plausible”?",
+      "correct": "implausible",
+      "distractors": [
+        "credible",
+        "believable",
+        "conceivable"
+      ],
+      "explanation": "Plausible means apparently reasonable or believable. Implausible means difficult to believe, though not necessarily impossible.",
+      "source": "thinksmart-editorial-v1",
+      "difficulty": "stretch"
+    },
+    {
+      "id": "antonym-v1-009",
+      "kind": "antonym",
+      "category": "Vocabulary",
+      "concept": "antonym-9",
+      "prompt": "Which word is opposite in meaning to “abundant”?",
+      "correct": "scarce",
+      "distractors": [
+        "plentiful",
+        "ample",
+        "copious"
+      ],
+      "explanation": "Abundant means available in large quantities. Scarce means in short supply.",
+      "source": "thinksmart-editorial-v1",
+      "difficulty": "stretch"
+    },
+    {
+      "id": "antonym-v1-010",
+      "kind": "antonym",
+      "category": "Vocabulary",
+      "concept": "antonym-10",
+      "prompt": "Which word is opposite in meaning to “opaque”, describing a material?",
+      "correct": "transparent",
+      "distractors": [
+        "cloudy",
+        "impenetrable",
+        "non-transparent"
+      ],
+      "explanation": "An opaque material does not let light pass through. A transparent material lets light through so objects behind it can be seen clearly.",
+      "source": "thinksmart-editorial-v1",
+      "difficulty": "stretch"
+    },
+    {
+      "id": "antonym-v1-011",
+      "kind": "antonym",
+      "category": "Vocabulary",
+      "concept": "antonym-11",
+      "prompt": "Which word is opposite in meaning to “mitigate”?",
+      "correct": "aggravate",
+      "distractors": [
+        "alleviate",
+        "ease",
+        "lessen"
+      ],
+      "explanation": "Mitigate means make something less severe. Aggravate means make it worse.",
+      "source": "thinksmart-editorial-v1",
+      "difficulty": "stretch"
+    },
+    {
+      "id": "antonym-v1-012",
+      "kind": "antonym",
+      "category": "Vocabulary",
+      "concept": "antonym-12",
+      "prompt": "Which word is opposite in meaning to “candid”, describing an answer?",
+      "correct": "evasive",
+      "distractors": [
+        "frank",
+        "forthright",
+        "open"
+      ],
+      "explanation": "A candid answer is frank and direct. An evasive answer avoids a direct response.",
+      "source": "thinksmart-editorial-v1",
+      "difficulty": "stretch"
+    },
+    {
+      "id": "antonym-v1-013",
+      "kind": "antonym",
+      "category": "Vocabulary",
+      "concept": "antonym-13",
+      "prompt": "Which word is opposite in meaning to “meticulous”?",
+      "correct": "careless",
+      "distractors": [
+        "painstaking",
+        "thorough",
+        "scrupulous"
+      ],
+      "explanation": "Meticulous means paying great attention to detail. Careless means failing to take sufficient care.",
+      "source": "thinksmart-editorial-v1",
+      "difficulty": "stretch"
+    },
+    {
+      "id": "antonym-v1-014",
+      "kind": "antonym",
+      "category": "Vocabulary",
+      "concept": "antonym-14",
+      "prompt": "Which word is opposite in meaning to “resilient”?",
+      "correct": "fragile",
+      "distractors": [
+        "robust",
+        "adaptable",
+        "tough"
+      ],
+      "explanation": "Resilience is the ability to withstand difficulty and recover. Fragility is a tendency to be easily damaged.",
+      "source": "thinksmart-editorial-v1",
+      "difficulty": "stretch"
+    },
+    {
+      "id": "antonym-v1-015",
+      "kind": "antonym",
+      "category": "Vocabulary",
+      "concept": "antonym-15",
+      "prompt": "Which word is opposite in meaning to “augment”?",
+      "correct": "diminish",
+      "distractors": [
+        "increase",
+        "enlarge",
+        "supplement"
+      ],
+      "explanation": "Augment means make greater by adding to something. Diminish means make or become less.",
+      "source": "thinksmart-editorial-v1",
+      "difficulty": "stretch"
+    },
+    {
+      "id": "antonym-v1-016",
+      "kind": "antonym",
+      "category": "Vocabulary",
+      "concept": "antonym-16",
+      "prompt": "Which word is opposite in meaning to “superficial”, describing an analysis?",
+      "correct": "thorough",
+      "distractors": [
+        "shallow",
+        "cursory",
+        "surface-level"
+      ],
+      "explanation": "A superficial analysis considers only the surface. A thorough analysis examines the subject in depth.",
+      "source": "thinksmart-editorial-v1",
+      "difficulty": "stretch"
+    },
+    {
+      "id": "antonym-v1-017",
+      "kind": "antonym",
+      "category": "Vocabulary",
+      "concept": "antonym-17",
+      "prompt": "Which word is opposite in meaning to “coherent”?",
+      "correct": "disjointed",
+      "distractors": [
+        "logical",
+        "consistent",
+        "connected"
+      ],
+      "explanation": "A coherent account has parts that fit together intelligibly. A disjointed account lacks that connection.",
+      "source": "thinksmart-editorial-v1",
+      "difficulty": "stretch"
+    },
+    {
+      "id": "antonym-v1-018",
+      "kind": "antonym",
+      "category": "Vocabulary",
+      "concept": "antonym-18",
+      "prompt": "Which word is opposite in meaning to “inevitable”?",
+      "correct": "avoidable",
+      "distractors": [
+        "unavoidable",
+        "inescapable",
+        "certain"
+      ],
+      "explanation": "An inevitable event cannot be avoided. An avoidable event can be prevented or escaped.",
+      "source": "thinksmart-editorial-v1",
+      "difficulty": "stretch"
+    },
+    {
+      "id": "antonym-v1-019",
+      "kind": "antonym",
+      "category": "Vocabulary",
+      "concept": "antonym-19",
+      "prompt": "Which word is opposite in meaning to “dormant”?",
+      "correct": "active",
+      "distractors": [
+        "inactive",
+        "sleeping",
+        "quiescent"
+      ],
+      "explanation": "Dormant means temporarily inactive, with the possibility of becoming active again.",
+      "source": "thinksmart-editorial-v1",
+      "difficulty": "stretch"
+    },
+    {
+      "id": "antonym-v1-020",
+      "kind": "antonym",
+      "category": "Vocabulary",
+      "concept": "antonym-20",
+      "prompt": "Which word is opposite in meaning to “sceptical”?",
+      "correct": "credulous",
+      "distractors": [
+        "doubtful",
+        "unconvinced",
+        "questioning"
+      ],
+      "explanation": "A sceptical person questions a claim. A credulous person is too ready to believe it.",
+      "source": "thinksmart-editorial-v1",
+      "difficulty": "stretch"
+    },
+    {
+      "id": "antonym-v1-021",
+      "kind": "antonym",
+      "category": "Vocabulary",
+      "concept": "antonym-21",
+      "prompt": "Which word is opposite in meaning to “obsolete”?",
+      "correct": "current",
+      "distractors": [
+        "outdated",
+        "superseded",
+        "archaic"
+      ],
+      "explanation": "Obsolete means no longer in use or superseded. Current means belonging to the present or presently in use.",
+      "source": "thinksmart-editorial-v1",
+      "difficulty": "stretch"
+    },
+    {
+      "id": "antonym-v1-022",
+      "kind": "antonym",
+      "category": "Vocabulary",
+      "concept": "antonym-22",
+      "prompt": "Which word is opposite in meaning to “venerate”?",
+      "correct": "despise",
+      "distractors": [
+        "revere",
+        "honour",
+        "respect"
+      ],
+      "explanation": "To venerate is to regard with deep respect. To despise is to regard with contempt.",
+      "source": "thinksmart-editorial-v1",
+      "difficulty": "stretch"
+    },
+    {
+      "id": "antonym-v1-023",
+      "kind": "antonym",
+      "category": "Vocabulary",
+      "concept": "antonym-23",
+      "prompt": "Which word is opposite in meaning to “tenacious”?",
+      "correct": "yielding",
+      "distractors": [
+        "persistent",
+        "determined",
+        "resolute"
+      ],
+      "explanation": "Tenacious means holding firmly to something. Yielding means giving way or giving in.",
+      "source": "thinksmart-editorial-v1",
+      "difficulty": "stretch"
+    },
+    {
+      "id": "antonym-v1-024",
+      "kind": "antonym",
+      "category": "Vocabulary",
+      "concept": "antonym-24",
+      "prompt": "Which word is opposite in meaning to “exacerbate”?",
+      "correct": "alleviate",
+      "distractors": [
+        "worsen",
+        "aggravate",
+        "intensify"
+      ],
+      "explanation": "Exacerbate means make a problem worse. Alleviate means make suffering or a problem less severe.",
+      "source": "thinksmart-editorial-v1",
+      "difficulty": "stretch"
+    },
+    {
+      "id": "context-v1-001",
+      "kind": "context",
+      "category": "Context",
+      "concept": "context-1",
+      "prompt": "Choose the best word: “Her ___ instructions left no doubt about what to do.”",
+      "correct": "explicit",
+      "distractors": [
+        "ambiguous",
+        "tentative",
+        "contradictory"
+      ],
+      "explanation": "Explicit instructions state exactly what is required. Ambiguous instructions allow different interpretations; tentative ones are provisional.",
+      "source": "thinksmart-editorial-v1",
+      "difficulty": "stretch"
+    },
+    {
+      "id": "context-v1-002",
+      "kind": "context",
+      "category": "Context",
+      "concept": "context-2",
+      "prompt": "Choose the best word: “With little evidence, the conclusion remains ___.”",
+      "correct": "tentative",
+      "distractors": [
+        "conclusive",
+        "definitive",
+        "indisputable"
+      ],
+      "explanation": "Tentative means provisional and subject to revision. The other choices imply a much stronger degree of certainty.",
+      "source": "thinksmart-editorial-v1",
+      "difficulty": "stretch"
+    },
+    {
+      "id": "context-v1-003",
+      "kind": "context",
+      "category": "Context",
+      "concept": "context-3",
+      "prompt": "Choose the best word: “The scientist tried to ___ the claim by repeating the experiment.”",
+      "correct": "corroborate",
+      "distractors": [
+        "conceal",
+        "retract",
+        "distort"
+      ],
+      "explanation": "Corroborate means supply supporting evidence. Retract means withdraw a statement; repeating an experiment seeks evidence, although it may not ultimately support the claim.",
+      "source": "thinksmart-editorial-v1",
+      "difficulty": "stretch"
+    },
+    {
+      "id": "context-v1-004",
+      "kind": "context",
+      "category": "Context",
+      "concept": "context-4",
+      "prompt": "Choose the best word: “The new buses should ___ overcrowding, although they will not eliminate it.”",
+      "correct": "alleviate",
+      "distractors": [
+        "eradicate",
+        "exacerbate",
+        "perpetuate"
+      ],
+      "explanation": "Alleviate means make less severe. Eradicate means remove completely; exacerbate means worsen; perpetuate means keep going.",
+      "source": "thinksmart-editorial-v1",
+      "difficulty": "stretch"
+    },
+    {
+      "id": "context-v1-005",
+      "kind": "context",
+      "category": "Context",
+      "concept": "context-5",
+      "prompt": "Choose the best word: “He was ___ about accepting: he could see both advantages and disadvantages.”",
+      "correct": "ambivalent",
+      "distractors": [
+        "indifferent",
+        "unanimous",
+        "oblivious"
+      ],
+      "explanation": "Ambivalent means having conflicting feelings. Indifferent means not caring either way, which differs from being pulled in both directions.",
+      "source": "thinksmart-editorial-v1",
+      "difficulty": "stretch"
+    },
+    {
+      "id": "context-v1-006",
+      "kind": "context",
+      "category": "Context",
+      "concept": "context-6",
+      "prompt": "Choose the best word: “The evidence was ___ with her account: nothing in it contradicted what she said.”",
+      "correct": "consistent",
+      "distractors": [
+        "incompatible",
+        "at odds",
+        "irreconcilable"
+      ],
+      "explanation": "Consistent with means in agreement with. It does not by itself mean that an account has been proved true.",
+      "source": "thinksmart-editorial-v1",
+      "difficulty": "stretch"
+    },
+    {
+      "id": "context-v1-007",
+      "kind": "context",
+      "category": "Context",
+      "concept": "context-7",
+      "prompt": "Choose the best word: “The charity must ___ its limited funds carefully among several projects.”",
+      "correct": "allocate",
+      "distractors": [
+        "squander",
+        "confiscate",
+        "hoard"
+      ],
+      "explanation": "Allocate means assign resources for particular purposes. Squander means waste, confiscate means seize, and hoard means keep a store rather than distribute it.",
+      "source": "thinksmart-editorial-v1",
+      "difficulty": "stretch"
+    },
+    {
+      "id": "context-v1-008",
+      "kind": "context",
+      "category": "Context",
+      "concept": "context-8",
+      "prompt": "Choose the best word: “The judge withdrew because a personal connection might ___ her impartiality.”",
+      "correct": "compromise",
+      "distractors": [
+        "vindicate",
+        "reinforce",
+        "establish"
+      ],
+      "explanation": "Compromise can mean put something at risk or weaken it. Here the concern is that the connection could undermine fairness.",
+      "source": "thinksmart-editorial-v1",
+      "difficulty": "stretch"
+    },
+    {
+      "id": "context-v1-009",
+      "kind": "context",
+      "category": "Context",
+      "concept": "context-9",
+      "prompt": "Choose the best word: “The two accounts ___ on the time of arrival: one said noon, the other midnight.”",
+      "correct": "diverged",
+      "distractors": [
+        "coincided",
+        "converged",
+        "agreed"
+      ],
+      "explanation": "Diverge means differ or move apart. Converge means move towards agreement; coincide means occur together or correspond.",
+      "source": "thinksmart-editorial-v1",
+      "difficulty": "stretch"
+    },
+    {
+      "id": "context-v1-010",
+      "kind": "context",
+      "category": "Context",
+      "concept": "context-10",
+      "prompt": "Choose the best word: “The historian distinguished reliable records from ___ accounts unsupported by evidence.”",
+      "correct": "speculative",
+      "distractors": [
+        "substantiated",
+        "verified",
+        "documented"
+      ],
+      "explanation": "Speculative accounts rely on conjecture. Substantiated, verified and documented accounts have different forms of supporting evidence.",
+      "source": "thinksmart-editorial-v1",
+      "difficulty": "stretch"
+    },
+    {
+      "id": "context-v1-011",
+      "kind": "context",
+      "category": "Context",
+      "concept": "context-11",
+      "prompt": "Choose the best word: “A ___ examination checked every measurement twice.”",
+      "correct": "meticulous",
+      "distractors": [
+        "cursory",
+        "perfunctory",
+        "superficial"
+      ],
+      "explanation": "Meticulous means very careful about detail. Cursory means hasty; perfunctory means done with little care or interest.",
+      "source": "thinksmart-editorial-v1",
+      "difficulty": "stretch"
+    },
+    {
+      "id": "context-v1-012",
+      "kind": "context",
+      "category": "Context",
+      "concept": "context-12",
+      "prompt": "Choose the best word: “Despite several setbacks, she remained ___ and continued towards her goal.”",
+      "correct": "resolute",
+      "distractors": [
+        "fickle",
+        "apathetic",
+        "defeatist"
+      ],
+      "explanation": "Resolute means firmly determined. Fickle means changeable, apathetic means lacking interest, and defeatist means expecting failure.",
+      "source": "thinksmart-editorial-v1",
+      "difficulty": "stretch"
+    },
+    {
+      "id": "context-v1-013",
+      "kind": "context",
+      "category": "Context",
+      "concept": "context-13",
+      "prompt": "Choose the best word: “The speaker’s ___ remarks went straight to the point and used very few words.”",
+      "correct": "succinct",
+      "distractors": [
+        "verbose",
+        "rambling",
+        "prolix"
+      ],
+      "explanation": "Succinct means clearly expressed in few words. Verbose and prolix mean excessively wordy; rambling suggests a lack of direction.",
+      "source": "thinksmart-editorial-v1",
+      "difficulty": "stretch"
+    },
+    {
+      "id": "context-v1-014",
+      "kind": "context",
+      "category": "Context",
+      "concept": "context-14",
+      "prompt": "Choose the best word: “The decision was ___: it could be changed after the trial period.”",
+      "correct": "provisional",
+      "distractors": [
+        "irrevocable",
+        "permanent",
+        "final"
+      ],
+      "explanation": "Provisional means temporary or arranged for the present, subject to later confirmation or change.",
+      "source": "thinksmart-editorial-v1",
+      "difficulty": "stretch"
+    },
+    {
+      "id": "context-v1-015",
+      "kind": "context",
+      "category": "Context",
+      "concept": "context-15",
+      "prompt": "Choose the best word: “Her explanation helped ___ a difficult concept, making it easier to understand.”",
+      "correct": "elucidate",
+      "distractors": [
+        "obscure",
+        "complicate",
+        "misrepresent"
+      ],
+      "explanation": "Elucidate means explain or make clear. It is related in meaning to illuminate, used figuratively.",
+      "source": "thinksmart-editorial-v1",
+      "difficulty": "stretch"
+    },
+    {
+      "id": "context-v1-016",
+      "kind": "context",
+      "category": "Context",
+      "concept": "context-16",
+      "prompt": "Choose the best word: “The instructions were ___: two equally reasonable readings led to different actions.”",
+      "correct": "ambiguous",
+      "distractors": [
+        "unequivocal",
+        "unambiguous",
+        "explicit"
+      ],
+      "explanation": "Ambiguous means open to more than one interpretation. Unequivocal and unambiguous mean clear in the relevant meaning.",
+      "source": "thinksmart-editorial-v1",
+      "difficulty": "stretch"
+    },
+    {
+      "id": "context-v1-017",
+      "kind": "context",
+      "category": "Context",
+      "concept": "context-17",
+      "prompt": "Choose the best word: “The engineer designed a ___ system that could recover quickly after a fault.”",
+      "correct": "resilient",
+      "distractors": [
+        "brittle",
+        "fragile",
+        "precarious"
+      ],
+      "explanation": "Resilient systems withstand disruption and recover. Precarious means insecure or unstable; brittle and fragile suggest vulnerability.",
+      "source": "thinksmart-editorial-v1",
+      "difficulty": "stretch"
+    },
+    {
+      "id": "context-v1-018",
+      "kind": "context",
+      "category": "Context",
+      "concept": "context-18",
+      "prompt": "Choose the best word: “He offered a ___ apology, without sincerity or much thought.”",
+      "correct": "perfunctory",
+      "distractors": [
+        "heartfelt",
+        "contrite",
+        "earnest"
+      ],
+      "explanation": "Perfunctory describes something done as a routine duty with little care. Contrite means showing remorse; earnest means sincere and serious.",
+      "source": "thinksmart-editorial-v1",
+      "difficulty": "stretch"
+    },
+    {
+      "id": "context-v1-019",
+      "kind": "context",
+      "category": "Context",
+      "concept": "context-19",
+      "prompt": "Choose the best word: “The policy had an ___ effect: the opposite of what its authors intended.”",
+      "correct": "unintended",
+      "distractors": [
+        "anticipated",
+        "deliberate",
+        "planned"
+      ],
+      "explanation": "Unintended means not meant or planned. An effect can be unintended without being unpredictable.",
+      "source": "thinksmart-editorial-v1",
+      "difficulty": "stretch"
+    },
+    {
+      "id": "context-v1-020",
+      "kind": "context",
+      "category": "Context",
+      "concept": "context-20",
+      "prompt": "Choose the best word: “The book offers a ___ account of both sides, without favouring either.”",
+      "correct": "balanced",
+      "distractors": [
+        "partisan",
+        "one-sided",
+        "prejudiced"
+      ],
+      "explanation": "A balanced account gives fair consideration to different sides. Partisan means strongly favouring a particular side.",
+      "source": "thinksmart-editorial-v1",
+      "difficulty": "stretch"
+    },
+    {
+      "id": "context-v1-021",
+      "kind": "context",
+      "category": "Context",
+      "concept": "context-21",
+      "prompt": "Choose the best word: “The witness ___ the statement, formally withdrawing what she had said.”",
+      "correct": "retracted",
+      "distractors": [
+        "reiterated",
+        "endorsed",
+        "corroborated"
+      ],
+      "explanation": "Retract means withdraw a statement. Reiterate means repeat; endorse means support; corroborate means provide supporting evidence.",
+      "source": "thinksmart-editorial-v1",
+      "difficulty": "stretch"
+    },
+    {
+      "id": "context-v1-022",
+      "kind": "context",
+      "category": "Context",
+      "concept": "context-22",
+      "prompt": "Choose the best word: “A short walk can ___ a long afternoon of sitting with a welcome interruption.”",
+      "correct": "punctuate",
+      "distractors": [
+        "prolong",
+        "perpetuate",
+        "extend"
+      ],
+      "explanation": "Punctuate can mean interrupt at intervals. Here the walk breaks up the period of sitting rather than making it longer.",
+      "source": "thinksmart-editorial-v1",
+      "difficulty": "stretch"
+    },
+    {
+      "id": "context-v1-023",
+      "kind": "context",
+      "category": "Context",
+      "concept": "context-23",
+      "prompt": "Choose the best word: “The proposal is ___: we can carry it out with the staff and money available.”",
+      "correct": "feasible",
+      "distractors": [
+        "futile",
+        "implausible",
+        "prohibitive"
+      ],
+      "explanation": "Feasible means practicable or possible to carry out. A feasible plan is not necessarily the best plan, but it can be done.",
+      "source": "thinksmart-editorial-v1",
+      "difficulty": "stretch"
+    },
+    {
+      "id": "context-v1-024",
+      "kind": "context",
+      "category": "Context",
+      "concept": "context-24",
+      "prompt": "Choose the best word: “The apparently minor detail proved ___ to solving the case.”",
+      "correct": "crucial",
+      "distractors": [
+        "irrelevant",
+        "incidental",
+        "superfluous"
+      ],
+      "explanation": "Crucial means decisive or extremely important. Incidental means secondary; superfluous means unnecessary.",
+      "source": "thinksmart-editorial-v1",
+      "difficulty": "stretch"
+    },
+    {
+      "id": "context-v1-025",
+      "kind": "context",
+      "category": "Context",
+      "concept": "context-25",
+      "prompt": "Choose the best word: “The old software became ___ when its replacement took over.”",
+      "correct": "obsolete",
+      "distractors": [
+        "novel",
+        "current",
+        "state-of-the-art"
+      ],
+      "explanation": "Obsolete means superseded or no longer in use. Novel means new or unusual; state-of-the-art means using the latest developments.",
+      "source": "thinksmart-editorial-v1",
+      "difficulty": "stretch"
+    },
+    {
+      "id": "context-v1-026",
+      "kind": "context",
+      "category": "Context",
+      "concept": "context-26",
+      "prompt": "Choose the best word: “The manager tried to ___ between the two sides and help them reach an agreement.”",
+      "correct": "mediate",
+      "distractors": [
+        "dictate",
+        "provoke",
+        "polarise"
+      ],
+      "explanation": "Mediate means intervene to help parties settle a disagreement. Dictate means impose terms; polarise means divide into opposing groups.",
+      "source": "thinksmart-editorial-v1",
+      "difficulty": "stretch"
+    },
+    {
+      "id": "context-v1-027",
+      "kind": "context",
+      "category": "Context",
+      "concept": "context-27",
+      "prompt": "Choose the best word: “The author’s argument was ___: each step followed logically from the last.”",
+      "correct": "coherent",
+      "distractors": [
+        "disjointed",
+        "incoherent",
+        "inconsistent"
+      ],
+      "explanation": "Coherent means logically connected and intelligible. A coherent argument can still begin from a mistaken premise.",
+      "source": "thinksmart-editorial-v1",
+      "difficulty": "stretch"
+    },
+    {
+      "id": "context-v1-028",
+      "kind": "context",
+      "category": "Context",
+      "concept": "context-28",
+      "prompt": "Choose the best word: “The promise was ___ on receiving permission; without permission, it would not apply.”",
+      "correct": "conditional",
+      "distractors": [
+        "unconditional",
+        "absolute",
+        "unqualified"
+      ],
+      "explanation": "Conditional means dependent on a condition being met. Unqualified here means without reservations or restrictions.",
+      "source": "thinksmart-editorial-v1",
+      "difficulty": "stretch"
+    },
+    {
+      "id": "context-v1-029",
+      "kind": "context",
+      "category": "Context",
+      "concept": "context-29",
+      "prompt": "Choose the best word: “The storm was ___: the sky was darkening and it was expected to arrive within minutes.”",
+      "correct": "imminent",
+      "distractors": [
+        "remote",
+        "past",
+        "unlikely"
+      ],
+      "explanation": "Imminent means about to happen. Do not confuse it with eminent, which means distinguished or prominent.",
+      "source": "thinksmart-editorial-v1",
+      "difficulty": "stretch"
+    },
+    {
+      "id": "context-v1-030",
+      "kind": "context",
+      "category": "Context",
+      "concept": "context-30",
+      "prompt": "Choose the best word: “The reviewer praised the novel but added one ___: its ending felt rushed.”",
+      "correct": "reservation",
+      "distractors": [
+        "endorsement",
+        "commendation",
+        "recommendation"
+      ],
+      "explanation": "A reservation is a doubt or qualification. Endorsement and commendation express approval.",
+      "source": "thinksmart-editorial-v1",
+      "difficulty": "stretch"
+    },
+    {
+      "id": "context-v1-031",
+      "kind": "context",
+      "category": "Context",
+      "concept": "context-31",
+      "prompt": "Choose the best word: “The apparent contradiction was ___ when we noticed that the figures covered different years.”",
+      "correct": "resolved",
+      "distractors": [
+        "exacerbated",
+        "perpetuated",
+        "created"
+      ],
+      "explanation": "Resolve means settle or explain a difficulty. Comparing different periods can explain why figures appear inconsistent.",
+      "source": "thinksmart-editorial-v1",
+      "difficulty": "stretch"
+    },
+    {
+      "id": "context-v1-032",
+      "kind": "context",
+      "category": "Context",
+      "concept": "context-32",
+      "prompt": "Choose the best word: “The researcher would not ___ from the evidence: she reported even the inconvenient results.”",
+      "correct": "deviate",
+      "distractors": [
+        "reason",
+        "infer",
+        "conclude"
+      ],
+      "explanation": "Deviate from means depart from a course or standard. Reason from, infer from and conclude from describe drawing conclusions using evidence.",
+      "source": "thinksmart-editorial-v1",
+      "difficulty": "stretch"
+    },
+    {
+      "id": "usage-v1-001",
+      "kind": "usage",
+      "category": "Usage",
+      "concept": "usage-1",
+      "prompt": "Choose the standard written form: “Neither of the explanations ___ convincing.”",
+      "correct": "is",
+      "distractors": [
+        "are",
+        "have been",
+        "seem"
+      ],
+      "explanation": "In formal written English, neither of followed by a plural noun normally takes a singular verb: neither is. Plural agreement also occurs in informal speech.",
+      "source": "thinksmart-editorial-v1",
+      "difficulty": "stretch"
+    },
+    {
+      "id": "usage-v1-002",
+      "kind": "usage",
+      "category": "Usage",
+      "concept": "usage-2",
+      "prompt": "Choose the word: “The changes will ___ everyone in the team.”",
+      "correct": "affect",
+      "distractors": [
+        "effect",
+        "effective",
+        "affection"
+      ],
+      "explanation": "Affect is normally the verb meaning influence. Effect is normally a noun meaning result, though to effect a change means bring it about.",
+      "source": "thinksmart-editorial-v1",
+      "difficulty": "stretch"
+    },
+    {
+      "id": "usage-v1-003",
+      "kind": "usage",
+      "category": "Usage",
+      "concept": "usage-3",
+      "prompt": "Choose the word: “The two colours ___ each other beautifully.”",
+      "correct": "complement",
+      "distractors": [
+        "compliment",
+        "complementary",
+        "complimentary"
+      ],
+      "explanation": "Complement means complete or enhance something. Compliment means praise; complimentary can mean flattering or free of charge.",
+      "source": "thinksmart-editorial-v1",
+      "difficulty": "stretch"
+    },
+    {
+      "id": "usage-v1-004",
+      "kind": "usage",
+      "category": "Usage",
+      "concept": "usage-4",
+      "prompt": "Choose the word: “Please keep the discussion ___ the agreed limits.”",
+      "correct": "within",
+      "distractors": [
+        "between",
+        "among",
+        "throughout"
+      ],
+      "explanation": "Within limits means inside the boundaries. Between normally relates separate points or items; among places something within a group.",
+      "source": "thinksmart-editorial-v1",
+      "difficulty": "stretch"
+    },
+    {
+      "id": "usage-v1-005",
+      "kind": "usage",
+      "category": "Usage",
+      "concept": "usage-5",
+      "prompt": "Choose the standard expression: “She has a strong interest ___ astronomy.”",
+      "correct": "in",
+      "distractors": [
+        "on",
+        "at",
+        "for"
+      ],
+      "explanation": "The usual combination is an interest in a subject. This is a collocation: a conventional way that words occur together.",
+      "source": "thinksmart-editorial-v1",
+      "difficulty": "stretch"
+    },
+    {
+      "id": "usage-v1-006",
+      "kind": "usage",
+      "category": "Usage",
+      "concept": "usage-6",
+      "prompt": "Choose the word: “The amount was ___ than we expected.”",
+      "correct": "less",
+      "distractors": [
+        "fewer",
+        "fewest",
+        "little"
+      ],
+      "explanation": "Amount refers to a quantity treated as a whole, so less fits. Fewer normally accompanies countable plural items.",
+      "source": "thinksmart-editorial-v1",
+      "difficulty": "stretch"
+    },
+    {
+      "id": "usage-v1-007",
+      "kind": "usage",
+      "category": "Usage",
+      "concept": "usage-7",
+      "prompt": "Choose the word: “There were ___ applications this year.”",
+      "correct": "fewer",
+      "distractors": [
+        "lesser",
+        "least",
+        "little"
+      ],
+      "explanation": "Applications are countable plural items, so fewer is the standard choice.",
+      "source": "thinksmart-editorial-v1",
+      "difficulty": "stretch"
+    },
+    {
+      "id": "usage-v1-008",
+      "kind": "usage",
+      "category": "Usage",
+      "concept": "usage-8",
+      "prompt": "Choose the word: “She is responsible ___ checking the figures.”",
+      "correct": "for",
+      "distractors": [
+        "of",
+        "with",
+        "by"
+      ],
+      "explanation": "The conventional construction is responsible for something or for doing something.",
+      "source": "thinksmart-editorial-v1",
+      "difficulty": "stretch"
+    },
+    {
+      "id": "usage-v1-009",
+      "kind": "usage",
+      "category": "Usage",
+      "concept": "usage-9",
+      "prompt": "Choose the word: “The result depends ___ the weather.”",
+      "correct": "on",
+      "distractors": [
+        "of",
+        "at",
+        "to"
+      ],
+      "explanation": "Depend on is the standard combination. The preposition belongs to the verb phrase rather than being selected from the following noun.",
+      "source": "thinksmart-editorial-v1",
+      "difficulty": "stretch"
+    },
+    {
+      "id": "usage-v1-010",
+      "kind": "usage",
+      "category": "Usage",
+      "concept": "usage-10",
+      "prompt": "Choose the word: “He succeeded ___ persuading the committee.”",
+      "correct": "in",
+      "distractors": [
+        "to",
+        "for",
+        "with"
+      ],
+      "explanation": "Succeed in doing something is the standard construction. The verb after the preposition takes the -ing form.",
+      "source": "thinksmart-editorial-v1",
+      "difficulty": "stretch"
+    },
+    {
+      "id": "usage-v1-011",
+      "kind": "usage",
+      "category": "Usage",
+      "concept": "usage-11",
+      "prompt": "Choose the word: “The report draws a distinction ___ cost and value.”",
+      "correct": "between",
+      "distractors": [
+        "among",
+        "along",
+        "through"
+      ],
+      "explanation": "A distinction between X and Y separates two concepts. Among is used for being within a group rather than this paired comparison.",
+      "source": "thinksmart-editorial-v1",
+      "difficulty": "stretch"
+    },
+    {
+      "id": "usage-v1-012",
+      "kind": "usage",
+      "category": "Usage",
+      "concept": "usage-12",
+      "prompt": "Choose the word: “She was ___ to reveal the confidential result.”",
+      "correct": "loath",
+      "distractors": [
+        "loathe",
+        "loathing",
+        "loathed"
+      ],
+      "explanation": "Loath is an adjective meaning reluctant. Loathe is a verb meaning dislike intensely.",
+      "source": "thinksmart-editorial-v1",
+      "difficulty": "stretch"
+    },
+    {
+      "id": "usage-v1-013",
+      "kind": "usage",
+      "category": "Usage",
+      "concept": "usage-13",
+      "prompt": "Choose the word: “After a lengthy debate, the committee reached a ___: everyone accepted the same recommendation.”",
+      "correct": "consensus",
+      "distractors": [
+        "conjecture",
+        "contradiction",
+        "controversy"
+      ],
+      "explanation": "Consensus means general agreement. A conjecture is an unproved judgement, a contradiction is an inconsistency, and a controversy is a dispute.",
+      "source": "thinksmart-editorial-v1",
+      "difficulty": "stretch"
+    },
+    {
+      "id": "usage-v1-014",
+      "kind": "usage",
+      "category": "Usage",
+      "concept": "usage-14",
+      "prompt": "Choose the word: “They offered ___ advice about preparing for the interview.”",
+      "correct": "practical",
+      "distractors": [
+        "practise",
+        "practically",
+        "practising"
+      ],
+      "explanation": "Practical is an adjective meaning useful in real situations. Practise is the British-English verb for repeated exercise or carrying out an activity.",
+      "source": "thinksmart-editorial-v1",
+      "difficulty": "stretch"
+    },
+    {
+      "id": "usage-v1-015",
+      "kind": "usage",
+      "category": "Usage",
+      "concept": "usage-15",
+      "prompt": "In British English, choose the verb: “You should ___ the piece slowly.”",
+      "correct": "practise",
+      "distractors": [
+        "practice",
+        "practical",
+        "practitioner"
+      ],
+      "explanation": "In British English, practise is the verb and practice is the noun. American English normally uses practice for both.",
+      "source": "thinksmart-editorial-v1",
+      "difficulty": "stretch"
+    },
+    {
+      "id": "usage-v1-016",
+      "kind": "usage",
+      "category": "Usage",
+      "concept": "usage-16",
+      "prompt": "Choose the word: “The ___ reason was a lack of funding.”",
+      "correct": "principal",
+      "distractors": [
+        "principle",
+        "principally",
+        "principled"
+      ],
+      "explanation": "Principal is an adjective meaning main. A principle is a rule or belief; principally is an adverb meaning mainly.",
+      "source": "thinksmart-editorial-v1",
+      "difficulty": "stretch"
+    },
+    {
+      "id": "usage-v1-017",
+      "kind": "usage",
+      "category": "Usage",
+      "concept": "usage-17",
+      "prompt": "Choose the word: “We must be ___ when discussing personal matters.”",
+      "correct": "discreet",
+      "distractors": [
+        "discrete",
+        "discretely",
+        "discretion"
+      ],
+      "explanation": "Discreet means tactful or careful about revealing information. Discrete means separate or distinct.",
+      "source": "thinksmart-editorial-v1",
+      "difficulty": "stretch"
+    },
+    {
+      "id": "usage-v1-018",
+      "kind": "usage",
+      "category": "Usage",
+      "concept": "usage-18",
+      "prompt": "Choose the word: “The data were divided into three ___ groups.”",
+      "correct": "discrete",
+      "distractors": [
+        "discreet",
+        "discretion",
+        "discreetly"
+      ],
+      "explanation": "Discrete means separate or distinct. Discreet means tactful or unobtrusive.",
+      "source": "thinksmart-editorial-v1",
+      "difficulty": "stretch"
+    },
+    {
+      "id": "usage-v1-019",
+      "kind": "usage",
+      "category": "Usage",
+      "concept": "usage-19",
+      "prompt": "Choose the word: “The passengers were asked to remain ___ until the train stopped.”",
+      "correct": "stationary",
+      "distractors": [
+        "stationery",
+        "stationer",
+        "station"
+      ],
+      "explanation": "Stationary means not moving. Stationery means writing materials; a stationer sells them.",
+      "source": "thinksmart-editorial-v1",
+      "difficulty": "stretch"
+    },
+    {
+      "id": "usage-v1-020",
+      "kind": "usage",
+      "category": "Usage",
+      "concept": "usage-20",
+      "prompt": "Choose the word: “Please ___ the source of that quotation.”",
+      "correct": "cite",
+      "distractors": [
+        "site",
+        "sight",
+        "sighted"
+      ],
+      "explanation": "Cite means refer to a source. Site is a location; sight relates to seeing.",
+      "source": "thinksmart-editorial-v1",
+      "difficulty": "stretch"
+    },
+    {
+      "id": "usage-v1-021",
+      "kind": "usage",
+      "category": "Usage",
+      "concept": "usage-21",
+      "prompt": "Choose the word: “The evidence allows us to ___ that the door was already open.”",
+      "correct": "infer",
+      "distractors": [
+        "imply",
+        "implication",
+        "inference"
+      ],
+      "explanation": "A reader or investigator infers a conclusion from evidence. Evidence or a speaker may imply something without directly stating it.",
+      "source": "thinksmart-editorial-v1",
+      "difficulty": "stretch"
+    },
+    {
+      "id": "usage-v1-022",
+      "kind": "usage",
+      "category": "Usage",
+      "concept": "usage-22",
+      "prompt": "Choose the word: “Her remark seemed to ___ that the decision had already been made.”",
+      "correct": "imply",
+      "distractors": [
+        "infer",
+        "inference",
+        "impliedly"
+      ],
+      "explanation": "A speaker implies an unstated meaning. The listener infers it. These describe opposite directions in the communication.",
+      "source": "thinksmart-editorial-v1",
+      "difficulty": "stretch"
+    },
+    {
+      "id": "usage-v1-023",
+      "kind": "usage",
+      "category": "Usage",
+      "concept": "usage-23",
+      "prompt": "Choose the standard expression: “The decision was made ___ the evidence.”",
+      "correct": "on the basis of",
+      "distractors": [
+        "on the base of",
+        "in the basis of",
+        "at the basis of"
+      ],
+      "explanation": "On the basis of means using something as a foundation for a judgement.",
+      "source": "thinksmart-editorial-v1",
+      "difficulty": "stretch"
+    },
+    {
+      "id": "usage-v1-024",
+      "kind": "usage",
+      "category": "Usage",
+      "concept": "usage-24",
+      "prompt": "Choose the word: “The measure was intended to ___ further discussion.”",
+      "correct": "elicit",
+      "distractors": [
+        "illicit",
+        "elusive",
+        "illegal"
+      ],
+      "explanation": "Elicit is a verb meaning draw out a response. Illicit is an adjective meaning forbidden or unlawful.",
+      "source": "thinksmart-editorial-v1",
+      "difficulty": "stretch"
+    },
+    {
+      "id": "usage-v1-025",
+      "kind": "usage",
+      "category": "Usage",
+      "concept": "usage-25",
+      "prompt": "Choose the standard form: “Had I known about the delay yesterday, I ___ differently at the time.”",
+      "correct": "would have acted",
+      "distractors": [
+        "will act",
+        "would act",
+        "have acted"
+      ],
+      "explanation": "An unreal past condition takes would have plus a past participle in its result clause. Had I known is an inverted form of if I had known.",
+      "source": "thinksmart-editorial-v1",
+      "difficulty": "stretch"
+    },
+    {
+      "id": "usage-v1-026",
+      "kind": "usage",
+      "category": "Usage",
+      "concept": "usage-26",
+      "prompt": "Choose the standard form: “By next June, she ___ here for ten years.”",
+      "correct": "will have worked",
+      "distractors": [
+        "has worked",
+        "had worked",
+        "is working"
+      ],
+      "explanation": "The future perfect, will have worked, describes duration completed by a specified future point.",
+      "source": "thinksmart-editorial-v1",
+      "difficulty": "stretch"
+    },
+    {
+      "id": "usage-v1-027",
+      "kind": "usage",
+      "category": "Usage",
+      "concept": "usage-27",
+      "prompt": "Choose the standard form: “Despite ___ tired, she finished the report.”",
+      "correct": "being",
+      "distractors": [
+        "she was",
+        "be",
+        "was"
+      ],
+      "explanation": "Despite takes a noun or an -ing form. A complete clause can follow although: although she was tired.",
+      "source": "thinksmart-editorial-v1",
+      "difficulty": "stretch"
+    },
+    {
+      "id": "usage-v1-028",
+      "kind": "usage",
+      "category": "Usage",
+      "concept": "usage-28",
+      "prompt": "Choose the standard form: “The proposal is worth ___ carefully.”",
+      "correct": "considering",
+      "distractors": [
+        "to consider",
+        "consider",
+        "considered"
+      ],
+      "explanation": "Worth is followed by a noun or an -ing form: worth considering, rather than worth to consider.",
+      "source": "thinksmart-editorial-v1",
+      "difficulty": "stretch"
+    },
+    {
+      "id": "usage-v1-029",
+      "kind": "usage",
+      "category": "Usage",
+      "concept": "usage-29",
+      "prompt": "Choose the standard form: “Not only ___ late, but he also forgot the tickets.”",
+      "correct": "was he",
+      "distractors": [
+        "he was",
+        "he is being",
+        "he had been"
+      ],
+      "explanation": "When not only starts this kind of clause, the subject and auxiliary invert: not only was he late.",
+      "source": "thinksmart-editorial-v1",
+      "difficulty": "stretch"
+    },
+    {
+      "id": "usage-v1-030",
+      "kind": "usage",
+      "category": "Usage",
+      "concept": "usage-30",
+      "prompt": "Choose the standard form: “I wish I ___ more time yesterday.”",
+      "correct": "had had",
+      "distractors": [
+        "have",
+        "will have",
+        "had"
+      ],
+      "explanation": "A wish about an unreal past situation uses the past perfect: I wish I had had more time.",
+      "source": "thinksmart-editorial-v1",
+      "difficulty": "stretch"
+    },
+    {
+      "id": "connection-v1-001",
+      "kind": "connection",
+      "category": "Connections",
+      "concept": "connection-1",
+      "prompt": "Complete the relationship: “scalpel : surgeon :: chisel : ___”.",
+      "correct": "sculptor",
+      "distractors": [
+        "painting",
+        "gallery",
+        "stone"
+      ],
+      "explanation": "The relationship is specialised tool to user. A surgeon uses a scalpel; a sculptor uses a chisel. Stone is a material, not the user.",
+      "source": "thinksmart-editorial-v1",
+      "difficulty": "stretch"
+    },
+    {
+      "id": "connection-v1-002",
+      "kind": "connection",
+      "category": "Connections",
+      "concept": "connection-2",
+      "prompt": "Complete the relationship: “botany : plants :: geology : ___”.",
+      "correct": "rocks",
+      "distractors": [
+        "animals",
+        "weather",
+        "languages"
+      ],
+      "explanation": "The relationship is field of study to its subject. Botany studies plants; geology studies the Earth, including its rocks.",
+      "source": "thinksmart-editorial-v1",
+      "difficulty": "stretch"
+    },
+    {
+      "id": "connection-v1-003",
+      "kind": "connection",
+      "category": "Connections",
+      "concept": "connection-3",
+      "prompt": "Complete the relationship: “tacit : unspoken :: overt : ___”.",
+      "correct": "open",
+      "distractors": [
+        "hidden",
+        "doubtful",
+        "silent"
+      ],
+      "explanation": "Each pair contains words with similar meanings. Tacit means understood without being stated; overt means open rather than concealed.",
+      "source": "thinksmart-editorial-v1",
+      "difficulty": "stretch"
+    },
+    {
+      "id": "connection-v1-004",
+      "kind": "connection",
+      "category": "Connections",
+      "concept": "connection-4",
+      "prompt": "Complete the relationship: “scarcity : abundance :: hostility : ___”.",
+      "correct": "friendliness",
+      "distractors": [
+        "anger",
+        "conflict",
+        "suspicion"
+      ],
+      "explanation": "Each pair consists of opposites. Hostility means antagonism or unfriendliness.",
+      "source": "thinksmart-editorial-v1",
+      "difficulty": "stretch"
+    },
+    {
+      "id": "connection-v1-005",
+      "kind": "connection",
+      "category": "Connections",
+      "concept": "connection-5",
+      "prompt": "Complete the relationship: “seed : plant :: premise : ___”.",
+      "correct": "conclusion",
+      "distractors": [
+        "syllable",
+        "question mark",
+        "dictionary"
+      ],
+      "explanation": "The relationship is starting point to what develops from it. A conclusion is drawn from premises.",
+      "source": "thinksmart-editorial-v1",
+      "difficulty": "stretch"
+    },
+    {
+      "id": "connection-v1-006",
+      "kind": "connection",
+      "category": "Connections",
+      "concept": "connection-6",
+      "prompt": "Complete the relationship: “editor : manuscript :: curator : ___”.",
+      "correct": "collection",
+      "distractors": [
+        "recipe",
+        "verdict",
+        "forecast"
+      ],
+      "explanation": "The relationship is a professional role to the material it oversees. A curator looks after a collection, often in a museum.",
+      "source": "thinksmart-editorial-v1",
+      "difficulty": "stretch"
+    },
+    {
+      "id": "connection-v1-007",
+      "kind": "connection",
+      "category": "Connections",
+      "concept": "connection-7",
+      "prompt": "Complete the relationship: “thermometer : temperature :: barometer : ___”.",
+      "correct": "atmospheric pressure",
+      "distractors": [
+        "humidity",
+        "wind speed",
+        "rainfall"
+      ],
+      "explanation": "The relationship is instrument to measured quantity. A hygrometer measures humidity; an anemometer measures wind speed.",
+      "source": "thinksmart-editorial-v1",
+      "difficulty": "stretch"
+    },
+    {
+      "id": "connection-v1-008",
+      "kind": "connection",
+      "category": "Connections",
+      "concept": "connection-8",
+      "prompt": "Complete the relationship: “prologue : beginning :: epilogue : ___”.",
+      "correct": "ending",
+      "distractors": [
+        "conflict",
+        "character",
+        "dialogue"
+      ],
+      "explanation": "A prologue introduces a work; an epilogue follows the main action and provides a conclusion or later perspective.",
+      "source": "thinksmart-editorial-v1",
+      "difficulty": "stretch"
+    },
+    {
+      "id": "connection-v1-009",
+      "kind": "connection",
+      "category": "Connections",
+      "concept": "connection-9",
+      "prompt": "Complete the relationship: “opaque : light :: impermeable : ___”.",
+      "correct": "liquid",
+      "distractors": [
+        "colour",
+        "sound",
+        "heat"
+      ],
+      "explanation": "Opaque material blocks light. Impermeable material does not allow a liquid to pass through it in this comparison.",
+      "source": "thinksmart-editorial-v1",
+      "difficulty": "stretch"
+    },
+    {
+      "id": "connection-v1-010",
+      "kind": "connection",
+      "category": "Connections",
+      "concept": "connection-10",
+      "prompt": "Complete the relationship: “migrate : movement :: hibernate : ___”.",
+      "correct": "dormancy",
+      "distractors": [
+        "growth",
+        "communication",
+        "construction"
+      ],
+      "explanation": "Migration involves moving between places; hibernation involves a state of inactivity with reduced metabolic activity.",
+      "source": "thinksmart-editorial-v1",
+      "difficulty": "stretch"
+    },
+    {
+      "id": "connection-v1-011",
+      "kind": "connection",
+      "category": "Connections",
+      "concept": "connection-11",
+      "prompt": "Which word fits both meanings: “a formal decision by a jury” and “a considered judgement”?",
+      "correct": "verdict",
+      "distractors": [
+        "witness",
+        "appeal",
+        "statute"
+      ],
+      "explanation": "Verdict can mean a jury's formal finding or, more broadly, a judgement about something: the critics' verdict.",
+      "source": "thinksmart-editorial-v1",
+      "difficulty": "stretch"
+    },
+    {
+      "id": "connection-v1-012",
+      "kind": "connection",
+      "category": "Connections",
+      "concept": "connection-12",
+      "prompt": "Which word fits both meanings: “to make less severe” and “to moderate steel by controlled heating”?",
+      "correct": "temper",
+      "distractors": [
+        "forge",
+        "cast",
+        "weld"
+      ],
+      "explanation": "Temper can mean moderate or soften. In metallurgy, tempering adjusts the properties of hardened steel through controlled heating and cooling.",
+      "source": "thinksmart-editorial-v1",
+      "difficulty": "stretch"
+    },
+    {
+      "id": "connection-v1-013",
+      "kind": "connection",
+      "category": "Connections",
+      "concept": "connection-13",
+      "prompt": "Which word fits both meanings: “a restraint on spending” and “a strip used to control a horse”?",
+      "correct": "rein",
+      "distractors": [
+        "reign",
+        "rain",
+        "range"
+      ],
+      "explanation": "A rein controls a horse; rein in means restrain or limit something. Reign relates to ruling, while rain is precipitation.",
+      "source": "thinksmart-editorial-v1",
+      "difficulty": "stretch"
+    },
+    {
+      "id": "connection-v1-014",
+      "kind": "connection",
+      "category": "Connections",
+      "concept": "connection-14",
+      "prompt": "Which word fits both meanings: “a condition limiting an agreement” and “a booking kept for you”?",
+      "correct": "reservation",
+      "distractors": [
+        "receipt",
+        "endorsement",
+        "guarantee"
+      ],
+      "explanation": "A reservation can be a qualification or limiting condition. It can also be an arrangement to keep a seat, room or other resource available.",
+      "source": "thinksmart-editorial-v1",
+      "difficulty": "stretch"
+    },
+    {
+      "id": "connection-v1-015",
+      "kind": "connection",
+      "category": "Connections",
+      "concept": "connection-15",
+      "prompt": "Which word fits both meanings: “to meet the requirements” and “to limit a statement with an exception”?",
+      "correct": "qualify",
+      "distractors": [
+        "quantify",
+        "certify",
+        "verify"
+      ],
+      "explanation": "Qualify can mean satisfy eligibility requirements. It can also mean make a statement less absolute by adding conditions.",
+      "source": "thinksmart-editorial-v1",
+      "difficulty": "stretch"
+    },
+    {
+      "id": "connection-v1-016",
+      "kind": "connection",
+      "category": "Connections",
+      "concept": "connection-16",
+      "prompt": "Which word fits both meanings: “a supply kept for later” and “restraint in expressing feelings”?",
+      "correct": "reserve",
+      "distractors": [
+        "deposit",
+        "surplus",
+        "abundance"
+      ],
+      "explanation": "A reserve is a stored supply. Personal reserve is a tendency to avoid expressing thoughts or feelings openly.",
+      "source": "thinksmart-editorial-v1",
+      "difficulty": "stretch"
+    },
+    {
+      "id": "connection-v1-017",
+      "kind": "connection",
+      "category": "Connections",
+      "concept": "connection-17",
+      "prompt": "Which word fits both meanings: “a short account of the main points” and “done without the usual formal procedure”?",
+      "correct": "summary",
+      "distractors": [
+        "concise",
+        "abstract",
+        "precise"
+      ],
+      "explanation": "Summary is a noun meaning a brief account. As an adjective, it can describe immediate action without the usual process, as in summary dismissal.",
+      "source": "thinksmart-editorial-v1",
+      "difficulty": "stretch"
+    },
+    {
+      "id": "connection-v1-019",
+      "kind": "connection",
+      "category": "Connections",
+      "concept": "connection-19",
+      "prompt": "Which word fits both meanings: “a series of musical notes” and “the relative size used on a map”?",
+      "correct": "scale",
+      "distractors": [
+        "key",
+        "pitch",
+        "measure"
+      ],
+      "explanation": "A musical scale is an ordered series of notes. A map scale expresses the relationship between map distance and real distance.",
+      "source": "thinksmart-editorial-v1",
+      "difficulty": "stretch"
+    },
+    {
+      "id": "connection-v1-020",
+      "kind": "connection",
+      "category": "Connections",
+      "concept": "connection-20",
+      "prompt": "Which word fits both meanings: “a person's account of an event” and “a particular edition of a work”?",
+      "correct": "version",
+      "distractors": [
+        "volume",
+        "verdict",
+        "viewpoint"
+      ],
+      "explanation": "Version can mean a particular account, as in her version of events, or a particular form or edition of something.",
+      "source": "thinksmart-editorial-v1",
+      "difficulty": "stretch"
+    },
+    {
+      "id": "connection-v1-021",
+      "kind": "connection",
+      "category": "Connections",
+      "concept": "connection-21",
+      "prompt": "Which item is a type of inference rather than a type of punctuation?",
+      "correct": "deduction",
+      "distractors": [
+        "semicolon",
+        "colon",
+        "dash"
+      ],
+      "explanation": "Deduction is reasoning from premises to a conclusion. The other items are punctuation marks.",
+      "source": "thinksmart-editorial-v1",
+      "difficulty": "stretch"
+    },
+    {
+      "id": "connection-v1-022",
+      "kind": "connection",
+      "category": "Connections",
+      "concept": "connection-22",
+      "prompt": "Which item is a property of an argument's reasoning rather than its physical presentation?",
+      "correct": "validity",
+      "distractors": [
+        "font size",
+        "line spacing",
+        "page width"
+      ],
+      "explanation": "Validity concerns whether a conclusion follows from premises. It differs from the visual presentation and from whether the premises are actually true.",
+      "source": "thinksmart-editorial-v1",
+      "difficulty": "stretch"
+    },
+    {
+      "id": "connection-v1-023",
+      "kind": "connection",
+      "category": "Connections",
+      "concept": "connection-23",
+      "prompt": "Which word describes a cause rather than its result?",
+      "correct": "stimulus",
+      "distractors": [
+        "consequence",
+        "outcome",
+        "effect"
+      ],
+      "explanation": "A stimulus prompts a response. Consequence, outcome and effect describe results.",
+      "source": "thinksmart-editorial-v1",
+      "difficulty": "stretch"
+    },
+    {
+      "id": "connection-v1-024",
+      "kind": "connection",
+      "category": "Connections",
+      "concept": "connection-24",
+      "prompt": "Which word describes a cautious attitude towards a claim?",
+      "correct": "scepticism",
+      "distractors": [
+        "certainty",
+        "conviction",
+        "assurance"
+      ],
+      "explanation": "Scepticism involves doubt or questioning. The others express confidence or belief.",
+      "source": "thinksmart-editorial-v1",
+      "difficulty": "stretch"
+    }
+  ]
+}

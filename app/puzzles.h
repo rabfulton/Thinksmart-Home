@@ -5,6 +5,7 @@
 #include "crosswordgame.h"
 #include "synonymquiz.h"
 #include "wordfall.h"
+#include "twentyquestions.h"
 #include <QImage>
 #include <QJsonObject>
 #include <QQuickPaintedItem>
@@ -23,6 +24,7 @@ class PuzzlesClient : public QObject {
     Q_PROPERTY(CrosswordGame *codeword READ codeword CONSTANT)
     Q_PROPERTY(SynonymQuiz *synonyms READ synonyms CONSTANT)
     Q_PROPERTY(WordFall *fall READ fall CONSTANT)
+    Q_PROPERTY(TwentyQuestions *quiz READ quiz CONSTANT)
     Q_PROPERTY(QVariantList games READ games NOTIFY changed)
     Q_PROPERTY(bool ready READ ready NOTIFY changed)
     Q_PROPERTY(QString gameId READ gameId NOTIFY changed)
@@ -50,6 +52,7 @@ public:
     CrosswordGame *codeword();
     SynonymQuiz *synonyms();
     WordFall *fall();
+    TwentyQuestions *quiz();
     QVariantList games() const;
     Q_INVOKABLE void showSelection();
     QString gameId() const; QString title() const; int order() const;
