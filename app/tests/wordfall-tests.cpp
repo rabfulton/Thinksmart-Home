@@ -31,6 +31,12 @@ private slots:
         for(int i=0;i<26;++i){QVERIFY(counts[i]>0);if(i!='e'-'a')QVERIFY(counts[i]<counts['e'-'a']);}
         QVERIFY(WordFall::letterForRoll(-1).isNull());QVERIFY(WordFall::letterForRoll(9998).isNull());
     }
+    void britishEarntIsAccepted(){
+        seed(QString(56,'.')+"earnt...");WordFall game;game.setActive(true);QVERIFY(game.ready());
+        game.begin(56);for(int i=57;i<=60;++i)game.append(i);
+        QCOMPARE(game.word(),QString("EARNT"));game.submit();
+        QCOMPARE(game.tilesLeft(),0);QCOMPARE(game.score(),65);QVERIFY(game.finished());
+    }
     void wildcardProbabilityAndDictionaryMatching(){
         int wildcards=0;for(int roll=0;roll<64;++roll)wildcards+=WordFall::wildcardForRoll(roll);QCOMPARE(wildcards,3);
         QVERIFY(!WordFall::wildcardForRoll(-1));QVERIFY(!WordFall::wildcardForRoll(64));

@@ -2,13 +2,14 @@
   "version": 1,
   "answerVersion": "wordguess-v1",
   "sourceRevision": "1e5b7d3a72f47a71da5d28686c1dd4b397178485",
-  "wordCount": 127084,
-  "fiveLetterCount": 6958,
+  "wordCount": 127085,
+  "fiveLetterCount": 6959,
   "answerCount": 1878,
   "files": {
-    "english-gb.txt": "56432bcba20d588c81667242afd4dfb3444a64bbe4c920c9d53370d47069a362",
+    "english-gb.txt": "f817606c630c0689651af88c128c1c3e3e7f86a92eab580484e22737f204f1b8",
     "wordguess-v1.txt": "97d0a518b0e95d7f4ead08f128130dcbf46ee12ad4afc317ffed91b2bdf38981",
     "LICENSE": "71bffd4b74ad47fff01c8b3c666e77da92737854e568850d8728024e0a53f304",
-    "answer-policy.json": "d696b9bde724bd9a7a93af721ec1286e62ac4c2c625ffdee1ee6f6b78cfe6dbd"
+    "answer-policy.json": "d696b9bde724bd9a7a93af721ec1286e62ac4c2c625ffdee1ee6f6b78cfe6dbd",
+    "additions.json": "b57a0cd092b04e73f52296e386e0386ff4c3fe700593efcfe37c81e9ff575835"
   }
 }

@@ -4,6 +4,7 @@ Revision: 1e5b7d3a72f47a71da5d28686c1dd4b397178485
 Generated with tools/build-wordlists.py from source SQLite views.
 British B,Z spellings, variant level <= 1, general category, no abbreviations.
 Shared vocabulary: size <= 70, lowercase ASCII words of length 2–15.
+Reviewed additions: additions.json records dictionary references; these extend accepted words only.
 Answers: size <= 35 lemmas, five letters, usage filters and reviewed answer-policy.json exclusions.
 The v1 answer ordering is frozen for deterministic daily puzzles.
 These are generated word lists under the upstream permission notice in LICENSE.
