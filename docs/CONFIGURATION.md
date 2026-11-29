@@ -120,7 +120,7 @@ model to an empty string to avoid Realtime transcription, or set `recentContext`
 to false to disable recent history entirely. No extra summarising model is used.
 Sheila can list/add/patch/remove learned entries; Assistant settings has a confirmed
 **Reset memory** button. This is separate from your SSH-edited household file.
-See [voice memory](VOICE.md#continuity-between-conversations) for the format and limits.
+See [voice memory](VOICE.md#recent-context-and-learned-memory) for the format and limits.
 
 Themes, notes, routines and schedules live in
 `/var/lib/thinksmart-home/personal/`. They can be edited by the built-in assistant

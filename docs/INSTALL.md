@@ -121,8 +121,8 @@ runtime check; use `ldd` on the staged binary on the device.
 - **Screen Cast:** follow [MIRACAST.md](MIRACAST.md) after installing the launcher.
   The optional receiver uses Wi-Fi Direct and temporarily pauses normal Wi-Fi;
   phone disconnect or Stop restores it. No casting backend starts while idle.
-- **Games:** follow the [Games guide](GAMES.md), which includes tested titles and
-  a Celeste Classic walkthrough. Select local builds in `private/games.json`;
+- **Games:** follow the [Games guide](GAMES.md) for selection and setup. Select
+  local builds in the configured private directory's `games.json`;
   game binaries and ROMs are not bundled with the dashboard.
 - **VRM/media:** create the selected private JSON files from the templates. Deploy
   them with `tools/install-vrm-config.sh` and `tools/install-media-config.sh`.

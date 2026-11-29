@@ -52,6 +52,11 @@ Use this repository's scripts and record the configuration you actually install.
   tools/check-public.py on the actual export and review included binary assets.
   See docs/GIT-WORKFLOW.md.
 
+Documentation must respect the reader's task and time. Keep one canonical
+procedure and link to it; use Development for build/test commands and code/tests
+for algorithm details. Do not add task histories, test-case inventories or asset
+generation prompts to user guides. Remove superseded or redundant material.
+
 Detailed guides live in docs/. Keep README concise: description, screenshots,
 copyable starting prompt and links. Use demonstration data for public screenshots.
 

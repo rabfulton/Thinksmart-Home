@@ -22,7 +22,7 @@ through display sleep and UI restarts while the device has network connectivity.
 | `/var/lib/thinksmart-home/.config/ThinkSmart/Home.conf` | Saved theme, volume, display, model/personality and per-model voice preferences |
 | `/etc/thinksmart/radio-catalog.json` | Curated stations/genres |
 | `/etc/thinksmart/stations.json` | Default/legacy radio URLs |
-| `/var/lib/thinksmart-home/personal/memory.md` | Agent-managed learned facts; mode 600, 8 KiB / 32 entries. Reset in Assistant settings; [format](VOICE.md#continuity-between-conversations) |
+| `/var/lib/thinksmart-home/personal/memory.md` | Agent-managed learned facts; mode 600, 8 KiB / 32 entries. Reset in Assistant settings; [format](VOICE.md#recent-context-and-learned-memory) |
 | `/var/lib/thinksmart-home/personal/` | Editable themes, notes, routines and schedules; see [personal actions](PERSONAL.md) |
 | `/usr/local/share/thinksmart/voice-previews/` | Optional local WAV previews |
 | `/etc/asound.conf`, `/etc/thinksmart/shared-audio/` | Audio routing and PipeWire graph |
