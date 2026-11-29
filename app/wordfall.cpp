@@ -12,6 +12,15 @@
 #include <cmath>
 #include <QLineF>
 
+namespace {
+// Rounded English-text frequencies (hundredths of a percent), A-Z.
+// Peter Norvig, "English Letter Frequency Counts: Mayzner Revisited":
+// https://www.norvig.com/mayzner.html
+constexpr int letterWeights[]{804,148,334,382,1249,240,187,505,757,16,54,407,251,
+                              723,764,214,12,628,651,928,273,105,168,23,166,9};
+constexpr int totalLetterWeight(){int total=0;for(int weight:letterWeights)total+=weight;return total;}
+}
+
 WordFall::WordFall(QObject *parent):QObject(parent),m_timer(new QTimer(this)){
     m_timer->setInterval(3000);connect(m_timer,&QTimer::timeout,this,&WordFall::dropLetter);
 }
@@ -26,9 +35,13 @@ int WordFall::wordScore(const QString &word){
     int total=0;for(QChar c:word){const int value=letterValue(c);if(!value)return 0;total+=value;}
     return total*qMax(1,int(word.size())-2);
 }
+QChar WordFall::letterForRoll(int roll){
+    if(roll<0)return {};
+    for(int i=0;i<26;++i){if(roll<letterWeights[i])return QChar::fromLatin1(char('a'+i));roll-=letterWeights[i];}
+    return {};
+}
 QChar WordFall::randomLetter(){
-    static const QString bag="aaaaaaaaabbccddddeeeeeeeeeeeeffggghhiiiiiiiiijkllllmmnnnnnnooooooooppqrrrrrrssssssttttttttuuuuvvwwxyyz";
-    return bag[QRandomGenerator::global()->bounded(int(bag.size()))];
+    return letterForRoll(QRandomGenerator::global()->bounded(totalLetterWeight()));
 }
 QString WordFall::freshBoard(bool endless){
     QString board(64,'.');for(int i=endless?40:0;i<64;++i)board[i]=randomLetter();

@@ -18,6 +18,11 @@ drivers, models or linked libraries. Preserve their notices when redistributing.
 | `app/iptv-stations.json` | IPTV-org channel/stream metadata and links; CC0-1.0 | [IPTV-org](https://github.com/iptv-org/iptv), [API](https://github.com/iptv-org/api); no television content bundled |
 | `app/assets/chess/` | Colin M. L. Burnett chess artwork; selected BSD-3-Clause terms | [LICENSE and source links](app/assets/chess/LICENSE) |
 
+Word Fall letter sampling uses rounded letter-frequency statistics from
+[English Letter Frequency Counts: Mayzner Revisited](https://www.norvig.com/mayzner.html)
+by Peter Norvig, based on English Google Books word counts. The sampling
+implementation is original project code.
+
 ## Dependencies fetched or installed separately
 
 - **Optional games:** checksum-pinned build recipes download Hydra Castle Labyrinth

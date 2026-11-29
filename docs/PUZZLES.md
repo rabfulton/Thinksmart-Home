@@ -128,6 +128,15 @@ and the remaining letters fall straight down within their columns. Invalid words
 not change the board or score. The selection shows its points before submitting.
 Repeated words are allowed when formed from different tiles.
 
+New tiles use weighted English-text letter frequencies from
+[Peter Norvig's corpus analysis](https://www.norvig.com/mayzner.html): E is about
+12.49%, Q 0.12%, and A/E/I/O/U together about 38.5%. Each random tile is drawn
+independently, so a small board can differ from these averages. The same weights
+apply to new boards in both modes and incoming Endless tiles. Starting boards
+also include a guaranteed five-letter word to keep them playable, which slightly
+affects their overall letter mix. Existing saved boards and Retry retain their
+original tiles; Shuffle only rearranges them.
+
 **Clear** is the default on first play: start with 64 letters and clear as much of the
 board as possible. There are no replacement tiles. **Retry** restores the exact starting
 board with a fresh score; **New** generates a different board. Both ask for confirmation

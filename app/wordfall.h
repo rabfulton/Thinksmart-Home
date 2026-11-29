@@ -66,6 +66,7 @@ signals:
 private slots:
     void dropLetter();
 private:
+    friend class WordFallTests;
     struct State {QString board,lastWord;int score=0,lastPoints=0,words=0;bool over=false;};
     struct Session {State state;QString initial;QList<State> undo;int best=0;qint64 activeMs=0;bool ready=false;};
     std::array<Session,2> m_sessions;
@@ -92,6 +93,7 @@ private:
     void load();
     void save();
     static QChar randomLetter();
+    static QChar letterForRoll(int roll);
     static QString freshBoard(bool endless);
     static void compact(QString &board);
     static QList<int> findWord(const QString &board);

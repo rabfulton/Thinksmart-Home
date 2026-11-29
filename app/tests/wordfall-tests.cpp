@@ -18,6 +18,18 @@ private slots:
     void init(){
         QVERIFY(dir.isValid());QDir(dir.filePath("puzzles")).removeRecursively();qputenv("THINKSMART_PUZZLES_DIR",dir.filePath("puzzles").toUtf8());qputenv("THINKSMART_DEVICE_CONFIG",dir.filePath("device.json").toUtf8());qputenv("THINKSMART_DASHBOARD_CONFIG",dir.filePath("dashboard.json").toUtf8());write(DeviceConfig::path(),R"({"modules":{"puzzles":true}})");DeviceConfig::reload();
     }
+    void lettersFollowEnglishTextFrequencies(){
+        // Enumerate every equally likely roll: exact probabilities, no random/flaky sampling.
+        std::array<int,26> counts{};
+        for(int roll=0;roll<9998;++roll){
+            const auto letter=WordFall::letterForRoll(roll);QVERIFY(letter>='a'&&letter<='z');
+            ++counts[letter.unicode()-'a'];
+        }
+        QCOMPARE(counts['e'-'a'],1249);QCOMPARE(counts['q'-'a'],12);QCOMPARE(counts['z'-'a'],9);
+        int vowels=0;for(QChar c:QStringLiteral("aeiou"))vowels+=counts[c.unicode()-'a'];QCOMPARE(vowels,3847);
+        for(int i=0;i<26;++i){QVERIFY(counts[i]>0);if(i!='e'-'a')QVERIFY(counts[i]<counts['e'-'a']);}
+        QVERIFY(WordFall::letterForRoll(-1).isNull());QVERIFY(WordFall::letterForRoll(9998).isNull());
+    }
     void disabledIsInertAndClearStartsPlayable(){
         write(DeviceConfig::path(),"{}");DeviceConfig::reload();WordFall disabled;disabled.setActive(true);disabled.newGame();disabled.setEndless(true);disabled.hint();QVERIFY(!disabled.ready());QVERIFY(!QFile::exists(WordGameData::savePath("wordfall")));QVERIFY(!disabled.findChild<QTimer *>()->isActive());
         write(DeviceConfig::path(),R"({"modules":{"puzzles":true}})");DeviceConfig::reload();WordFall game;game.setActive(true);QVERIFY(game.ready());QVERIFY(!game.endless());QCOMPARE(game.tilesLeft(),64);QVERIFY(!game.finished());QVERIFY(!game.findChild<QTimer *>()->isActive());game.hint();QVERIFY(game.word().size()>=3);

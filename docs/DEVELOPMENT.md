@@ -427,6 +427,7 @@ full source dictionaries remain on the build host.
 
 
 `wordfall-tests` covers letter/length scoring, exact gravity order, diagonal tracing,
+English-frequency sampling (exhaustive probability checks without random tests),
 backtracking and tile-reuse limits, rejected words, Undo/Retry, saved games, independent
 Clear/Endless modes, timer guards, top-out and malformed-save preservation. Timer
 ticks are invoked directly in local tests; no timed gameplay or network is required.
