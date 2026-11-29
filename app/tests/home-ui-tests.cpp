@@ -519,11 +519,11 @@ exec sleep 20
         for(const auto &size:{QSize(1280,800),QSize(800,1280)}){
             window->resize(size);QTest::qWait(100);if(game->endless())click("fallClearMode");
             auto rect=[&](const char *name){auto item=qobject_cast<QQuickItem *>(object(name));return item?item->mapRectToScene(QRectF(0,0,item->width(),item->height())):QRectF();};
-            for(const auto *name:{"fallBack","fallKeepAwake","fallClearMode","fallEndlessMode","fallNew","fallRetry","fallUndo","fallHint","fallShuffle","fallEnter"}){QVERIFY(QRectF(0,0,window->width(),window->height()).contains(rect(name)));}
+            for(const auto *name:{"fallBack","fallKeepAwake","fallClearMode","fallEndlessMode","fallTitanMode","fallNew","fallRetry","fallUndo","fallHint","fallShuffle","fallEnter"}){QVERIFY(QRectF(0,0,window->width(),window->height()).contains(rect(name)));}
             auto equalButtons=[&](const QStringList &names){for(const auto &name:names){QTRY_VERIFY(qAbs(rect(name.toUtf8().constData()).width()-rect(names[0].toUtf8().constData()).width())<=1);QCOMPARE(rect(name.toUtf8().constData()).height(),rect(names[0].toUtf8().constData()).height());}};
             QCOMPARE(object("fallClearMode")->property("text").toString(),QString("Normal"));
-            equalButtons({"fallClearMode","fallEndlessMode"});equalButtons({"fallNew","fallRetry"});equalButtons({"fallUndo","fallHint","fallShuffle"});
-            QTRY_VERIFY(qAbs(rect("fallNew").width()-rect("fallClearMode").width())<=1);
+            equalButtons({"fallClearMode","fallEndlessMode","fallTitanMode"});equalButtons({"fallNew","fallRetry"});equalButtons({"fallUndo","fallHint","fallShuffle"});
+            QTRY_VERIFY(qAbs(rect("fallNew").left()-rect("fallClearMode").left())<=1);QTRY_VERIFY(qAbs(rect("fallRetry").right()-rect("fallTitanMode").right())<=1);
             click("fallHint");QVERIFY(game->word().size()>=3);const int expectedPoints=game->selectionScore();const auto path=game->selection();QVERIFY(path.size()>=3);QVERIFY(rect(("fallCell_"+QString::number(path[0].toInt())).toUtf8().constData()).width()>=44);game->cancel();
             auto point=[&](int i){const auto name=("fallCell_"+QString::number(i)).toUtf8();return rect(name.constData()).center().toPoint();};
             QTest::mousePress(window,Qt::LeftButton,Qt::NoModifier,point(path[0].toInt()));for(int i=1;i<path.size();++i)QTest::mouseMove(window,point(path[i].toInt()),20);QTest::mouseRelease(window,Qt::LeftButton,Qt::NoModifier,point(path.last().toInt()));QCOMPARE(game->score(),expectedPoints);QVERIFY(game->tilesLeft()<64);
@@ -537,6 +537,27 @@ exec sleep 20
             click("fallBack");QVERIFY(client->choosing());QVERIFY(game->paused());QVERIFY(!screen->idleInhibited());QCOMPARE(client->games()[0].toMap().value("id").toString(),QString("wordfall"));client->selectGame("wordfall");QTest::qWait(60);
         }
         click("fallBack");click("puzzlesBack");QVERIFY(!client->active());
+    }
+    void puzzlesWordFallTitanAndModeGoals(){
+        const auto initial=QString(48,'.')+"cat.....planet..";QDir().mkpath(directory.filePath("puzzles"));
+        const QJsonObject state{{"board",initial},{"score",0},{"lastWord",""},{"lastPoints",0},{"words",0},{"over",false}};
+        auto round=[&](int best){return QJsonObject{{"initial",initial},{"best",best},{"state",state},{"undo",QJsonArray()}};};
+        write("puzzles/wordfall.json",QJsonDocument(QJsonObject{{"version",3},{"mode","clear"},{"clear",round(11)},{"endless",round(22)},{"titan",round(0)}}).toJson());
+        screen->wake();media->openApplication("puzzles");auto client=media->puzzles();client->selectGame("wordfall");QTRY_VERIFY(client->ready());auto game=client->fall();
+        for(const auto &theme:{"spring","dusk"})for(const auto &size:{QSize(1280,800),QSize(800,1280)}){
+            media->setTheme(theme);window->resize(size);game->setMode("clear");QTest::qWait(80);
+            QTRY_VERIFY(object("fallInstructions")->property("text").toString().startsWith("Normal:"));QCOMPARE(game->best(),11);
+            click("fallEndlessMode");QTRY_VERIFY(object("fallInstructions")->property("text").toString().startsWith("Endless:"));QCOMPARE(game->best(),22);
+            click("fallTitanMode");game->retry();QTRY_VERIFY(object("fallInstructions")->property("text").toString().startsWith("Titan:"));QVERIFY(game->titan());QVERIFY(!object("fallPause")->property("visible").toBool());
+            QTRY_COMPARE(object("fallScoreLabel")->property("text").toString(),QString("LONGEST"));
+            auto tap=[&](int index){const auto name=("fallCell_"+QString::number(index)).toUtf8();auto cell=qobject_cast<QQuickItem *>(object(name.constData()));QVERIFY(cell);QTest::mouseClick(window,Qt::LeftButton,Qt::NoModifier,cell->mapToScene(QPointF(cell->width()/2,cell->height()/2)).toPoint());};
+            for(int i=56;i<=61;++i)tap(i);QCOMPARE(game->word(),QString("PLANET"));QTRY_COMPARE(object("fallSelectionScore")->property("text").toString(),QString("6 letters"));click("fallEnter");QCOMPARE(game->score(),6);
+            for(int i=56;i<=58;++i)tap(i);click("fallEnter");QCOMPARE(game->score(),6);QCOMPARE(game->best(),6);QTRY_COMPARE(object("fallCurrentScore")->property("text").toString(),QString("6"));
+            QVERIFY(object("fallInstructions")->property("text").toString().startsWith("Titan:"));click("fallUndo");QCOMPARE(game->score(),6);
+            click("fallRetry");QTest::qWait(50);click("fallConfirm");QCOMPARE(game->score(),0);QCOMPARE(game->best(),6);
+        }
+        game->newGame();const auto capture=qEnvironmentVariable("THINKSMART_CAPTURE_DIR");
+        if(!capture.isEmpty())for(const auto &size:{QSize(1280,800),QSize(800,1280)}){window->resize(size);QTest::qWait(100);QDir().mkpath(capture);QVERIFY(window->grabWindow().save(capture+QString("/titan-%1.png").arg(size.width())));}
     }
     void puzzlesWordFallWildcardsTouchAndThemes(){
         const auto initial=QString(56,'.')+"c*t.....";QDir().mkpath(directory.filePath("puzzles"));

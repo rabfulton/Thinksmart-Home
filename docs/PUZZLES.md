@@ -140,12 +140,13 @@ also include a guaranteed five-letter word to keep them playable, which slightly
 affects their overall letter mix. Existing saved boards and Retry retain their
 original tiles; Shuffle only rearranges them.
 
-**★ wildcards** can stand for any one letter and are worth zero points. The
+**★ wildcards** can stand for any one letter. They contribute zero letter points
+in Normal/Endless and count as one letter in Titan. The
 selected word resolves automatically to a valid spelling; if several match,
 the first in dictionary order is shown. Word length still includes wildcard
 tiles. A selection with no matching word is rejected without spending tiles.
 Each starting tile has an independent **3/64 chance (about 4.69%)** of being a
-wildcard: Normal averages three per 64-tile board, while the 24-tile Endless start
+wildcard: Normal and Titan average three per 64-tile board, while the 24-tile Endless start
 averages 1.125. Incoming Endless tiles use the same chance. Wildcards are applied
 after the guaranteed starting word so all starting tiles have equal chances.
 The remaining ordinary tiles retain the English-frequency distribution above.
@@ -164,17 +165,27 @@ reset it. A stack reaching the top ends the game.
 **Pause**, leaving the game, screen sleep and opening Help pause it. New/Retry confirms
 while paused. Falling also waits while a word is being traced, so tiles cannot change
 under a finger. Switching modes or reopening the app always leaves Endless paused;
-there is no catch-up of missed drops. Each mode retains its own board and best score. Renaming Clear to Normal preserves existing progress and best scores.
+there is no catch-up of missed drops. Normal, Endless and Titan each retain their own board and best score. Renaming Clear to Normal preserves existing progress and best scores.
+
+**Titan** starts with a full 64-tile board and no incoming letters. Make the
+longest word you can: the round score is the length of your longest accepted
+word, from 3 to 15 letters. A six-letter word sets the score to 6; a subsequent
+three-letter word clears space while the score stays 6. Every wildcard counts as
+one letter in Titan. Letter point values are hidden in this mode. Undo restores
+the earlier round score; Retry/New reset it while keeping Titan's separate best.
+
+The text beneath the controls always explains the selected mode's goal. Hints,
+last-word results and errors appear separately so they do not replace that goal.
 
 **Hint** selects an available word; **Enter** clears it. **Shuffle** rearranges only the
 remaining letters without adding any, and pauses Endless. **Undo** restores the previous
 board and score, including falling-letter turns, and pauses Endless; best scores remain.
 Up to 32 turns per mode are saved. All progress saves automatically and works offline.
-Word Fall saves use version 2 to preserve wildcard scoring. Existing version-1
-games load with their original letters and scores; keep a pre-upgrade save backup
-if rolling back to a version of the app without wildcard support.
+Word Fall saves use version 3 for the third mode and its length-based scoring.
+Existing version-1/2 games load with their original Normal/Endless letters and
+scores. Keep a pre-upgrade save backup when rolling back to an app without Titan.
 
-Letter values: A/E/I/L/N/O/R/S/T/U = 1; D/G = 2; B/C/M/P = 3; F/H/V/W/Y = 4;
+Normal/Endless letter values: A/E/I/L/N/O/R/S/T/U = 1; D/G = 2; B/C/M/P = 3; F/H/V/W/Y = 4;
 K = 5; J/X = 8; Q/Z = 10. **Word score = total letter values × (length − 2)**, so
 long words and difficult letters earn more. For example, CAT scores 5 and QUIZ scores 44.
 Word Fall reuses the existing shared vocabulary and compact prefix lookup; it adds no

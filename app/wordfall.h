@@ -11,6 +11,8 @@ class WordFall : public QObject {
     Q_OBJECT
     Q_PROPERTY(bool ready READ ready NOTIFY changed)
     Q_PROPERTY(bool endless READ endless WRITE setEndless NOTIFY changed)
+    Q_PROPERTY(QString mode READ mode WRITE setMode NOTIFY changed)
+    Q_PROPERTY(bool titan READ titan NOTIFY changed)
     Q_PROPERTY(bool paused READ paused WRITE setPaused NOTIFY changed)
     Q_PROPERTY(bool finished READ finished NOTIFY changed)
     Q_PROPERTY(bool canUndo READ canUndo NOTIFY changed)
@@ -22,6 +24,7 @@ class WordFall : public QObject {
     Q_PROPERTY(int selectionScore READ selectionScore NOTIFY changed)
     Q_PROPERTY(QString status READ status NOTIFY changed)
     Q_PROPERTY(QString message READ message NOTIFY changed)
+    Q_PROPERTY(QString instructions READ instructions NOTIFY changed)
     Q_PROPERTY(QString error READ error NOTIFY changed)
     Q_PROPERTY(QVariantList cells READ cells NOTIFY changed)
     Q_PROPERTY(QVariantList selection READ selection NOTIFY changed)
@@ -29,7 +32,10 @@ public:
     explicit WordFall(QObject *parent=nullptr);
     void setActive(bool active);
     bool ready()const{return current().ready&&!m_invalid;}
-    bool endless()const{return m_endless;}
+    bool endless()const;
+    bool titan()const;
+    QString mode()const;
+    void setMode(const QString &value);
     void setEndless(bool value);
     bool paused()const{return m_paused;}
     void setPaused(bool value);
@@ -40,9 +46,10 @@ public:
     int best()const{return current().best;}
     int tilesLeft()const{return current().state.board.size()-current().state.board.count('.');}
     QString word()const;
-    int selectionScore()const{return wordScore(selectionPattern());}
+    int selectionScore()const{return titan()?(m_path.size()>=3?int(m_path.size()):0):wordScore(selectionPattern());}
     QString status()const;
     QString message()const;
+    QString instructions()const;
     QString error()const{return m_error;}
     QVariantList cells()const;
     QVariantList selection()const;
@@ -69,7 +76,9 @@ private:
     friend class WordFallTests;
     struct State {QString board,lastWord,lastPattern;int score=0,lastPoints=0,words=0;bool over=false;};
     struct Session {State state;QString initial;QList<State> undo;int best=0;qint64 activeMs=0;bool ready=false;};
-    std::array<Session,2> m_sessions;
+    enum class Mode {Normal,Endless,Titan};
+    std::array<Session,3> m_sessions;
+    Mode m_mode=Mode::Normal;
     QList<int> m_path,m_available;
     QTimer *m_timer;
     QElapsedTimer m_playClock;
@@ -77,11 +86,11 @@ private:
     QPoint m_pendingStep;
     int m_pressedIndex=-1,m_dragSteps=0;
     bool m_pointerDown=false,m_dragging=false;
-    bool m_active=false,m_loaded=false,m_invalid=false,m_endless=false,m_paused=true;
+    bool m_active=false,m_loaded=false,m_invalid=false,m_paused=true;
     QString m_error,m_notice;
     mutable QString m_matchPattern,m_matchWord;
-    Session &current(){return m_sessions[m_endless?1:0];}
-    const Session &current()const{return m_sessions[m_endless?1:0];}
+    Session &current(){return m_sessions[int(m_mode)];}
+    const Session &current()const{return m_sessions[int(m_mode)];}
     bool allowed()const;
     bool playing()const;
     void refresh();
@@ -103,5 +112,5 @@ private:
     static QList<int> findWord(const QString &board);
     static bool validBoard(const QString &board);
     static QJsonObject encode(const State &state);
-    static bool decode(const QJsonObject &json,State &state);
+    static bool decode(const QJsonObject &json,State &state,bool titan=false);
 };

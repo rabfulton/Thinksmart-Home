@@ -435,7 +435,7 @@ English-frequency sampling (exhaustive probability checks without random tests),
 wildcard probability/matching, zero-point scoring, old-save migration and
 wildcard Undo/Retry/resume,
 backtracking and tile-reuse limits, rejected words, Undo/Retry, saved games, independent
-Normal/Endless modes, timer guards, top-out and malformed-save preservation. Timer
+Normal/Endless/Titan modes, timer guards, top-out and malformed-save preservation. Timer
 ticks are invoked directly in local tests; no timed gameplay or network is required.
 `home-ui-tests puzzlesWordFallTouchAndLayout` checks real drag selection, score changes,
 New/Retry controls, mode switching, pause and lock release in both orientations.
@@ -452,3 +452,9 @@ off-centre horizontal/vertical starts, rapid strokes, direction changes, tap edi
 and backtracking. `puzzlesWordFallDiagonalJitterAndTapEditing` routes actual pointer
 events through QML in both orientations. Speed tests seed elapsed active time to
 verify the ramp, persistence, pause and Retry without waiting for timed gameplay.
+
+Titan regressions cover longest-word scoring (including wildcards), shorter words
+without score accumulation, separate mode bests, legacy-save loading, Undo/Retry
+and the absence of falling tiles. `puzzlesWordFallTitanAndModeGoals` tests the
+third mode, letter-count preview and changing goal text in both orientations
+and two themes.

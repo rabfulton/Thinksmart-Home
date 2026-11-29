@@ -164,7 +164,7 @@ WordFall *PuzzlesClient::fall(){return &d->fall;}
 QVariantList PuzzlesClient::games()const{
     auto order=d->recent;for(const auto &name:gameIds)if(!order.contains(name))order<<name;
     const QStringList titles{"Sudoku","Keen","2048","Net","Word Guess","Letter Links","Codeword","Synonyms","Word Fall"};
-    const QStringList descriptions{"Classic number logic","Arithmetic cages","Swipe, combine and reach 2048","Turn tiles to connect the network","Five letters · six tries · helpful hints","Six letters · interlocking words · bonus finds","Crack the alphabet · matching numbers share a letter","Choose the synonym · four choices · learn meanings","Trace words · falling tiles · clear or endless"};
+    const QStringList descriptions{"Classic number logic","Arithmetic cages","Swipe, combine and reach 2048","Turn tiles to connect the network","Five letters · six tries · helpful hints","Six letters · interlocking words · bonus finds","Crack the alphabet · matching numbers share a letter","Choose the synonym · four choices · learn meanings","Trace words · Normal, Endless or Titan"};
     const QStringList badges{"1–9","6×6","2048","NET","A–Z","LINK","123","Aa","FALL"};
     QVariantList list;for(const auto &name:order){int i=gameIndex(name);if(i<0)continue;list<<QVariantMap{{"id",name},{"title",titles[i]},{"description",descriptions[i]},{"badge",badges[i]}};}return list;
 }

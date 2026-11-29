@@ -49,7 +49,7 @@ private slots:
         const auto initial=QString(56,'.')+"c*t.....";seed(initial);WordFall game;game.setActive(true);QVERIFY(game.ready());QVERIFY(!game.finished());
         QVERIFY(game.cells()[57].toMap().value("wildcard").toBool());QCOMPARE(game.cells()[57].toMap().value("value").toInt(),0);
         game.tap(56);game.tap(57);game.tap(58);QVERIFY(EnglishWords::instance().contains(game.word().toLower()));QVERIFY(!game.word().contains('*'));QCOMPARE(game.selectionScore(),4);
-        game.submit();QCOMPARE(game.score(),4);QCOMPARE(game.tilesLeft(),0);QVERIFY(game.finished());QCOMPARE(saved().value("version").toInt(),2);
+        game.submit();QCOMPARE(game.score(),4);QCOMPARE(game.tilesLeft(),0);QVERIFY(game.finished());QCOMPARE(saved().value("version").toInt(),3);
         QCOMPARE(saved().value("clear").toObject().value("state").toObject().value("lastPattern").toString(),QString("c*t"));
         game.setActive(false);WordFall restored;restored.setActive(true);QVERIFY(restored.ready());QCOMPARE(restored.score(),4);
         restored.undo();QCOMPARE(board(),initial);QCOMPARE(restored.score(),0);restored.hint();QCOMPARE(restored.selectionScore(),4);QVERIFY(!restored.word().contains('*'));
@@ -73,10 +73,44 @@ private slots:
         seed(QString(56,'.')+"cat.....");auto json=saved();auto round=json.value("clear").toObject(),last=round.value("state").toObject();
         last.insert("lastWord","dog");last.insert("lastPoints",5);last.insert("score",5);last.insert("words",1);round.insert("state",last);round.insert("best",5);json.insert("clear",round);
         write(WordGameData::savePath("wordfall"),QJsonDocument(json).toJson());WordFall game;game.setActive(true);QVERIFY(game.ready());QCOMPARE(game.score(),5);
-        game.tap(56);game.tap(57);game.tap(58);game.submit();QCOMPARE(game.score(),10);QCOMPARE(saved().value("version").toInt(),2);
+        game.tap(56);game.tap(57);game.tap(58);game.submit();QCOMPARE(game.score(),10);QCOMPARE(saved().value("version").toInt(),3);
+    }
+    void titanScoresLongestWordAndRetainsItsOwnProgress(){
+        const auto initial=QString(48,'.')+"cat.....planet..";
+        QDir().mkpath(dir.filePath("puzzles"));const QJsonObject round{{"initial",initial},{"best",0},{"state",state(initial)},{"undo",QJsonArray()}};
+        write(WordGameData::savePath("wordfall"),QJsonDocument(QJsonObject{{"version",3},{"mode","titan"},{"titan",round}}).toJson());
+        WordFall game;game.setActive(true);QVERIFY(game.ready());QVERIFY(game.titan());QVERIFY(!game.endless());QVERIFY(game.instructions().startsWith("Titan:"));
+        QVERIFY(!game.findChild<QTimer *>()->isActive());const auto before=saved();QMetaObject::invokeMethod(&game,"dropLetter");QCOMPARE(saved(),before);
+        game.begin(56);for(int i=57;i<=61;++i)game.append(i);QCOMPARE(game.word(),QString("PLANET"));QCOMPARE(game.selectionScore(),6);game.submit();QCOMPARE(game.score(),6);QCOMPARE(game.best(),6);
+        game.begin(56);game.append(57);game.append(58);QCOMPARE(game.word(),QString("CAT"));QCOMPARE(game.selectionScore(),3);game.submit();QCOMPARE(game.score(),6);QVERIFY(game.message().contains("Board cleared"));QVERIFY(game.finished());
+        game.setActive(false);WordFall restored;restored.setActive(true);QVERIFY(restored.titan());QCOMPARE(restored.score(),6);QCOMPARE(restored.best(),6);
+        restored.undo();QCOMPARE(restored.score(),6);QCOMPARE(restored.tilesLeft(),3);restored.undo();QCOMPARE(restored.score(),0);QCOMPARE(restored.best(),6);
+        restored.retry();QCOMPARE(board("titan"),initial);QCOMPARE(restored.score(),0);QCOMPARE(restored.best(),6);
+        restored.newGame();QCOMPARE(restored.tilesLeft(),64);QCOMPARE(restored.score(),0);QCOMPARE(restored.best(),6);
+        restored.setMode("endless");QCOMPARE(restored.best(),0);QVERIFY(restored.instructions().startsWith("Endless:"));restored.setMode("clear");QCOMPARE(restored.best(),0);QVERIFY(restored.instructions().startsWith("Normal:"));
+        restored.setMode("titan");QCOMPARE(restored.best(),6);restored.setMode("unknown");QVERIFY(restored.titan());
+    }
+    void titanWildcardsCountLettersAndScoresAreValidated(){
+        const auto initial=QString(56,'.')+"c*t.....";QDir().mkpath(dir.filePath("puzzles"));
+        const QJsonObject round{{"initial",initial},{"best",0},{"state",state(initial)},{"undo",QJsonArray()}};
+        write(WordGameData::savePath("wordfall"),QJsonDocument(QJsonObject{{"version",3},{"mode","titan"},{"titan",round}}).toJson());
+        WordFall game;game.setActive(true);game.hint();QCOMPARE(game.selectionScore(),3);QVERIFY(game.message().contains("3 letters"));QVERIFY(game.instructions().startsWith("Titan:"));game.submit();QCOMPARE(game.score(),3);game.setActive(false);
+        WordFall restored;restored.setActive(true);QVERIFY(restored.ready());QCOMPARE(restored.best(),3);restored.setActive(false);
+        auto json=saved();auto session=json.value("titan").toObject(),last=session.value("state").toObject();last.insert("lastPoints",4);session.insert("state",last);json.insert("titan",session);
+        const auto damaged=QJsonDocument(json).toJson();write(WordGameData::savePath("wordfall"),damaged);WordFall rejected;rejected.setActive(true);QVERIFY(!rejected.ready());
+        QFile f(WordGameData::savePath("wordfall"));QVERIFY(f.open(QIODevice::ReadOnly));QCOMPARE(f.readAll(),damaged);
+    }
+    void versionTwoScoresSurviveAddingTitan(){
+        const auto initial=QString(56,'.')+"cat.....";seed(initial);auto json=saved();json.insert("version",2);
+        auto normal=json.value("clear").toObject();normal.insert("best",214);json.insert("clear",normal);
+        auto endless=normal;endless.insert("best",321);json.insert("endless",endless);
+        write(WordGameData::savePath("wordfall"),QJsonDocument(json).toJson());WordFall game;game.setActive(true);QCOMPARE(game.best(),214);
+        game.setMode("titan");QCOMPARE(game.best(),0);game.hint();const int longest=game.word().size();game.submit();QCOMPARE(game.best(),longest);
+        game.setMode("endless");QCOMPARE(game.best(),321);game.setMode("clear");QCOMPARE(game.best(),214);game.setActive(false);
+        WordFall restored;restored.setActive(true);QCOMPARE(restored.best(),214);restored.setMode("endless");QCOMPARE(restored.best(),321);restored.setMode("titan");QCOMPARE(restored.best(),longest);
     }
     void disabledIsInertAndClearStartsPlayable(){
-        write(DeviceConfig::path(),"{}");DeviceConfig::reload();WordFall disabled;disabled.setActive(true);disabled.newGame();disabled.setEndless(true);disabled.hint();QVERIFY(!disabled.ready());QVERIFY(!QFile::exists(WordGameData::savePath("wordfall")));QVERIFY(!disabled.findChild<QTimer *>()->isActive());
+        write(DeviceConfig::path(),"{}");DeviceConfig::reload();WordFall disabled;disabled.setActive(true);disabled.newGame();disabled.setEndless(true);disabled.setMode("titan");disabled.hint();QCOMPARE(disabled.mode(),QString("clear"));QVERIFY(!disabled.ready());QVERIFY(!QFile::exists(WordGameData::savePath("wordfall")));QVERIFY(!disabled.findChild<QTimer *>()->isActive());
         write(DeviceConfig::path(),R"({"modules":{"puzzles":true}})");DeviceConfig::reload();WordFall game;game.setActive(true);QVERIFY(game.ready());QVERIFY(!game.endless());QCOMPARE(game.tilesLeft(),64);QVERIFY(!game.finished());QVERIFY(!game.findChild<QTimer *>()->isActive());game.hint();QVERIFY(game.word().size()>=3);
     }
     void scoringGravityUndoRetryAndResume(){

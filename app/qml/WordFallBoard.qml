@@ -21,8 +21,8 @@ Item {
                     color: !modelData.letter.length ? Theme.surface : modelData.selected ? Theme.accent : Theme.raised
                     border.color: modelData.selected ? Theme.accent : modelData.wildcard ? Theme.secondary : Theme.border; border.width: modelData.letter.length ? 1 : 0
                     Text { objectName: "fallGlyph_" + index; anchors.centerIn: parent; text: modelData.wildcard ? "★" : modelData.letter; color: modelData.selected ? Theme.accentInk : modelData.wildcard ? Theme.secondary : Theme.ink; font.family: Theme.font; font.pixelSize: board.tile * .48; font.weight: Font.DemiBold }
-                    Text { anchors.right: parent.right; anchors.bottom: parent.bottom; anchors.margins: 6; visible: modelData.letter.length; text: modelData.value; color: modelData.selected ? Theme.accentInk : Theme.muted; font.pixelSize: Math.max(12, board.tile * .2) }
-                    Accessible.name: modelData.wildcard ? "Wildcard, any letter, zero points" : modelData.letter.length ? modelData.letter + ", " + modelData.value + " points" : "Empty square"
+                    Text { anchors.right: parent.right; anchors.bottom: parent.bottom; anchors.margins: 6; visible: modelData.letter.length && !board.game.titan; text: modelData.value; color: modelData.selected ? Theme.accentInk : Theme.muted; font.pixelSize: Math.max(12, board.tile * .2) }
+                    Accessible.name: modelData.wildcard ? (board.game.titan ? "Wildcard, any letter" : "Wildcard, any letter, zero points") : modelData.letter.length ? (board.game.titan ? modelData.letter : modelData.letter + ", " + modelData.value + " points") : "Empty square"
                 }
             }
         }
