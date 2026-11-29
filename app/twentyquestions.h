@@ -25,6 +25,9 @@ class TwentyQuestions : public QObject {
     Q_PROPERTY(QString feedback READ feedback NOTIFY changed)
     Q_PROPERTY(QString explanation READ explanation NOTIFY changed)
     Q_PROPERTY(QString source READ source NOTIFY changed)
+    Q_PROPERTY(QVariantList sequence READ sequence NOTIFY changed)
+    Q_PROPERTY(QVariantMap answerSymbol READ answerSymbol NOTIFY changed)
+    Q_PROPERTY(QString chosenAnswer READ chosenAnswer NOTIFY changed)
     Q_PROPERTY(QString error READ error NOTIFY changed)
     Q_PROPERTY(QVariantList options READ options NOTIFY changed)
     Q_PROPERTY(QVariantList statistics READ statistics NOTIFY changed)
@@ -51,6 +54,9 @@ public:
     QString source()const;
     QString error()const{return m_error;}
     QVariantList options()const;
+    QVariantList sequence()const;
+    QVariantMap answerSymbol()const;
+    QString chosenAnswer()const;
     QVariantList statistics()const;
     Q_INVOKABLE void answer(int index);
     Q_INVOKABLE void next();

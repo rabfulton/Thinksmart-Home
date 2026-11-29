@@ -463,7 +463,7 @@ and two themes.
 ### 20 Questions
 
 `python3 tools/test-twenty-questions.py` checks deterministic generation, provenance,
-choice uniqueness and independently solves all 108 logic questions. Run
+choice uniqueness and independently solves all 108 logic questions and checks all 64 visual sequences. Run
 `python3 tools/build-twenty-questions.py --check` after editing the generator or
 editorial content. No download, external solver or cloud service is used.
 
@@ -481,3 +481,9 @@ changing their shared catalogue or build resources.
 Question editing standards and actual source licences are recorded in
 [app/questions/SOURCE](../app/questions/SOURCE). Automated checks do not replace
 reviewing sentence meaning, grammar, distractors and teaching explanations.
+
+Visual-sequence regressions verify two patterns per new round, graphical option
+data/scoring, original-round compatibility, stable earlier answer sets and
+rotation/count/shape/corner rules. The touch UI test also checks larger centred
+labels without letter prefixes, hidden submitted choices, retained chosen-answer
+text and correct-symbol feedback in both orientations/themes.

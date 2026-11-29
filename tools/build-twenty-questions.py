@@ -15,7 +15,7 @@ import re
 
 ROOT = Path(__file__).resolve().parent.parent
 KINDS = {'synonym': 2, 'antonym': 2, 'definition': 2, 'context': 4,
-         'usage': 3, 'connection': 3, 'ordering': 2, 'deduction': 2}
+         'usage': 3, 'connection': 3, 'ordering': 1, 'deduction': 1, 'pattern': 2}
 VOCABULARY = '''ascertain envisage forestall advocate edifice allocation triumph
 acquire gauge conclude contribute merit occurrence furnish sanction proviso
 emphasize matrimony fortify recreation endanger assortment acquaint uphold
@@ -48,6 +48,55 @@ def arrangements(names, clues):
         if op == 'adjacent': return abs(order.index(a) - order.index(b)) == 1
         raise ValueError(op)
     return [o for o in itertools.permutations(names) if all(holds(o, c) for c in clues)]
+
+def symbol_label(symbol):
+    shape = symbol['shape']
+    name = ('filled ' if symbol['filled'] else 'outline ') + shape
+    text = (str(symbol['count']) + ' ' + name + ('s' if symbol['count'] != 1 else ''))
+    if shape == 'arrow': text += ', pointing ' + {0:'up',90:'right',180:'down',270:'left'}[symbol['angle']]
+    if symbol['corner'] >= 0: text += ', dot ' + ['top left','top right','bottom right','bottom left'][symbol['corner']]
+    return text
+
+
+def pattern_questions():
+    rows=[]
+    shapes=['circle','square','triangle','diamond']
+    for family in ['count','shape','turn','corner']:
+        for n in range(16):
+            phase=n%4; step=1 if (n//4)%2==0 else -1; fill=bool(n//8)
+            cycle=[shape for i,shape in enumerate(shapes) if i!=phase]
+            def frame(i):
+                symbol=dict(shape=shapes[phase],count=1,filled=fill != bool(i%2),angle=0,corner=-1)
+                if family=='count':symbol['count']=(1+i) if step==1 else (5-i)
+                if family=='shape':symbol['shape']=cycle[(step*i)%3]
+                if family=='turn':symbol.update(shape='arrow',angle=((phase+step*i)%4)*90)
+                if family=='corner':symbol['corner']=(phase+step*i)%4
+                return symbol
+            sequence=[frame(i) for i in range(4)];answer=frame(4)
+            if family=='count':
+                prompt='Complete the sequence. The number changes by the same amount at each step, and shading alternates.'
+                reason='The number '+('increases' if step==1 else 'decreases')+' by one each time. Filled and outline symbols alternate.'
+                wrong=[dict(answer,count=2 if answer['count']==1 else answer['count']-1),dict(answer,filled=not answer['filled']),dict(answer,shape=shapes[(phase+1)%4])]
+            elif family=='shape':
+                prompt='Complete the sequence. Three shapes repeat in a fixed cycle, while shading alternates.'
+                reason='The shapes repeat in this order: '+', '.join(s['shape'] for s in sequence[:3])+'. Shading alternates independently.'
+                wrong=[dict(answer,shape=cycle[(cycle.index(answer['shape'])+1)%3]),dict(answer,filled=not answer['filled']),dict(answer,shape=shapes[phase])]
+            elif family=='turn':
+                prompt='Complete the sequence. The arrow turns by the same angle each step, while shading alternates.'
+                reason='The arrow turns 90° '+('clockwise' if step==1 else 'anticlockwise')+' each time. Filled and outline arrows alternate.'
+                wrong=[dict(answer,angle=(answer['angle']+90)%360),dict(answer,filled=not answer['filled']),dict(answer,angle=(answer['angle']+180)%360)]
+            else:
+                prompt='Complete the sequence. The dot moves round the corners by a fixed step, while the central shape’s shading alternates.'
+                reason='The corner dot moves one corner '+('clockwise' if step==1 else 'anticlockwise')+' per step. The centre alternates between filled and outline.'
+                wrong=[dict(answer,corner=(answer['corner']+1)%4),dict(answer,filled=not answer['filled']),dict(answer,corner=(answer['corner']+2)%4)]
+            # Prompts include distinct sequence descriptions for nonvisual access and stable uniqueness checks.
+            labels=[symbol_label(x) for x in [answer,*wrong]]
+            rows.append(dict(id=f'pattern-v1-{family}-{n:02}',kind='pattern',category='Logic',concept=f'pattern-{family}-{n}',
+                             prompt=prompt,correct=labels[0],distractors=labels[1:],explanation=reason+'\n\nThe next card is '+labels[0]+'.',
+                             source='thinksmart-pattern-v1',difficulty='stretch',sequence=sequence,symbols=dict(zip(labels,[answer,*wrong])),
+                             proof=dict(type='pattern',family=family)))
+    return rows
+
 
 def build():
     rows = json.loads((ROOT/'app/questions/editorial.json').read_text())['questions']
@@ -124,18 +173,20 @@ def build():
                 elif op=='implies':descriptions.append(f'If “{statements[a]}” is true, then “{statements[b]}” is true.')
                 else:descriptions.append(('At least one' if op=='or' else 'Exactly one')+f' of “{statements[a]}” and “{statements[b]}” is true.')
             rows.append(dict(id=f'deduction-v1-{s:02}-{t}',kind='deduction',category='Logic',concept=f'deduction-{s}-{t}',
-                             prompt='Treat these rules as always true; make no assumptions beyond them.\n\n'+'\n'.join(descriptions)+'\n\nWhich statement MUST be true?',
+                             prompt='These are strict rules with no exceptions. If a rule says A implies B, A cannot happen without B. Make no other assumptions.\n\n'+'\n'.join(descriptions)+'\n\nWhich statement MUST be true?',
                              correct=label(answer),distractors=[label(x) for x in wrong],
-                             explanation=reason+'\n\nTherefore: '+label(answer)+'. An “if” rule does not automatically work in reverse.',
+                             explanation=reason+'\n\nTherefore: '+label(answer)+'.'+('\n\nIf '+statements[0].lower()+', the rule GUARANTEES that '+statements[1].lower()+'. Since “'+statements[1]+'” is false, “'+statements[0]+'” must be false: otherwise this no-exceptions rule would be broken. This differs from wrongly assuming B implies A.' if t==1 else '\n\nA implies B does not mean B implies A. But NOT B does imply NOT A: that is contraposition, which preserves the original rule.'),
                              source='thinksmart-logic-v1',difficulty='stretch',proof=dict(type='deduction',rules=rules,literals=[answer,*wrong])))
+    rows.extend(pattern_questions())
     validate(rows)
     return {'version':1,'questions':rows}
 
 def validate(rows):
     ids=set();prompts=set()
     for q in rows:
-        assert q['kind'] in KINDS and q['id'] not in ids and q['prompt'] not in prompts,q['id']
-        ids.add(q['id']);prompts.add(q['prompt'])
+        key=(q['prompt'],json.dumps(q.get('sequence',[]),sort_keys=True))
+        assert q['kind'] in KINDS and q['id'] not in ids and key not in prompts,q['id']
+        ids.add(q['id']);prompts.add(key)
         for field in ['id','prompt','correct','explanation','source','concept','category','difficulty']:
             assert isinstance(q[field],str) and q[field].strip() and len(q[field])<=1200,(q['id'],field)
         assert len(q['distractors'])==3 and len(set([q['correct'],*q['distractors']]))==4,q['id']

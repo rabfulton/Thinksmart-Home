@@ -122,13 +122,13 @@ No new runtime packages or network service are installed.
 ## 20 Questions
 
 A mixed twenty-question language and reasoning round, scored out of 20 with no
-clock. Eight formats cover vocabulary, sentence context, British-English usage,
-connections, ordering and deduction. Each answer reveals an explanation. Results
+clock. Nine formats cover vocabulary, sentence context, British-English usage,
+connections, ordering, deduction and visual sequences. Larger, centred touch choices disappear after answering to leave room for the explanation. Results
 show a category breakdown; Progress tracks accuracy and questions to revisit.
-Practise prioritises mistakes and has a separate best score. Exact rounds and
+Practise prioritises mistakes and has a separate best score. Existing rounds resume unchanged; start New for two visual questions. Exact rounds and
 learning progress save automatically; the shared screen-awake preference applies.
 
-The initial bank has 406 offline questions and adds no runtime dependency or
+The bank has 470 offline questions and adds no runtime dependency or
 service. WordNet meanings retain their original licence; other questions are
 original MIT material. Logic answers are checked exhaustively on the host.
 See [20 Questions](TWENTY-QUESTIONS.md) for scoring, progress, sources and rebuilding.

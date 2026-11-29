@@ -27,7 +27,7 @@ private slots:
         write(DeviceConfig::path(),R"({"modules":{"puzzles":true}})");DeviceConfig::reload();g.setActive(true);QVERIFY(g.ready());const auto before=saved();g.setActive(false);g.answer(0);g.next();g.newRound();QCOMPARE(saved(),before);
     }
     void roundsHaveTwentyBalancedDistinctQuestions(){
-        TwentyQuestions g;g.setActive(true);QVERIFY(g.ready());QVERIFY(g.error().isEmpty());QCOMPARE(g.m_bank.size(),406);
+        TwentyQuestions g;g.setActive(true);QVERIFY(g.ready());QVERIFY(g.error().isEmpty());QCOMPARE(g.m_bank.size(),470);
         for(int round=0;round<30;++round){
             QMap<QString,int> counts;QSet<QString> ids,concepts;
             for(const auto &c:g.m_cards){const auto q=g.m_bank[c.id];++counts[q.value("category").toString()];ids.insert(c.id);concepts.insert(q.value("concept").toString());QCOMPARE(c.options.size(),4);QCOMPARE(QSet<QString>(c.options.begin(),c.options.end()).size(),4);}
@@ -45,6 +45,19 @@ private slots:
         TwentyQuestions restored;restored.setActive(true);QVERIFY(restored.answered());QCOMPARE(restored.score(),10);QCOMPARE(restored.rounds(),1);restored.answer(0);QCOMPARE(restored.rounds(),1);restored.next();QVERIFY(restored.finished());restored.next();QCOMPARE(restored.rounds(),1);
         int seen=0,right=0;for(auto v:restored.statistics()){auto row=v.toMap();seen+=row.value("roundSeen").toInt();right+=row.value("roundCorrect").toInt();}QCOMPARE(seen,20);QCOMPARE(right,10);
         restored.newRound();QCOMPARE(restored.score(),0);QCOMPARE(restored.best(),10);QCOMPARE(restored.attempts(),20);QVERIFY(!restored.finished());
+    }
+    void visualQuestionsAndOriginalRoundsBothResume(){
+        TwentyQuestions g;g.setActive(true);int visual=0;for(const auto &c:g.m_cards)if(g.m_bank[c.id].value("kind")=="pattern")++visual;QCOMPARE(visual,2);
+        while(g.kind()!="Visual pattern"){g.answer(correct(g));g.next();}
+        QCOMPARE(g.sequence().size(),4);for(const auto &v:g.options())QVERIFY(!v.toMap().value("symbol").toMap().isEmpty());
+        g.answer(correct(g));QVERIFY(!g.answerSymbol().isEmpty());QVERIFY(!g.chosenAnswer().isEmpty());TwentyQuestions resumed;resumed.setActive(true);QCOMPARE(resumed.sequence(),g.sequence());QCOMPARE(resumed.options(),g.options());QCOMPARE(resumed.score(),g.score());
+        // Re-create the original 20-question composition without a reset or migration.
+        g.newRound();int replaced=0;QSet<QString> used;for(const auto &c:g.m_cards)used.insert(c.id);
+        for(auto &c:g.m_cards)if(g.m_bank[c.id].value("kind")=="pattern"){
+            const auto wanted=replaced++?"deduction":"ordering";
+            for(auto it=g.m_bank.cbegin();it!=g.m_bank.cend();++it)if(it.value().value("kind")==wanted&&!used.contains(it.key())){c.id=it.key();c.options.clear();c.options<<it.value().value("correct").toString();for(auto v:it.value().value("distractors").toArray())c.options<<v.toString();used.insert(c.id);break;}
+        }
+        g.answer(correct(g));const auto before=saved();TwentyQuestions legacy;legacy.setActive(true);QVERIFY(legacy.ready());QCOMPARE(legacy.score(),1);QCOMPARE(legacy.options(),g.options());QCOMPARE(saved(),before);
     }
     void exactQuestionOrderChoicesAndAnswersResume(){
         TwentyQuestions g;g.setActive(true);g.answer(correct(g));g.next();const auto prompt=g.prompt();const auto options=g.options();const auto before=saved();g.setActive(false);

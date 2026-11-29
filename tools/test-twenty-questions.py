@@ -19,7 +19,7 @@ class QuizBankTests(unittest.TestCase):
         manifest=json.loads((BANK.parent/'manifest.json').read_text())
         self.assertEqual(manifest['count'],len(QUESTIONS));self.assertEqual(manifest['sha256'],hashlib.sha256(BANK.read_bytes()).hexdigest())
     def test_balanced_pool_and_unique_choices(self):
-        quota={'synonym':2,'antonym':2,'definition':2,'context':4,'usage':3,'connection':3,'ordering':2,'deduction':2}
+        quota={'synonym':2,'antonym':2,'definition':2,'context':4,'usage':3,'connection':3,'ordering':1,'deduction':1,'pattern':2}
         self.assertEqual(sum(quota.values()),20)
         self.assertEqual(len({q['id'] for q in QUESTIONS}),len(QUESTIONS))
         for kind,count in quota.items():self.assertGreaterEqual(sum(q['kind']==kind for q in QUESTIONS),count*5)
@@ -46,6 +46,32 @@ class QuizBankTests(unittest.TestCase):
                     else:self.fail(op)
                 if valid:solutions.append(order)
             self.assertEqual(len(solutions),1,q['id']);self.assertEqual(solutions[0][proof['position']],q['correct'],q['id'])
+    def test_patterns_have_one_answer_under_stated_rules(self):
+        for q in QUESTIONS:
+            if q['kind']!='pattern':continue
+            sequence=q['sequence'];self.assertEqual(len(sequence),4)
+            expected=dict(sequence[-1]);expected['filled']=not expected['filled']
+            family=q['proof']['family']
+            self.assertTrue(all(sequence[i]['filled']!=sequence[i-1]['filled'] for i in range(1,4)))
+            if family=='count':
+                differences=[sequence[i]['count']-sequence[i-1]['count'] for i in range(1,4)]
+                self.assertEqual(len(set(differences)),1);expected['count']+=differences[0]
+            elif family=='shape':
+                self.assertEqual(len({x['shape'] for x in sequence[:3]}),3)
+                self.assertEqual(sequence[3]['shape'],sequence[0]['shape']);expected['shape']=sequence[1]['shape']
+            elif family=='turn':
+                differences=[(sequence[i]['angle']-sequence[i-1]['angle'])%360 for i in range(1,4)]
+                self.assertEqual(len(set(differences)),1);expected['angle']=(expected['angle']+differences[0])%360
+            elif family=='corner':
+                differences=[(sequence[i]['corner']-sequence[i-1]['corner'])%4 for i in range(1,4)]
+                self.assertEqual(len(set(differences)),1);expected['corner']=(expected['corner']+differences[0])%4
+            else:self.fail(family)
+            self.assertEqual(q['symbols'][q['correct']],expected,q['id'])
+            self.assertEqual(sum(symbol==expected for symbol in q['symbols'].values()),1,q['id'])
+            self.assertEqual(set(q['symbols']),{q['correct'],*q['distractors']})
+            for symbol in [*sequence,*q['symbols'].values()]:
+                self.assertIn(symbol['shape'],['circle','square','triangle','diamond','arrow']);self.assertIn(symbol['count'],range(1,6));self.assertIn(symbol['angle'],[0,90,180,270]);self.assertIn(symbol['corner'],range(-1,4))
+
     def test_deduction_distractors_have_counterexamples(self):
         for q in QUESTIONS:
             if q['kind']!='deduction':continue

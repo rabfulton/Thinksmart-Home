@@ -24,6 +24,10 @@ its old ID. Add a new ID when revising a question's meaning or choices.
   MIT. Every ordering has exactly one full arrangement. Every deduction has
   exactly one necessarily true option, checked over all eight truth assignments.
   Proof inputs are retained in the bank for independent regression checks.
+- **ThinkSmart visual patterns v1:** original MIT sequences using count, shape,
+  arrow orientation and corner position with alternating shading. Each prompt
+  states the applicable rule family. Choice uniqueness and the next card are
+  checked independently; no downloaded artwork or fonts are used.
 
 ## Reference material, not imported content
 
@@ -46,6 +50,10 @@ New editorial items need review for one defensible answer, plausible alternative
 British-English conventions and a useful explanation of the distinction. Avoid
 questions depending on disputed prescriptive rules or an unstated interpretation.
 Logic never relies on real-world assumptions beyond its stated premises.
+Deduction prompts explicitly make their implications strict, no-exceptions rules.
+Clarifying those prompts/explanations preserves their original IDs and answer
+sets; no premise or correct answer changes. New rounds use two visual questions
+and one each of ordering/deduction; old rounds keep their original balance.
 
 Run the generator with --check and tools/test-twenty-questions.py. Tests verify
 schema, stable output, source identifiers, round coverage and independently

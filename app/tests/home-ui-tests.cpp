@@ -538,6 +538,32 @@ exec sleep 20
         }
         click("fallBack");click("puzzlesBack");QVERIFY(!client->active());
     }
+    void puzzlesTwentyQuestionsVisualFamilies_data(){
+        QTest::addColumn<QStringList>("families");
+        QTest::newRow("counts-and-shapes")<<QStringList{"count","shape"};
+        QTest::newRow("rotations-and-corners")<<QStringList{"turn","corner"};
+    }
+    void puzzlesTwentyQuestionsVisualFamilies(){
+        QFETCH(QStringList,families);
+        QFile file(":/questions/bank.json");QVERIFY(file.open(QIODevice::ReadOnly));const auto bank=QJsonDocument::fromJson(file.readAll()).object().value("questions").toArray();
+        QMap<QString,int> remaining{{"synonym",2},{"antonym",2},{"definition",2},{"context",4},{"usage",3},{"connection",3},{"ordering",1},{"deduction",1}};QJsonArray cards;
+        auto card=[](const QJsonObject &q){QJsonArray choices{q.value("correct")};for(auto v:q.value("distractors").toArray())choices.append(v);return QJsonObject{{"id",q.value("id")},{"options",choices},{"answer",-1}};};
+        for(const auto &family:families)for(auto v:bank){const auto q=v.toObject();if(q.value("id").toString()=="pattern-v1-"+family+"-05"){cards.append(card(q));break;}}
+        QCOMPARE(cards.size(),2);for(auto v:bank){auto q=v.toObject();auto kind=q.value("kind").toString();if(remaining.value(kind)>0){cards.append(card(q));--remaining[kind];}}
+        QCOMPARE(cards.size(),20);QDir().mkpath(directory.filePath("puzzles"));write("puzzles/twentyquestions.json",QJsonDocument(QJsonObject{{"version",1},{"index",0},{"reviewing",false},{"best",0},{"reviewBest",0},{"rounds",0},{"progress",QJsonObject()},{"recent",QJsonArray()},{"cards",cards}}).toJson());
+        screen->wake();media->openApplication("puzzles");auto client=media->puzzles();client->selectGame("twentyquestions");auto game=client->quiz();QVERIFY(game->ready());const auto capture=qEnvironmentVariable("THINKSMART_CAPTURE_DIR");
+        for(const auto &family:families){
+            for(const auto &theme:{"spring","dusk"})for(const auto &size:{QSize(1280,800),QSize(800,1280)}){
+                media->setTheme(theme);window->resize(size);QTest::qWait(100);QVERIFY(object("quizSequence")->property("visible").toBool());QCOMPARE(game->sequence().size(),4);
+                for(int i=0;i<4;++i){auto name=("quizOption_"+QString::number(i)).toUtf8();auto item=qobject_cast<QQuickItem *>(object(name.constData()));QVERIFY(item&&item->isVisible());QVERIFY(item->width()>100&&item->height()>=120);}
+                if(!capture.isEmpty()){QDir().mkpath(capture);QVERIFY(window->grabWindow().save(capture+QString("/visual-%1-%2-%3.png").arg(family).arg(theme).arg(size.width())));}
+            }
+            click("quizOption_0");QVERIFY(game->answered());QCOMPARE(game->score(),families.indexOf(family)+1);QTRY_VERIFY(!object("quizChoices")->property("visible").toBool());QVERIFY(!game->answerSymbol().isEmpty());QTest::qWait(80);
+            if(!capture.isEmpty())QVERIFY(window->grabWindow().save(capture+QString("/visual-feedback-%1.png").arg(family)));
+            click("quizNext");
+        }
+        QVERIFY2(warnings.isEmpty(),qPrintable(warnings.join("\n")));
+    }
     void puzzlesTwentyQuestionsTouchThemesAndResume(){
         screen->wake();media->openApplication("puzzles");auto client=media->puzzles();client->selectGame("twentyquestions");QTRY_VERIFY(client->ready());auto game=client->quiz();
         QFile bankFile(":/questions/bank.json");QVERIFY(bankFile.open(QIODevice::ReadOnly));QMap<QString,QJsonObject> bank;for(auto v:QJsonDocument::fromJson(bankFile.readAll()).object().value("questions").toArray())bank.insert(v.toObject().value("id").toString(),v.toObject());
@@ -554,8 +580,13 @@ exec sleep 20
                 auto item=qobject_cast<QQuickItem *>(object(name.constData()));auto scroll=qobject_cast<QQuickItem *>(object("quizBody"));auto flick=qvariant_cast<QObject *>(scroll->property("contentItem"));QVERIFY(flick);
                 const auto rect=item->mapRectToScene(QRectF(0,0,item->width(),item->height()));const auto viewport=scroll->mapRectToScene(QRectF(0,0,scroll->width(),scroll->height()));
                 if(!viewport.contains(rect)){const double y=flick->property("contentY").toDouble()+rect.center().y()-viewport.center().y();flick->setProperty("contentY",qBound(0.,y,qMax(0.,flick->property("contentHeight").toDouble()-scroll->height())));QTest::qWait(30);}
+                if(q.value("kind")!="pattern"){auto label=object(("quizOptionText_"+QString::number(n%2?((right+1)%4):right)).toUtf8().constData());QVERIFY(label);QCOMPARE(label->property("text").toString(),item->property("text").toString());QCOMPARE(label->property("horizontalAlignment").toInt(),int(Qt::AlignHCenter));QVERIFY(label->property("font").value<QFont>().pixelSize()>=24);}
+                QVERIFY(object("quizPrompt")->property("font").value<QFont>().pixelSize()>=28);
                 QVERIFY(item->height()>=60);QVERIFY(visibleRect(name.constData()));QTest::mouseClick(window,Qt::LeftButton,Qt::NoModifier,item->mapToScene(QPointF(item->width()/2,item->height()/2)).toPoint());QTRY_VERIFY(game->answered());QVERIFY(!game->explanation().isEmpty());
                 QVERIFY(!object(name.constData())->property("enabled").toBool());
+                QTRY_VERIFY(!object("quizChoices")->property("visible").toBool());QVERIFY(object("quizChosenAnswer")->property("text").toString().contains(game->chosenAnswer()));
+                if(q.value("kind")=="pattern"){QVERIFY(visibleRect("quizSequence"));QVERIFY(visibleRect("quizCorrectSymbol"));}
+                if(!captures.isEmpty()){QTest::qWait(30);QVERIFY(window->grabWindow().save(captures+QString("/twenty-feedback-%1-%2-%3.png").arg(q.value("kind").toString()).arg(theme).arg(size.width())));}
                 if(n==0){const auto prompt=game->prompt();click("quizBack");QVERIFY(!screen->idleInhibited());client->selectGame("twentyquestions");QTest::qWait(50);QCOMPARE(game->prompt(),prompt);QVERIFY(game->answered());}
                 click("quizNext");QTest::qWait(25);
             }

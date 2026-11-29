@@ -40,29 +40,45 @@ Item {
                     Layout.fillWidth: true; Layout.preferredWidth: page.wide ? 3 : 1; Layout.alignment: Qt.AlignTop
                     spacing: 14
                     Text { text: page.game.category + " · " + page.game.kind; color: Theme.secondary; font.pixelSize: 18; Layout.fillWidth: true; wrapMode: Text.WordWrap }
-                    Text { objectName: "quizPrompt"; text: page.game.prompt; color: Theme.ink; font.pixelSize: 25; font.family: Theme.font; Layout.fillWidth: true; wrapMode: Text.WordWrap }
+                    Text { objectName: "quizPrompt"; text: page.game.prompt; color: Theme.ink; font.pixelSize: 28; font.family: Theme.font; Layout.fillWidth: true; wrapMode: Text.WordWrap }
+                    RowLayout {
+                        objectName: "quizSequence"; visible: page.game.sequence.length > 0
+                        Layout.fillWidth: true; spacing: 8
+                        Repeater { model: page.game.sequence; QuizSymbol { required property var modelData; symbol: modelData; Layout.fillWidth: true; Layout.preferredWidth: 1; Layout.preferredHeight: Math.min(116, width); Accessible.name: "Pattern card: " + modelData.shape + ", " + modelData.count + (modelData.filled ? " filled" : " outline") + (modelData.shape === "arrow" ? ", pointing " + ["up", "right", "down", "left"][modelData.angle / 90] : "") + (modelData.corner >= 0 ? ", dot " + ["top left", "top right", "bottom right", "bottom left"][modelData.corner] : "") } }
+                        QuizSymbol { missing: true; Layout.fillWidth: true; Layout.preferredWidth: 1; Layout.preferredHeight: Math.min(116, width) }
+                    }
+
 
                 }
                 ColumnLayout {
                     visible: page.game.ready && !page.game.finished
                     Layout.fillWidth: true; Layout.preferredWidth: page.wide ? 2 : 1; Layout.alignment: Qt.AlignTop; spacing: 18
-                    Text { objectName: "quizFeedback"; text: page.game.feedback; color: page.game.answered ? Theme.accent : Theme.muted; font.pixelSize: 23; font.weight: page.game.answered ? Font.DemiBold : Font.Normal; Layout.fillWidth: true; wrapMode: Text.WordWrap }
-                    Text { objectName: "quizExplanation"; text: page.game.explanation; visible: text.length; color: Theme.ink; font.pixelSize: 21; Layout.fillWidth: true; wrapMode: Text.WordWrap }
+                    Text { objectName: "quizFeedback"; text: page.game.feedback; color: page.game.answered ? Theme.accent : Theme.muted; font.pixelSize: 25; font.weight: page.game.answered ? Font.DemiBold : Font.Normal; Layout.fillWidth: true; wrapMode: Text.WordWrap }
+                    Text { objectName: "quizChosenAnswer"; visible: page.game.answered; text: "Your answer: " + page.game.chosenAnswer; color: Theme.muted; font.pixelSize: 21; Layout.fillWidth: true; wrapMode: Text.WordWrap }
+                    QuizSymbol { objectName: "quizCorrectSymbol"; visible: page.game.answered && page.game.sequence.length > 0; symbol: page.game.answerSymbol; Layout.alignment: Qt.AlignHCenter; Layout.preferredWidth: 124; Layout.preferredHeight: 124 }
+                    Text { objectName: "quizExplanation"; text: page.game.explanation; visible: text.length; color: Theme.ink; font.pixelSize: 23; Layout.fillWidth: true; wrapMode: Text.WordWrap }
                     Text { visible: page.game.answered; text: page.game.source; color: Theme.muted; font.pixelSize: 16; Layout.fillWidth: true; wrapMode: Text.WordWrap }
-                    Repeater {
-                        model: page.game.options
-                        UiButton {
-                            id: option
-                            required property int index
-                            required property var modelData
-                            objectName: "quizOption_" + index
-                            text: modelData.text; description: text + (page.game.answered ? modelData.correct ? ", correct answer" : modelData.selected ? ", your answer" : "" : "")
-                            Layout.fillWidth: true; implicitWidth: 1; implicitHeight: Math.max(64, answerText.implicitHeight + 28)
-                            enabled: page.active && !page.game.answered
-                            primary: modelData.correct; selected: modelData.selected; opacity: 1
-                            contentItem: Text { id: answerText; text: String.fromCharCode(65 + option.index) + "   " + option.text; font.family: Theme.font; font.pixelSize: 21; color: option.primary ? Theme.accentInk : Theme.ink; wrapMode: Text.WordWrap; verticalAlignment: Text.AlignVCenter }
-                            background: Rectangle { radius: 14; color: option.down ? Theme.border : option.primary ? Theme.accent : option.selected ? Theme.tint : Theme.raised; border.width: option.selected ? 2 : 1; border.color: option.primary ? Theme.accent : option.selected ? Theme.danger : Theme.border }
-                            onClicked: { body.contentItem.contentY = 0; page.game.answer(index) }
+                    GridLayout {
+                        objectName: "quizChoices"; visible: !page.game.answered
+                        Layout.fillWidth: true; columns: page.game.sequence.length ? 2 : 1; columnSpacing: 12; rowSpacing: 12
+                        Repeater {
+                            model: page.game.options
+                            UiButton {
+                                id: option
+                                required property int index
+                                required property var modelData
+                                readonly property bool graphical: page.game.sequence.length > 0
+                                objectName: "quizOption_" + index
+                                text: modelData.text; description: text
+                                Layout.fillWidth: true; Layout.preferredWidth: 1; implicitWidth: 1
+                                implicitHeight: graphical ? 136 : Math.max(72, answerText.implicitHeight + 28)
+                                enabled: page.active && !page.game.answered
+                                contentItem: Item {
+                                    Text { id: answerText; anchors.fill: parent; visible: !option.graphical; objectName: "quizOptionText_" + option.index; text: option.text; font.family: Theme.font; font.pixelSize: 24; color: Theme.ink; wrapMode: Text.WordWrap; verticalAlignment: Text.AlignVCenter; horizontalAlignment: Text.AlignHCenter }
+                                    QuizSymbol { visible: option.graphical; symbol: option.modelData.symbol; anchors.centerIn: parent; width: Math.min(110, parent.width); height: 110 }
+                                }
+                                onClicked: { body.contentItem.contentY = 0; page.game.answer(index) }
+                            }
                         }
                     }
                     Rectangle { Layout.fillWidth: true; implicitHeight: 1; color: Theme.border }
@@ -137,7 +153,7 @@ Item {
             Text { text: "A score of questions"; color: Theme.ink; font.pixelSize: 28 }
             ScrollView {
                 id: helpScroll; Layout.fillWidth: true; Layout.fillHeight: true; contentWidth: availableWidth; clip: true
-                Text { width: helpScroll.availableWidth; text: "Twenty questions: six vocabulary, four context, three usage, three connections and four logic. The order and answer positions change each round.\n\nOne point per correct answer, no timer. You can answer only once. Read the explanation before tapping Next; after question twenty, tap Results.\n\nNew round replaces the current round and keeps your progress. Practise weak spots prioritises questions you missed while retaining the balanced mix. Normal and practice rounds have separate best scores.\n\nProgress saves automatically. Leaving, sleeping or restarting does not reset your round. The header lock remembers your preference, as in other puzzles.\n\nLanguage questions use British English. Vocabulary meanings derive from Princeton WordNet 3.0 under its original licence. Other questions and wording are original ThinkSmart material (MIT); logic solutions are checked exhaustively. This is a practice game, not a proficiency qualification.\n\nAll questions work offline. No cloud account or new download is needed. Full vocabulary notices are available from the Puzzles licence screen."; color: Theme.ink; font.pixelSize: 20; wrapMode: Text.WordWrap }
+                Text { width: helpScroll.availableWidth; text: "Twenty questions: six vocabulary, four context, three usage, three connections, one ordering puzzle, one deduction and two visual patterns. The order and answer positions change each round.\n\nOne point per correct answer, no timer. You can answer only once. Read the explanation before tapping Next; after question twenty, tap Results.\n\nNew round replaces the current round and keeps your progress. Practise weak spots prioritises questions you missed while retaining the balanced mix. Normal and practice rounds have separate best scores.\n\nProgress saves automatically. Leaving, sleeping or restarting does not reset your round. The header lock remembers your preference, as in other puzzles.\n\nLanguage questions use British English. Vocabulary meanings derive from Princeton WordNet 3.0 under its original licence. Other questions and wording are original ThinkSmart material (MIT). Logic is checked against all possibilities; visual patterns follow the stated rule family. For deduction, rules have no exceptions: A cannot occur without B when A implies B. This is a practice game, not a proficiency qualification.\n\nAll questions work offline. No cloud account or new download is needed. Full vocabulary notices are available from the Puzzles licence screen."; color: Theme.ink; font.pixelSize: 20; wrapMode: Text.WordWrap }
             }
             RowLayout {
                 Layout.fillWidth: true; spacing: 10

@@ -11,9 +11,9 @@
 #include <algorithm>
 
 namespace {
-const QList<QPair<QString,int>> quotas{{"synonym",2},{"antonym",2},{"definition",2},{"context",4},{"usage",3},{"connection",3},{"ordering",2},{"deduction",2}};
+const QList<QPair<QString,int>> quotas{{"synonym",2},{"antonym",2},{"definition",2},{"context",4},{"usage",3},{"connection",3},{"ordering",1},{"deduction",1},{"pattern",2}};
 const QStringList categories{"Vocabulary","Context","Usage","Connections","Logic"};
-const QMap<QString,QString> kindNames{{"synonym","Synonym"},{"antonym","Antonym"},{"definition","Definition"},{"context","Word in context"},{"usage","Usage & grammar"},{"connection","Connections & meanings"},{"ordering","Ordering puzzle"},{"deduction","Deduction"}};
+const QMap<QString,QString> kindNames{{"synonym","Synonym"},{"antonym","Antonym"},{"definition","Definition"},{"context","Word in context"},{"usage","Usage & grammar"},{"connection","Connections & meanings"},{"ordering","Ordering puzzle"},{"deduction","Deduction"},{"pattern","Visual pattern"}};
 QByteArray resource(const QString &name){QFile f(":/questions/"+name);return f.open(QIODevice::ReadOnly)?f.readAll():QByteArray();}
 bool integer(const QJsonValue &v,int low,int high){return v.isDouble()&&v.toDouble()==v.toInt(-1)&&v.toInt()>=low&&v.toInt()<=high;}
 }
@@ -57,11 +57,14 @@ QString TwentyQuestions::feedback()const{
 QString TwentyQuestions::explanation()const{return answered()?question().value("explanation").toString():QString();}
 QString TwentyQuestions::source()const{
     if(!answered())return {};
-    const auto s=question().value("source").toString();return s.startsWith("wordnet-")?"Meaning: Princeton WordNet 3.0 · "+s.section(':',1):s=="thinksmart-logic-v1"?"Original puzzle · solution checked exhaustively":"Original ThinkSmart question · British English";
+    const auto s=question().value("source").toString();return s.startsWith("wordnet-")?"Meaning: Princeton WordNet 3.0 · "+s.section(':',1):s=="thinksmart-pattern-v1"?"Original visual pattern · rule checked":s=="thinksmart-logic-v1"?"Original puzzle · solution checked exhaustively":"Original ThinkSmart question · British English";
 }
+QVariantList TwentyQuestions::sequence()const{return question().value("sequence").toArray().toVariantList();}
+QVariantMap TwentyQuestions::answerSymbol()const{return answered()?question().value("symbols").toObject().value(question().value("correct").toString()).toObject().toVariantMap():QVariantMap();}
+QString TwentyQuestions::chosenAnswer()const{return answered()?m_cards[m_index].options.value(m_cards[m_index].answer):QString();}
 QVariantList TwentyQuestions::options()const{
     QVariantList list;if(!ready()||finished())return list;const auto &c=m_cards[m_index];const auto correct=question().value("correct").toString();
-    for(int i=0;i<c.options.size();++i)list<<QVariantMap{{"text",c.options[i]},{"selected",c.answer==i},{"correct",answered()&&c.options[i]==correct}};return list;
+    for(int i=0;i<c.options.size();++i)list<<QVariantMap{{"text",c.options[i]},{"selected",c.answer==i},{"correct",answered()&&c.options[i]==correct},{"symbol",question().value("symbols").toObject().value(c.options[i]).toObject().toVariantMap()}};return list;
 }
 QVariantList TwentyQuestions::statistics()const{
     QVariantList rows;for(const auto &name:categories){int seen=0,right=0,roundSeen=0,roundRight=0;
@@ -122,7 +125,10 @@ void TwentyQuestions::load(){
         for(auto v:o.value("options").toArray())card.options<<v.toString();QStringList expected;expected<<m_bank.value(card.id).value("correct").toString();for(auto d:m_bank.value(card.id).value("distractors").toArray())expected<<d.toString();
         auto actual=card.options;std::sort(actual.begin(),actual.end());std::sort(expected.begin(),expected.end());if(actual!=expected){invalid();return;}m_cards<<card;
     }
-    for(const auto &q:quotas)if(counts.value(q.first)!=q.second){invalid();return;}
+    // Initial v1 rounds had two ordering and two deduction questions. Resume them
+    // unchanged; only newly generated rounds adopt the two visual questions.
+    const bool legacy=counts.value("pattern")==0&&counts.value("ordering")==2&&counts.value("deduction")==2;
+    for(const auto &q:quotas){const int expected=legacy?(q.first=="pattern"?0:(q.first=="ordering"||q.first=="deduction")?2:q.second):q.second;if(counts.value(q.first)!=expected){invalid();return;}}
     const auto progress=json.value("progress").toObject();
     for(auto it=progress.begin();it!=progress.end();++it){const auto o=it.value().toObject();Progress p;
         if(!m_bank.contains(it.key())||!integer(o.value("seen"),1,1000000)||!integer(o.value("correct"),0,o.value("seen").toInt())||!integer(o.value("streak"),0,3)||!o.value("review").isBool()){invalid();return;}
