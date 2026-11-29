@@ -70,7 +70,7 @@ def export(destination, force=False):
     (destination / '.gitignore').write_text(
         '/private/\n/artifacts/\n/build/\n/upstream/\n/.venv*/\n__pycache__/\n'
         '*.pyc\n*.img\n*.img.gz\n*.onnx\n*.tflite\n*.wav\n*.pem\n*.key\n'
-        '/admin.md\n/SETUP.md\n/spec.md\n')
+        '/admin.md\n/SETUP.md\n/spec.md\n/worktrees/\n/.codex/\n/.aws/\n/.agents/\n/.env\n')
     manifest = {path.relative_to(destination).as_posix(): hashlib.sha256(path.read_bytes()).hexdigest()
                 for path in sorted(destination.rglob('*')) if path.is_file()}
     (destination / 'PUBLIC_MANIFEST.json').write_text(json.dumps({'version': 1, 'files': manifest}, indent=2) + '\n')

@@ -1,19 +1,26 @@
 # Source, private data and Git
 
-Develop in a clean clone of the public repository. Keep device credentials,
+The ThinkSmart folder itself is the public Git checkout. Keep device credentials,
 household prompts, personal notes, firmware images, game data and experimental
-private tools outside that clone. Never add the old private workspace's Git
+private tools in ignored private directories or outside the checkout. Never add the old private workspace's Git
 history as a parent of a public commit.
+
+See [Public and private material](PUBLIC-AND-PRIVATE.md) for the classification.
+A completed module fix belongs in public source; only its private credentials
+and device/account data belong outside Git.
 
 A workspace can contain:
 
 ```text
-workspace/
-  source/             public repository, main branch
-  worktrees/          one working directory per unfinished feature
-  private/            credentials, private tools, migration archive (mode 700)
-  admin.md            private installation and rollback notes
+thinksmart/           public repository; run git commands here
+  app/ tools/ docs/   public source
+  worktrees/          ignored feature working directories
+  private/            ignored credentials/tools/archive (mode 700)
+  admin.md            ignored private installation notes
 ```
+
+Use ordinary `git status`, `git add`, `git commit` and `git push` directly in
+that folder. Private files never need to be copied into a separate release repo.
 
 Build outputs and downloaded dependencies remain ignored under each checkout's
 `build/` and `upstream/`. They are not source or credentials. Existing builds in
@@ -22,12 +29,11 @@ source because CMake caches contain absolute paths.
 
 ## Set up local paths and checks
 
-From the source checkout:
+For a fresh clone, install checks and resolve the private directory:
 
 ```sh
-mkdir -p ../private
-chmod 700 ../private
-git config thinksmart.privateDirectory "$(cd ../private && pwd)"
+mkdir -p private
+chmod 700 private
 python3 tools/check-git.py --install-hooks
 python3 tools/local_paths.py
 ```

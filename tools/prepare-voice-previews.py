@@ -7,6 +7,7 @@ from pathlib import Path
 import re
 import sys
 import wave
+from local_paths import private_dir
 
 
 def roughness(data):
@@ -18,7 +19,7 @@ def roughness(data):
 
 def prepare(source, destination):
     result = []
-    destination.mkdir(parents=True, exist_ok=True)
+    destination.mkdir(parents=True, mode=0o700, exist_ok=True)
     for path in sorted(source.glob('*.wav')):
         if not re.fullmatch(r'[a-z0-9_-]+', path.stem):
             raise ValueError(f'Invalid preview filename: {path.name}')
@@ -54,6 +55,7 @@ def prepare(source, destination):
         with wave.open(str(destination / path.name), 'wb') as output:
             output.setparams((channels, width, rate, 0, 'NONE', 'not compressed'))
             output.writeframes(pcm)
+        (destination / path.name).chmod(0o600)
         result.append(dict(voice=path.stem, sourceFormat=kind, seconds=round(seconds, 3), repaired=discarded))
     if not result:
         raise ValueError('No voice previews found')
@@ -63,7 +65,7 @@ def prepare(source, destination):
 if __name__ == '__main__':
     project = Path(__file__).resolve().parent.parent
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--source', type=Path, default=project / 'artifacts/voice-previews')
-    parser.add_argument('--destination', type=Path, default=project / 'app/deploy/voice-previews')
+    parser.add_argument('--source', type=Path, default=private_dir() / 'voice-preview-inputs')
+    parser.add_argument('--destination', type=Path, default=private_dir() / 'voice-previews')
     args = parser.parse_args()
     print(json.dumps(prepare(args.source, args.destination), indent=2))

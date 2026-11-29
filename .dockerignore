@@ -8,5 +8,6 @@ __pycache__
 admin.md
 SETUP.md
 spec.md
+worktrees
 *.pem
 *.key

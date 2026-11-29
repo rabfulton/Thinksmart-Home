@@ -10,6 +10,9 @@ python3 tools/configure-device.py --config "$THINKSMART_PRIVATE_DIR/device.json"
 # Transfer only the application and its public configuration.
 tar -C build/home-arm64 -cf - thinksmart-home thinksmart-power thinksmart-actions thinksmart-network | ./tools/thinksmart-ssh 'install -d -m 755 /opt/thinksmart/staging; tar -xf - -C /opt/thinksmart/staging'
 tar -C app/deploy -cf - . | ./tools/thinksmart-ssh 'tar -xf - -C /opt/thinksmart/staging'
+if [[ -d $THINKSMART_PRIVATE_DIR/voice-previews ]]; then
+    tar -C "$THINKSMART_PRIVATE_DIR" -cf - voice-previews | ./tools/thinksmart-ssh 'tar -xf - -C /opt/thinksmart/staging'
+fi
 cat "$THINKSMART_PRIVATE_DIR/device.json" | ./tools/thinksmart-ssh 'cat > /opt/thinksmart/staging/device.json'
 cat tools/thinksmartctl | ./tools/thinksmart-ssh 'cat > /opt/thinksmart/staging/thinksmartctl'
 cat app/radio-catalog.json | ./tools/thinksmart-ssh 'cat > /opt/thinksmart/staging/radio-catalog.json'

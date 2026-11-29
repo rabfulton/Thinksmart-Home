@@ -8,6 +8,7 @@ import shutil
 import subprocess
 import tempfile
 import unittest
+import wave
 from unittest.mock import patch
 
 import local_paths
@@ -120,6 +121,27 @@ class GitTests(unittest.TestCase):
             self.assertEqual(local_paths.private_dir(self.repo), self.repo.parent / 'private')
             with patch.dict(os.environ, {'THINKSMART_PRIVATE_DIR': '../alternate'}):
                 self.assertEqual(local_paths.private_dir(self.repo), self.repo.parent / 'alternate')
+
+    def test_config_and_silent_voice_previews_stay_outside_source(self):
+        private = self.repo.parent / 'private'
+        self.command(self.repo, 'config', 'thinksmart.privateDirectory', str(private))
+        environment = os.environ.copy()
+        environment.pop('THINKSMART_PRIVATE_DIR', None)
+        subprocess.run(['python3', str(self.repo / 'tools/configure-device.py')],
+                       env=environment, check=True, stdout=subprocess.PIPE)
+        self.assertEqual(private.stat().st_mode & 0o777, 0o700)
+        self.assertEqual((private / 'device.json').stat().st_mode & 0o777, 0o600)
+        clips = self.repo.parent / 'clips'
+        clips.mkdir()
+        with wave.open(str(clips / 'fixture.wav'), 'wb') as clip:
+            clip.setparams((1, 2, 16000, 0, 'NONE', 'not compressed'))
+            clip.writeframes(bytes(3200))
+        subprocess.run(['python3', str(self.repo / 'tools/prepare-voice-previews.py'),
+                        '--source', str(clips)], env=environment, check=True, stdout=subprocess.PIPE)
+        self.assertTrue((private / 'voice-previews/fixture.wav').is_file())
+        self.assertEqual((private / 'voice-previews/fixture.wav').stat().st_mode & 0o777, 0o600)
+        self.assertFalse((self.repo / 'private').exists())
+        self.assertFalse((self.repo / 'app/deploy/voice-previews/fixture.wav').exists())
 
     def test_ssh_uses_external_directory_and_preserves_legacy_paths_and_overrides(self):
         private = self.repo.parent / 'private'

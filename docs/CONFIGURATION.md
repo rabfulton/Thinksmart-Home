@@ -14,7 +14,7 @@ Prepare your local settings without contacting a device:
 python3 tools/configure-device.py --disable vrm --disable navidrome --disable jellyfin
 ```
 
-This copies `config/device.example.json` to ignored `private/device.json`.
+This copies `config/device.example.json` to `device.json` in the selected private directory.
 Edit the copy to select modules and set your weather name, latitude, longitude
 and IANA timezone. `true`/`false` values are JSON booleans. Missing module flags
 default to enabled for compatibility, except IPTV, Markets, Audiobooks, TV Archive,

@@ -1,10 +1,8 @@
 #!/usr/bin/env python3
 """Check staged source or outgoing Git history using the public export checks."""
 import argparse
-import hashlib
 import importlib.util
 import json
-import os
 from pathlib import Path
 import subprocess
 import sys
