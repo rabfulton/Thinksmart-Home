@@ -428,12 +428,19 @@ full source dictionaries remain on the build host.
 
 `wordfall-tests` covers letter/length scoring, exact gravity order, diagonal tracing,
 English-frequency sampling (exhaustive probability checks without random tests),
+wildcard probability/matching, zero-point scoring, old-save migration and
+wildcard Undo/Retry/resume,
 backtracking and tile-reuse limits, rejected words, Undo/Retry, saved games, independent
 Clear/Endless modes, timer guards, top-out and malformed-save preservation. Timer
 ticks are invoked directly in local tests; no timed gameplay or network is required.
 `home-ui-tests puzzlesWordFallTouchAndLayout` checks real drag selection, score changes,
 New/Retry controls, mode switching, pause and lock release in both orientations.
 The existing word-game UI test checks the enlarged synonym definition under the word.
+`puzzlesWordFallWildcardsTouchAndThemes` checks wildcard rendering, automatic word
+resolution and touch submission/Undo in portrait/landscape with Spring and Dusk
+themes. Wildcard matching reuses the existing dictionary buffer and scans its
+matching prefix range, with one cached selection result; it does not build an
+exponential list of substitutions or download another dictionary.
 
 
 Word Fall gesture checks include noisy corner crossings in both diagonal directions,

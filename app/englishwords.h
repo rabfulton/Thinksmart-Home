@@ -12,6 +12,7 @@ public:
     bool ready() const { return m_ready; }
     bool contains(const QString &word) const;
     bool hasPrefix(const QString &prefix) const;
+    QString matchingWord(const QString &pattern) const; // '*' matches one letter.
     const QStringList &answers() const { return m_answers; }
     bool isAnswer(const QString &word) const { return m_answers.contains(word); }
     int wordCount() const { return m_offsets.size(); }

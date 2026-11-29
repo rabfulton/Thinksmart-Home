@@ -37,3 +37,20 @@ bool EnglishWords::hasPrefix(const QString &prefix)const{
     const auto found=std::lower_bound(m_offsets.begin(),m_offsets.end(),needle,[&](quint32 offset,const QByteArray &value){return line(offset).compare(value)<0;});
     return found!=m_offsets.end()&&line(*found).startsWith(QByteArrayView(needle));
 }
+QString EnglishWords::matchingWord(const QString &pattern)const{
+    if(!m_ready||pattern.size()<3||pattern.size()>15)return {};
+    for(QChar c:pattern)if(c!='*'&&(c<'a'||c>'z'))return {};
+    const int wildcard=pattern.indexOf('*');
+    if(wildcard<0)return contains(pattern)?pattern:QString();
+    const auto needle=pattern.toLatin1(),prefix=needle.left(wildcard);
+    auto line=[&](quint32 offset){auto end=m_bytes.indexOf('\n',offset);return QByteArrayView(m_bytes.constData()+offset,(end<0?m_bytes.size():end)-offset);};
+    auto found=std::lower_bound(m_offsets.begin(),m_offsets.end(),prefix,[&](quint32 offset,const QByteArray &value){return line(offset).compare(value)<0;});
+    // Scan the matching prefix range once, rather than expanding 26^wildcards.
+    for(;found!=m_offsets.end();++found){
+        const auto candidate=line(*found);if(!candidate.startsWith(QByteArrayView(prefix)))break;
+        if(candidate.size()!=needle.size())continue;
+        bool matches=true;for(int i=0;i<needle.size();++i)if(needle[i]!='*'&&needle[i]!=candidate[i]){matches=false;break;}
+        if(matches)return QString::fromLatin1(candidate.data(),candidate.size());
+    }
+    return {};
+}

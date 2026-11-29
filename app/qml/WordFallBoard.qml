@@ -19,10 +19,10 @@ Item {
                     objectName: "fallCell_" + index
                     width: board.tile; height: width; radius: 9
                     color: !modelData.letter.length ? Theme.surface : modelData.selected ? Theme.accent : Theme.raised
-                    border.color: modelData.selected ? Theme.accent : Theme.border; border.width: modelData.letter.length ? 1 : 0
-                    Text { anchors.centerIn: parent; text: modelData.letter; color: modelData.selected ? Theme.accentInk : Theme.ink; font.family: Theme.font; font.pixelSize: board.tile * .48; font.weight: Font.DemiBold }
+                    border.color: modelData.selected ? Theme.accent : modelData.wildcard ? Theme.secondary : Theme.border; border.width: modelData.letter.length ? 1 : 0
+                    Text { objectName: "fallGlyph_" + index; anchors.centerIn: parent; text: modelData.wildcard ? "★" : modelData.letter; color: modelData.selected ? Theme.accentInk : modelData.wildcard ? Theme.secondary : Theme.ink; font.family: Theme.font; font.pixelSize: board.tile * .48; font.weight: Font.DemiBold }
                     Text { anchors.right: parent.right; anchors.bottom: parent.bottom; anchors.margins: 6; visible: modelData.letter.length; text: modelData.value; color: modelData.selected ? Theme.accentInk : Theme.muted; font.pixelSize: Math.max(12, board.tile * .2) }
-                    Accessible.name: modelData.letter.length ? modelData.letter + ", " + modelData.value + " points" : "Empty square"
+                    Accessible.name: modelData.wildcard ? "Wildcard, any letter, zero points" : modelData.letter.length ? modelData.letter + ", " + modelData.value + " points" : "Empty square"
                 }
             }
         }

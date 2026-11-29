@@ -128,7 +128,7 @@ and the remaining letters fall straight down within their columns. Invalid words
 not change the board or score. The selection shows its points before submitting.
 Repeated words are allowed when formed from different tiles.
 
-New tiles use weighted English-text letter frequencies from
+Ordinary letters use weighted English-text letter frequencies from
 [Peter Norvig's corpus analysis](https://www.norvig.com/mayzner.html): E is about
 12.49%, Q 0.12%, and A/E/I/O/U together about 38.5%. Each random tile is drawn
 independently, so a small board can differ from these averages. The same weights
@@ -136,6 +136,17 @@ apply to new boards in both modes and incoming Endless tiles. Starting boards
 also include a guaranteed five-letter word to keep them playable, which slightly
 affects their overall letter mix. Existing saved boards and Retry retain their
 original tiles; Shuffle only rearranges them.
+
+**★ wildcards** can stand for any one letter and are worth zero points. The
+selected word resolves automatically to a valid spelling; if several match,
+the first in dictionary order is shown. Word length still includes wildcard
+tiles. A selection with no matching word is rejected without spending tiles.
+Each starting tile has an independent **3/64 chance (about 4.69%)** of being a
+wildcard: Clear averages three per 64-tile board, while the 24-tile Endless start
+averages 1.125. Incoming Endless tiles use the same chance. Wildcards are applied
+after the guaranteed starting word so all starting tiles have equal chances.
+The remaining ordinary tiles retain the English-frequency distribution above.
+Hints, Shuffle, Undo and Retry all support wildcards.
 
 **Clear** is the default on first play: start with 64 letters and clear as much of the
 board as possible. There are no replacement tiles. **Retry** restores the exact starting
@@ -156,6 +167,9 @@ there is no catch-up of missed drops. Each mode retains its own board and best s
 remaining letters without adding any, and pauses Endless. **Undo** restores the previous
 board and score, including falling-letter turns, and pauses Endless; best scores remain.
 Up to 32 turns per mode are saved. All progress saves automatically and works offline.
+Word Fall saves use version 2 to preserve wildcard scoring. Existing version-1
+games load with their original letters and scores; keep a pre-upgrade save backup
+if rolling back to a version of the app without wildcard support.
 
 Letter values: A/E/I/L/N/O/R/S/T/U = 1; D/G = 2; B/C/M/P = 3; F/H/V/W/Y = 4;
 K = 5; J/X = 8; Q/Z = 10. **Word score = total letter values × (length − 2)**, so

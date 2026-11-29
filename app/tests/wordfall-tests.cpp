@@ -1,6 +1,7 @@
 #include "../wordfall.h"
 #include "../wordgamedata.h"
 #include "../deviceconfig.h"
+#include "../englishwords.h"
 #include <QtTest>
 #include <QTemporaryDir>
 #include <QTimer>
@@ -29,6 +30,50 @@ private slots:
         int vowels=0;for(QChar c:QStringLiteral("aeiou"))vowels+=counts[c.unicode()-'a'];QCOMPARE(vowels,3847);
         for(int i=0;i<26;++i){QVERIFY(counts[i]>0);if(i!='e'-'a')QVERIFY(counts[i]<counts['e'-'a']);}
         QVERIFY(WordFall::letterForRoll(-1).isNull());QVERIFY(WordFall::letterForRoll(9998).isNull());
+    }
+    void wildcardProbabilityAndDictionaryMatching(){
+        int wildcards=0;for(int roll=0;roll<64;++roll)wildcards+=WordFall::wildcardForRoll(roll);QCOMPARE(wildcards,3);
+        QVERIFY(!WordFall::wildcardForRoll(-1));QVERIFY(!WordFall::wildcardForRoll(64));
+        auto &words=EnglishWords::instance();QString error;QVERIFY(words.load(error));
+        for(const auto &pattern:{QString("c*t"),QString("*at"),QString("ca*"),QString("**t"),QString("***"),QString(15,'*')}){
+            const auto match=words.matchingWord(pattern);QCOMPARE(match.size(),pattern.size());QVERIFY(words.contains(match));
+            for(int i=0;i<pattern.size();++i)if(pattern[i]!='*')QCOMPARE(match[i],pattern[i]);
+        }
+        QVERIFY(words.matchingWord("*zzzzzzzzzzzzzz").isEmpty());QVERIFY(words.matchingWord("ca?").isEmpty());
+        QVERIFY(words.matchingWord("**").isEmpty());QVERIFY(words.matchingWord(QString(16,'*')).isEmpty());
+        QCOMPARE(WordFall::wordScore("c*t"),4);QCOMPARE(WordFall::wordScore("*at"),2);QCOMPARE(WordFall::wordScore("***"),0);
+        QVERIFY(!WordFall::findWord(QString(56,'.')+"***.....").isEmpty());
+        for(bool endless:{false,true})for(int i=0;i<12;++i){const auto fresh=WordFall::freshBoard(endless);QVERIFY(WordFall::validBoard(fresh));QVERIFY(!WordFall::findWord(fresh).isEmpty());}
+    }
+    void wildcardsResolveScoreAndSurviveUndoRetryAndResume(){
+        const auto initial=QString(56,'.')+"c*t.....";seed(initial);WordFall game;game.setActive(true);QVERIFY(game.ready());QVERIFY(!game.finished());
+        QVERIFY(game.cells()[57].toMap().value("wildcard").toBool());QCOMPARE(game.cells()[57].toMap().value("value").toInt(),0);
+        game.tap(56);game.tap(57);game.tap(58);QVERIFY(EnglishWords::instance().contains(game.word().toLower()));QVERIFY(!game.word().contains('*'));QCOMPARE(game.selectionScore(),4);
+        game.submit();QCOMPARE(game.score(),4);QCOMPARE(game.tilesLeft(),0);QVERIFY(game.finished());QCOMPARE(saved().value("version").toInt(),2);
+        QCOMPARE(saved().value("clear").toObject().value("state").toObject().value("lastPattern").toString(),QString("c*t"));
+        game.setActive(false);WordFall restored;restored.setActive(true);QVERIFY(restored.ready());QCOMPARE(restored.score(),4);
+        restored.undo();QCOMPARE(board(),initial);QCOMPARE(restored.score(),0);restored.hint();QCOMPARE(restored.selectionScore(),4);QVERIFY(!restored.word().contains('*'));
+        restored.submit();restored.retry();QCOMPARE(board(),initial);QCOMPARE(restored.score(),0);
+        restored.shuffle();QCOMPARE(board().count('*'),1);
+    }
+    void allWildcardWordsCanScoreZeroAndReload(){
+        seed(QString(56,'.')+"***.....");WordFall game;game.setActive(true);game.hint();QVERIFY(!game.word().contains('*'));QCOMPARE(game.selectionScore(),0);
+        game.submit();QVERIFY(game.finished());QCOMPARE(game.score(),0);QCOMPARE(game.tilesLeft(),0);QCOMPARE(saved().value("clear").toObject().value("state").toObject().value("words").toInt(),1);
+        game.setActive(false);WordFall restored;restored.setActive(true);QVERIFY(restored.ready());QVERIFY(restored.finished());QCOMPARE(restored.score(),0);restored.undo();QCOMPARE(board().count('*'),3);
+    }
+    void unresolvedWildcardsDoNotChangeProgressAndForgedScoresAreRejected(){
+        seed(QString(48,'.')+"*qz.....cat.....");WordFall game;game.setActive(true);QVERIFY(!game.finished());game.begin(48);game.append(49);game.append(50);
+        QVERIFY(game.word().contains('*'));const auto before=saved();game.submit();QCOMPARE(saved(),before);QVERIFY(game.message().contains("No word"));
+        game.cancel();game.begin(56);game.append(57);game.append(58);game.submit();QCOMPARE(game.score(),5);game.setActive(false);
+        auto json=saved();auto round=json.value("clear").toObject(),last=round.value("state").toObject();last.insert("lastPattern","***");round.insert("state",last);json.insert("clear",round);
+        const auto damaged=QJsonDocument(json).toJson();write(WordGameData::savePath("wordfall"),damaged);WordFall rejected;rejected.setActive(true);QVERIFY(!rejected.ready());
+        QFile file(WordGameData::savePath("wordfall"));QVERIFY(file.open(QIODevice::ReadOnly));QCOMPARE(file.readAll(),damaged);
+    }
+    void scoredVersionOneSaveStillLoads(){
+        seed(QString(56,'.')+"cat.....");auto json=saved();auto round=json.value("clear").toObject(),last=round.value("state").toObject();
+        last.insert("lastWord","dog");last.insert("lastPoints",5);last.insert("score",5);last.insert("words",1);round.insert("state",last);round.insert("best",5);json.insert("clear",round);
+        write(WordGameData::savePath("wordfall"),QJsonDocument(json).toJson());WordFall game;game.setActive(true);QVERIFY(game.ready());QCOMPARE(game.score(),5);
+        game.tap(56);game.tap(57);game.tap(58);game.submit();QCOMPARE(game.score(),10);QCOMPARE(saved().value("version").toInt(),2);
     }
     void disabledIsInertAndClearStartsPlayable(){
         write(DeviceConfig::path(),"{}");DeviceConfig::reload();WordFall disabled;disabled.setActive(true);disabled.newGame();disabled.setEndless(true);disabled.hint();QVERIFY(!disabled.ready());QVERIFY(!QFile::exists(WordGameData::savePath("wordfall")));QVERIFY(!disabled.findChild<QTimer *>()->isActive());

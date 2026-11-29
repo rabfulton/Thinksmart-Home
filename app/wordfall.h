@@ -40,7 +40,7 @@ public:
     int best()const{return current().best;}
     int tilesLeft()const{return current().state.board.size()-current().state.board.count('.');}
     QString word()const;
-    int selectionScore()const{return wordScore(word());}
+    int selectionScore()const{return wordScore(selectionPattern());}
     QString status()const;
     QString message()const;
     QString error()const{return m_error;}
@@ -67,7 +67,7 @@ private slots:
     void dropLetter();
 private:
     friend class WordFallTests;
-    struct State {QString board,lastWord;int score=0,lastPoints=0,words=0;bool over=false;};
+    struct State {QString board,lastWord,lastPattern;int score=0,lastPoints=0,words=0;bool over=false;};
     struct Session {State state;QString initial;QList<State> undo;int best=0;qint64 activeMs=0;bool ready=false;};
     std::array<Session,2> m_sessions;
     QList<int> m_path,m_available;
@@ -79,6 +79,7 @@ private:
     bool m_pointerDown=false,m_dragging=false;
     bool m_active=false,m_loaded=false,m_invalid=false,m_endless=false,m_paused=true;
     QString m_error,m_notice;
+    mutable QString m_matchPattern,m_matchWord;
     Session &current(){return m_sessions[m_endless?1:0];}
     const Session &current()const{return m_sessions[m_endless?1:0];}
     bool allowed()const;
@@ -92,7 +93,10 @@ private:
     void checkpoint();
     void load();
     void save();
+    QString selectionPattern()const;
     static QChar randomLetter();
+    static QChar randomTile();
+    static bool wildcardForRoll(int roll);
     static QChar letterForRoll(int roll);
     static QString freshBoard(bool endless);
     static void compact(QString &board);
