@@ -1,5 +1,8 @@
 # Working on ThinkSmart Home
 
+Read CONTRIBUTING.md before changing public source; its standards apply to both
+human and coding-agent contributions.
+
 Read README.md, docs/INSTALL.md and docs/CONFIGURATION.md before setup work.
 Use this repository's scripts and record the configuration you actually install.
 

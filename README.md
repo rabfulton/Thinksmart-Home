@@ -88,6 +88,17 @@ starting prompt and contribution workflow.
 [Administration](docs/ADMIN.md) · [Development and tests](docs/DEVELOPMENT.md) ·
 [Git workflow](docs/GIT-WORKFLOW.md)
 
+## Contributing
+
+Contributions should keep ThinkSmart Home responsive and dependable on modest
+hardware. Use native, theme-aware touch controls in both orientations; make
+integrations modular; keep dependencies, disk use and background work small;
+and preserve users' privacy, settings and working device drivers.
+
+Read [CONTRIBUTING.md](CONTRIBUTING.md) for the project standards, testing
+expectations and pull-request checklist. Humans and coding agents follow the
+same standards; [AGENTS.md](AGENTS.md) adds instructions for installation work.
+
 ## Screenshots
 
 | Voice assistant | News and Hacker News · Tide theme |

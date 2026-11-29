@@ -1,5 +1,8 @@
 # Developing a module
 
+Start with the [contributing standards](../CONTRIBUTING.md); this guide covers
+the module implementation and registration details.
+
 ThinkSmart Home has configurable pages and native modules. Users can place up to
 six widgets on a page, add full-page applications, and enable or disable each
 integration in **Settings → Pages & modules**. A widget can launch a larger

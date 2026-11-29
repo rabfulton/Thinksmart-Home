@@ -40,6 +40,7 @@ class PublicTests(unittest.TestCase):
             self.assertTrue(any('broken or external local link' in issue for issue in issues))
 
     def test_allowlist_excludes_recordings_models_and_local_state(self):
+        self.assertIn(exporter.ROOT / 'CONTRIBUTING.md', set(exporter.files()))
         for path in exporter.files():
             relative = path.relative_to(exporter.ROOT)
             self.assertFalse(set(relative.parts) & {'private', 'build', 'artifacts', 'upstream'})

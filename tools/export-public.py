@@ -33,7 +33,7 @@ APP_NAMES = {'CMakeLists.txt', 'qmldir', 'LICENSE', 'SOURCE', 'thinksmart-sessio
 
 
 def files():
-    for name in ('README.md', 'AGENTS.md', 'LICENSE', 'THIRD_PARTY.md', '.dockerignore'):
+    for name in ('README.md', 'CONTRIBUTING.md', 'AGENTS.md', 'LICENSE', 'THIRD_PARTY.md', '.dockerignore'):
         yield ROOT / name
     yield from (ROOT / 'docs').glob('*.md')
     yield from (ROOT / 'docs/screenshots').glob('*.png')
