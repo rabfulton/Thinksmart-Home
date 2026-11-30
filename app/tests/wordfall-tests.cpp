@@ -31,11 +31,23 @@ private slots:
         for(int i=0;i<26;++i){QVERIFY(counts[i]>0);if(i!='e'-'a')QVERIFY(counts[i]<counts['e'-'a']);}
         QVERIFY(WordFall::letterForRoll(-1).isNull());QVERIFY(WordFall::letterForRoll(9998).isNull());
     }
-    void britishEarntIsAccepted(){
-        seed(QString(56,'.')+"earnt...");WordFall game;game.setActive(true);QVERIFY(game.ready());
-        game.begin(56);for(int i=57;i<=60;++i)game.append(i);
-        QCOMPARE(game.word(),QString("EARNT"));game.submit();
-        QCOMPARE(game.tilesLeft(),0);QCOMPARE(game.score(),65);QVERIFY(game.finished());
+    void recognisedWordsAreAccepted_data(){
+        QTest::addColumn<QString>("word");QTest::addColumn<int>("points");
+        QTest::newRow("earnt")<<QString("earnt")<<65;
+        QTest::newRow("rebought")<<QString("rebought")<<134;
+        QTest::newRow("rebuy")<<QString("rebuy")<<80;
+        QTest::newRow("rebuys")<<QString("rebuys")<<94;
+        QTest::newRow("rebuying")<<QString("rebuying")<<134;
+        QTest::newRow("dreamt")<<QString("dreamt")<<86;
+        QTest::newRow("leant")<<QString("leant")<<65;
+    }
+    void recognisedWordsAreAccepted(){
+        QFETCH(QString,word);QFETCH(int,points);
+        seed(QString(56,'.')+word+QString(8-word.size(),'.'));WordFall game;game.setActive(true);QVERIFY(game.ready());
+        game.begin(56);for(int i=57;i<56+word.size();++i)game.append(i);
+        QCOMPARE(game.word(),word.toUpper());game.submit();
+        QCOMPARE(game.tilesLeft(),0);QCOMPARE(game.score(),points);QVERIFY(game.finished());
+        game.setActive(false);WordFall restored;restored.setActive(true);QVERIFY(restored.ready());QCOMPARE(restored.score(),points);
     }
     void wildcardProbabilityAndDictionaryMatching(){
         int wildcards=0;for(int roll=0;roll<64;++roll)wildcards+=WordFall::wildcardForRoll(roll);QCOMPARE(wildcards,3);

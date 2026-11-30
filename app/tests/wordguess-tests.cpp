@@ -4,6 +4,7 @@
 #include <QtTest>
 #include <QTemporaryDir>
 #include <QJsonArray>
+#include <QCryptographicHash>
 
 class WordGuessTests : public QObject {
     Q_OBJECT
@@ -25,6 +26,9 @@ private slots:
     void vocabularyAndRepeatedLetters(){
         QString error;auto &words=EnglishWords::instance();QVERIFY2(words.load(error),qPrintable(error));QVERIFY(words.wordCount()>100000);QVERIFY(words.contains("colour"));QVERIFY(words.contains("apple"));QVERIFY(!words.contains("zzzzz"));QVERIFY(!words.contains("APPLE"));
         QSet<QString> unique;for(const auto &answer:words.answers()){QCOMPARE(answer.size(),5);QVERIFY(words.contains(answer));QVERIFY(!unique.contains(answer));unique.insert(answer);}QVERIFY(unique.size()>1800);
+        for(const auto *word:{"earnt","rebought","rebuy","rebuys","rebuying","dreamt","leant","colour","color","centre","center","traveller","traveler","organise","organize"})QVERIFY2(words.contains(word),word);
+        QFile answers(":/wordlists/wordguess-v1.txt");QVERIFY(answers.open(QIODevice::ReadOnly));
+        QCOMPARE(QCryptographicHash::hash(answers.readAll(),QCryptographicHash::Sha256).toHex(),QByteArray("97d0a518b0e95d7f4ead08f128130dcbf46ee12ad4afc317ffed91b2bdf38981"));
         QCOMPARE(WordGuess::evaluate("allee","apple"),QList<int>({3,2,1,1,3}));
         QCOMPARE(WordGuess::evaluate("papal","apple"),QList<int>({2,2,3,1,2}));
         QCOMPARE(WordGuess::evaluate("eerie","eerie"),QList<int>({3,3,3,3,3}));

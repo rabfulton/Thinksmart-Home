@@ -110,10 +110,22 @@ void CrosswordGame::load(){
     m_recent.clear();for(auto value:json.value("recent").toArray())m_recent<<value.toString();while(m_recent.size()>10)m_recent.removeFirst();
     if(m_coded){
         const auto alphabet=json.value("alphabet").toString();QString sorted=alphabet;std::sort(sorted.begin(),sorted.end());
-        if(sorted!="abcdefghijklmnopqrstuvwxyz"){invalid();return;}m_alphabet=alphabet;m_given=QString(26,'_');for(QChar c:puzzle.value("givens").toString())m_given[m_alphabet.indexOf(c)]=c;
+        if(sorted!="abcdefghijklmnopqrstuvwxyz"){invalid();return;}m_alphabet=alphabet;m_given=QString(26,'_');
+        const auto currentGivens=puzzle.value("givens").toString(),previousGivens=puzzle.value("previousGivens").toString(currentGivens);
+        const auto savedGivens=json.value("givens").toString(previousGivens);
+        if(savedGivens!=previousGivens&&savedGivens!=currentGivens){invalid();return;}
+        for(QChar c:savedGivens)m_given[m_alphabet.indexOf(c)]=c;
         m_assigned=json.value("assigned").toString();if(!validAssignment(m_assigned)){invalid();return;}
         m_selected=json.value("selected").toInt();if(m_selected<0||m_selected>26||(m_selected&&!grid().contains(m_alphabet[m_selected-1]))){invalid();return;}
         const auto history=json.value("undo").toArray();if(history.size()>64){invalid();return;}for(auto value:history){if(!validAssignment(value.toString())){invalid();return;}m_undo<<value.toString();}
+        // A vocabulary expansion can require extra fixed clues without changing
+        // a board's answer or ID. Keep other guesses and apply clues to Undo too.
+        auto applyClues=[&](QString &assigned){for(QChar c:puzzle.value("givens").toString()){
+            const int index=m_alphabet.indexOf(c),used=assigned.indexOf(c);
+            if(used>=0&&used!=index)assigned[used]='_';assigned[index]=c;
+        }};
+        applyClues(m_assigned);for(auto &assigned:m_undo)applyClues(assigned);
+        for(QChar c:puzzle.value("givens").toString())m_given[m_alphabet.indexOf(c)]=c;
     }else{
         m_letters=json.value("letters").toString();QString a=m_letters,b=puzzle.value("letters").toString();std::sort(a.begin(),a.end());std::sort(b.begin(),b.end());if(a!=b){invalid();return;}
         m_draft=json.value("draft").toString();QString used;for(QChar c:m_draft){if(!m_letters.contains(c)||used.contains(c)){invalid();return;}used+=c;}
@@ -125,7 +137,7 @@ void CrosswordGame::load(){
 void CrosswordGame::save(){
     if(!allowed()||!m_ready||m_invalid)return;
     QJsonObject state{{"version",1},{"pack",m_puzzle.value("id")},{"recent",QJsonArray::fromStringList(m_recent)}};
-    if(m_coded){state.insert("alphabet",m_alphabet);state.insert("assigned",m_assigned);state.insert("selected",m_selected);state.insert("undo",QJsonArray::fromStringList(m_undo));}
+    if(m_coded){state.insert("givens",m_puzzle.value("givens"));state.insert("alphabet",m_alphabet);state.insert("assigned",m_assigned);state.insert("selected",m_selected);state.insert("undo",QJsonArray::fromStringList(m_undo));}
     else{state.insert("letters",m_letters);state.insert("draft",m_draft);state.insert("found",QJsonArray::fromStringList(m_found));state.insert("bonus",QJsonArray::fromStringList(m_bonus));}
     WordGameData::write(gameId(),state,m_error);
 }

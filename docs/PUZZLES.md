@@ -8,6 +8,9 @@ The **lock** button keeps the screen awake while playing. Its preference is
 remembered across games and restarts; leaving a game or manually turning off the
 screen still allows sleep. **?** opens the current game's rules.
 
+Word games accept a broad English vocabulary, including recognised regional and
+variant spellings. Generated answers use a smaller, familiar British word list.
+
 | Sudoku | Net |
 | --- | --- |
 | ![Sudoku](screenshots/puzzles-sudoku.png) | ![Net](screenshots/puzzles-net.png) |

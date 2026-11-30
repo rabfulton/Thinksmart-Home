@@ -228,7 +228,7 @@ Rectangle {
                     : "Fill each row and column with every number once. Numbers in each outlined cage must make its target using the shown operation. Subtraction and division can use either order. Numbers may repeat in a cage when they are in different rows and columns."
             }
             Text { visible: !page.tilesGame && !page.netGame && !page.wordGame; text: "Select a number, then tap cells to place it. Pencil toggles small notes; tapping again removes a note. Erase clears a cell. Progress is saved automatically.\n\nEngines: Simon Tatham’s Portable Puzzle Collection (MIT)."; Layout.fillWidth: true; wrapMode: Text.WordWrap; color: Theme.muted; font.pixelSize: 16 }
-            Text { visible: page.wordGame; text: "British-English vocabulary: ESDB/SCOWL, Kevin Atkinson and contributors. Progress is saved automatically. Game code: ThinkSmart Home (MIT)."; Layout.fillWidth: true; wrapMode: Text.WordWrap; color: Theme.muted; font.pixelSize: 16 }
+            Text { visible: page.wordGame; text: "English vocabulary: ESDB/SCOWL, Kevin Atkinson and contributors. Progress is saved automatically. Game code: ThinkSmart Home (MIT)."; Layout.fillWidth: true; wrapMode: Text.WordWrap; color: Theme.muted; font.pixelSize: 16 }
             RowLayout {
                 Layout.fillWidth: true
                 UiButton { visible: !page.tilesGame; text: "Licence"; onClicked: licence.open() }

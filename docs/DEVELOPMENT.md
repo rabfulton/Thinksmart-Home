@@ -111,6 +111,9 @@ Generators verify pinned inputs. Keep the notices and manifests in
 pack IDs and layouts; changing them requires a new version and save-compatibility
 plan. Full dictionaries remain host-only.
 
+After vocabulary or Codeword clue changes, run `python3 tools/check-codewords.py`
+to verify that every existing board still has one solution.
+
 ## Public screenshots
 
 Render the real UI with demonstration data:

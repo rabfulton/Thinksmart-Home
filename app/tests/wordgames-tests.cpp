@@ -70,6 +70,40 @@ private slots:
         cells=restored.cells();for(int i=0;i<cells.size();++i)if(cells[i].toMap().value("given").toBool()){restored.selectCell(i);auto before=state("codeword").value("assigned");restored.typeLetter("z");QCOMPARE(state("codeword").value("assigned"),before);break;}
         int hints=0;while(!restored.finished()&&hints<26){restored.hint();++hints;}QVERIFY(restored.finished());QVERIFY(hints<26);restored.undo();QVERIFY(!restored.finished());
     }
+    void addedCodewordCluesPreserveProgressAndUndo(){
+        QString error;const auto pack=WordGameData::pack("codeword",error);int checked=0;
+        QDir().mkpath(dir.filePath("puzzles"));const QString alphabet="abcdefghijklmnopqrstuvwxyz";
+        for(auto value:pack){
+            const auto p=value.toObject();if(!p.contains("previousGivens"))continue;++checked;
+            const auto old=p.value("previousGivens").toString(),givens=p.value("givens").toString(),grid=p.value("grid").toString();
+            QString added,editable;for(QChar c:alphabet){if(givens.contains(c)&&!old.contains(c))added+=c;if(grid.contains(c)&&!givens.contains(c))editable+=c;}
+            QVERIFY(!added.isEmpty());QVERIFY(editable.size()>=2);for(QChar c:old)QVERIFY(givens.contains(c));
+            const QChar fixed=added[0],kept=editable[0],displaced=editable[1];
+            QString assigned(26,'_');for(QChar c:old)assigned[alphabet.indexOf(c)]=c;assigned[alphabet.indexOf(kept)]=kept;
+            auto wrong=assigned;wrong[alphabet.indexOf(displaced)]=fixed;
+            for(QChar c:alphabet)if(!wrong.contains(c)){wrong[alphabet.indexOf(fixed)]=c;break;}
+            QJsonObject legacy{{"version",1},{"pack",p.value("id")},{"recent",QJsonArray()},{"alphabet",alphabet},{"assigned",wrong},{"selected",alphabet.indexOf(kept)+1},{"undo",QJsonArray{assigned,wrong}}};
+            write(WordGameData::savePath("codeword"),QJsonDocument(legacy).toJson());
+            CrosswordGame game(true);game.setActive(true);QVERIFY2(game.ready(),qPrintable(game.error()));QCOMPARE(state("codeword"),legacy);
+            auto check=[&](CrosswordGame &g){int i=0;for(auto value:g.cells()){
+                const auto cell=value.toMap();const QChar c=grid[i++];if(c=='.')continue;
+                if(givens.contains(c)){QVERIFY(cell.value("given").toBool());QCOMPARE(cell.value("letter").toString(),QString(c).toUpper());}
+                if(c==kept)QCOMPARE(cell.value("letter").toString(),QString(kept).toUpper());
+                if(c==displaced)QVERIFY(cell.value("letter").toString().isEmpty());
+            }};
+            check(game);game.undo();check(game);game.undo();check(game);game.setActive(false);
+            CrosswordGame restored(true);restored.setActive(true);QVERIFY(restored.ready());check(restored);restored.setActive(false);
+            auto damaged=state("codeword");QCOMPARE(damaged.value("givens").toString(),givens);
+            auto damagedAssignment=damaged.value("assigned").toString();damagedAssignment[alphabet.indexOf(fixed)]='_';damaged.insert("assigned",damagedAssignment);
+            write(WordGameData::savePath("codeword"),QJsonDocument(damaged).toJson());
+            CrosswordGame damagedCurrent(true);damagedCurrent.setActive(true);QVERIFY(!damagedCurrent.ready());QCOMPARE(state("codeword"),damaged);
+            // New clues must not hide corruption of the original fixed clues.
+            wrong[alphabet.indexOf(old[0])]='_';legacy.insert("assigned",wrong);
+            write(WordGameData::savePath("codeword"),QJsonDocument(legacy).toJson());
+            CrosswordGame rejected(true);rejected.setActive(true);QVERIFY(!rejected.ready());QCOMPARE(state("codeword"),legacy);
+        }
+        QCOMPARE(checked,6);
+    }
     void synonymsOneAnswerAndResume(){
         SynonymQuiz quiz;quiz.setActive(true);QVERIFY(quiz.ready());QCOMPARE(quiz.options().size(),4);QVERIFY(!quiz.answered());
         QString error;QJsonObject q;for(auto v:WordGameData::pack("synonyms",error))if(v.toObject().value("id")==state("synonyms").value("question"))q=v.toObject();QVERIFY(!q.isEmpty());

@@ -28,15 +28,18 @@ def main():
     if revision != PIN:
         raise SystemExit('Use the exact source revision pinned in this script')
     db = sqlite3.connect('file:'+str((args.source/'scowl.db').resolve())+'?mode=ro', uri=True)
-    # This matches the upstream British B,Z / variant 1 word-list query.
-    clause = "spelling IN ('_','B','Z') AND region IN ('','GB') AND variant_level<=1 AND category='' AND base_pos!='abbr'"
-    words = sorted({word for (word,) in db.execute('SELECT DISTINCT word FROM scowl_ WHERE size<=70 AND '+clause) if re.fullmatch('[a-z]{2,15}', word)})
+    # Upstream recommends size 80 for word games. Level 6 includes acceptable
+    # variants; 7-9 are archaic, uncommon or invalid. Accept all English dialects.
+    accepted_clause = "size<=80 AND variant_level<=6 AND category='' AND base_pos!='abbr'"
+    words = sorted({word for (word,) in db.execute('SELECT DISTINCT word FROM scowl_ WHERE '+accepted_clause) if re.fullmatch('[a-z]{2,15}', word)})
     additions = json.loads((ROOT/'app/wordlists/additions.json').read_text())
     if not isinstance(additions, dict) or not all(re.fullmatch('[a-z]{2,15}', word) and isinstance(source, str) and source.startswith('https://') for word, source in additions.items()):
         raise SystemExit('Vocabulary additions need lowercase words and dictionary source URLs')
     words = sorted(set(words).union(additions))
     policy = json.loads((ROOT/'app/wordlists/answer-policy.json').read_text())
-    candidates = {word for (word,) in db.execute('SELECT DISTINCT word FROM scowl_ WHERE size<=? AND word_id=lemma_id AND '+clause+" AND usage_note NOT LIKE '%vulgar%' AND usage_note NOT LIKE '%offensive%' AND usage_note!='nonstandard'", (policy['maxSize'],)) if re.fullmatch('[a-z]{5}', word)}
+    # Answer selection is deliberately narrower than accepted guesses/bonus words.
+    answer_clause = "spelling IN ('_','B','Z') AND region IN ('','GB') AND variant_level<=1 AND category='' AND base_pos!='abbr'"
+    candidates = {word for (word,) in db.execute('SELECT DISTINCT word FROM scowl_ WHERE size<=? AND word_id=lemma_id AND '+answer_clause+" AND usage_note NOT LIKE '%vulgar%' AND usage_note NOT LIKE '%offensive%' AND usage_note!='nonstandard'", (policy['maxSize'],)) if re.fullmatch('[a-z]{5}', word)}
     answers = candidates.intersection(words).difference(policy['excluded'])
     # Fixed deterministic shuffle, not alphabetical daily answers.
     answers = sorted(answers, key=lambda word: hashlib.sha256(('thinksmart-wordguess-v1:'+word).encode()).digest())
@@ -57,7 +60,7 @@ def main():
     (out/'english-gb.txt').write_text(''.join(word+'\n' for word in words), encoding='ascii')
     target.write_text(''.join(word+'\n' for word in answers), encoding='ascii')
     shutil.copyfile(args.source/'Copyright', out/'LICENSE')
-    (out/'SOURCE').write_text('English Speller Database (ESDB, previously SCOWL)\nhttps://github.com/en-wl/wordlist\nRevision: '+PIN+'\nGenerated with tools/build-wordlists.py from source SQLite views.\nBritish B,Z spellings, variant level <= 1, general category, no abbreviations.\nShared vocabulary: size <= 70, lowercase ASCII words of length 2–15.\nReviewed additions: additions.json records dictionary references; these extend accepted words only.\nAnswers: size <= 35 lemmas, five letters, usage filters and reviewed answer-policy.json exclusions.\nThe v1 answer ordering is frozen for deterministic daily puzzles.\nThese are generated word lists under the upstream permission notice in LICENSE.\nOriginal data is not relabelled as ThinkSmart code.\n')
+    (out/'SOURCE').write_text('English Speller Database (ESDB, previously SCOWL)\nhttps://github.com/en-wl/wordlist\nRevision: '+PIN+'\nGenerated with tools/build-wordlists.py from source SQLite views.\nShared vocabulary: all English spellings/regions, size <= 80, variant level <= 6, general category, no abbreviations.\nAccepted words: lowercase ASCII, length 2–15; archaic/uncommon/invalid variant levels excluded.\nReviewed additions: additions.json records dictionary references; these extend accepted words only.\nAnswers: British B,Z, variant level <= 1, size <= 35 lemmas, five letters, usage filters and reviewed answer-policy.json exclusions.\nThe v1 answer ordering is frozen for deterministic daily puzzles.\nThese are generated word lists under the upstream permission notice in LICENSE.\nOriginal data is not relabelled as ThinkSmart code.\n')
     manifest = {'version':1,'answerVersion':'wordguess-v1','sourceRevision':PIN,'wordCount':len(words),'fiveLetterCount':sum(len(word)==5 for word in words),'answerCount':len(answers),'files':{name:hashlib.sha256((out/name).read_bytes()).hexdigest() for name in ['english-gb.txt','wordguess-v1.txt','LICENSE','answer-policy.json','additions.json']}}
     (out/'manifest.json').write_text(json.dumps(manifest,indent=2)+'\n')
     print(json.dumps({key:value for key,value in manifest.items() if key!='files'}))

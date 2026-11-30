@@ -9,7 +9,7 @@ drivers, models or linked libraries. Preserve their notices when redistributing.
 | Files | Upstream / terms | Included notice |
 | --- | --- | --- |
 | `app/third_party/libretro/` | Libretro API header from the pinned MAME 2003-Plus tree; MIT | [LICENSE](app/third_party/libretro/LICENSE), [SOURCE](app/third_party/libretro/SOURCE) |
-| `app/wordlists/` | British-English word data generated from pinned ESDB/SCOWL; upstream permissive permission notices | [LICENSE](app/wordlists/LICENSE), [SOURCE](app/wordlists/SOURCE) |
+| `app/wordlists/` | English word data generated from pinned ESDB/SCOWL, with sourced additions; upstream permissive permission notices | [LICENSE](app/wordlists/LICENSE), [SOURCE](app/wordlists/SOURCE) |
 | `app/wordlists/games/` | Synonyms and definitions derived from Princeton WordNet 3.0; original WordNet licence. Crossword spellings retain the parent ESDB/SCOWL notice; generated layouts and game code are original MIT | [LICENSE](app/wordlists/games/LICENSE), [SOURCE](app/wordlists/games/SOURCE) |
 | `app/questions/bank.json` | Selected definitions and synonym questions derived from the existing Princeton WordNet 3.0 pack retain the WordNet licence. Selected exercises/original-answer excerpts from Matthew J. Van Cleave and forall x: Calgary are CC BY 4.0 with attribution and adaptation notices. Original editorial, visual and retired compatibility material is MIT | [WordNet LICENSE](app/wordlists/games/LICENSE), [sources and policy](app/questions/SOURCE) |
 | `app/third_party/puzzles/` | Simon Tatham’s Portable Puzzle Collection; pinned Solo/Keen/Net engines and shared C code; MIT | [LICENSE](app/third_party/puzzles/LICENSE), [SOURCE](app/third_party/puzzles/SOURCE) |
