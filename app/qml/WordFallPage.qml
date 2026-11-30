@@ -27,7 +27,6 @@ Item {
             UiButton { objectName: "fallBack"; iconName: "back"; description: "Choose a puzzle"; implicitWidth: 60; implicitHeight: 60; onClicked: page.client.showSelection() }
             Text { text: "Word Fall"; color: Theme.ink; font.pixelSize: 28; Layout.fillWidth: true }
             UiButton { objectName: "fallKeepAwake"; iconName: page.client.keepAwake ? "lock" : "unlock"; selected: page.client.keepAwake; description: "Keep screen awake"; implicitWidth: 60; implicitHeight: 60; onClicked: page.client.keepAwake = !page.client.keepAwake }
-            UiButton { objectName: "fallHelp"; text: "?"; description: "How to play"; implicitWidth: 60; implicitHeight: 60; onClicked: help.open() }
         }
         RowLayout {
             Layout.fillWidth: true; spacing: 8
@@ -51,7 +50,6 @@ Item {
             Layout.fillWidth: true; spacing: 10
             Text { objectName: "fallWord"; text: page.game.word.length ? page.game.word : "Trace a word"; color: Theme.accent; font.pixelSize: page.game.word.length > 9 ? 23 : 30; Layout.fillWidth: true; elide: Text.ElideRight }
             Text { objectName: "fallSelectionScore"; text: page.game.word.length >= 3 ? (page.game.titan ? page.game.selectionScore + " letters" : "+" + page.game.selectionScore) : ""; color: Theme.secondary; font.pixelSize: 24 }
-            UiButton { objectName: "fallEnter"; text: "Enter"; primary: true; implicitHeight: 52; enabled: page.game.word.length >= 3 && (!page.game.endless || !page.game.paused); onClicked: page.game.submit() }
         }
         RowLayout {
             Layout.fillWidth: true; spacing: 8
@@ -62,19 +60,16 @@ Item {
         RowLayout {
             Layout.fillWidth: true; spacing: 8
             UiButton { objectName: "fallUndo"; text: "Undo"; Layout.fillWidth: true; Layout.preferredWidth: 1; implicitHeight: 56; enabled: page.game.canUndo; onClicked: page.game.undo() }
-            UiButton { objectName: "fallHint"; text: "Hint"; Layout.fillWidth: true; Layout.preferredWidth: 1; implicitHeight: 56; enabled: page.game.ready && !page.game.finished && (!page.game.endless || !page.game.paused); onClicked: page.game.hint() }
+            UiButton { objectName: "fallHelp"; text: "Help"; description: "How to play"; Layout.fillWidth: true; Layout.preferredWidth: 1; implicitHeight: 56; onClicked: help.open() }
             UiButton { objectName: "fallShuffle"; text: "Shuffle"; Layout.fillWidth: true; Layout.preferredWidth: 1; implicitHeight: 56; enabled: page.game.ready && page.game.tilesLeft >= 3 && (!page.game.endless || !page.game.finished); onClicked: page.game.shuffle() }
         }
         ScrollView {
             Layout.fillWidth: true; Layout.fillHeight: true; Layout.minimumHeight: 48
-            id: modeNotes
+            id: feedback
             contentWidth: availableWidth; clip: true
-            Column {
-                width: modeNotes.availableWidth; spacing: 10
-                Text { objectName: "fallInstructions"; width: parent.width; text: page.game.instructions; color: Theme.muted; font.pixelSize: 18; wrapMode: Text.WordWrap }
-                Text { width: parent.width; text: page.game.error.length ? page.game.error : page.game.message; color: page.game.error.length ? Theme.danger : Theme.muted; font.pixelSize: 18; wrapMode: Text.WordWrap }
-            }
+            Text { width: feedback.availableWidth; text: page.game.error.length ? page.game.error : page.game.message; color: page.game.error.length ? Theme.danger : Theme.muted; font.pixelSize: 18; wrapMode: Text.WordWrap }
         }
+        UiButton { objectName: "fallEnter"; text: "Enter"; primary: true; Layout.fillWidth: true; implicitHeight: 80; font.pixelSize: 24; enabled: page.game.word.length >= 3 && (!page.game.endless || !page.game.paused); onClicked: page.game.submit() }
     }
     Popup {
         id: confirm; property bool retrying: false
@@ -89,14 +84,22 @@ Item {
         }
     }
     Popup {
-        id: help; anchors.centerIn: parent; width: Math.min(620, page.width - 40); height: Math.min(590, page.height - 40); modal: true; padding: 20
+        id: help; objectName: "fallHelpDialog"; anchors.centerIn: parent; width: Math.min(620, page.width - 40); height: Math.min(590, page.height - 40); modal: true; padding: 20
         onOpened: if (page.game.endless) page.game.paused = true
         background: Rectangle { color: Theme.surface; border.color: Theme.border; radius: Theme.radius }
         contentItem: ColumnLayout {
             spacing: 16
             Text { text: "Word Fall"; color: Theme.ink; font.pixelSize: 28 }
-            ScrollView { Layout.fillWidth: true; Layout.fillHeight: true; contentWidth: availableWidth; Text { width: parent.width; text: "Trace words of 3–15 letters through neighbouring tiles, including diagonals. Use each tile once. Drag back to shorten your selection. Tap letters to build a word and press Enter; tapping a selected letter removes it and the letters after it. Release a drag to submit; valid words disappear and the remaining tiles fall down.\n\n★ wildcards stand for any one letter. They score zero letter points in Normal/Endless and count as one letter in Titan. Words resolve automatically; if several spellings fit, the first in dictionary order is used. Roughly three in every 64 tiles are wildcards, including new Endless tiles.\n\nNormal/Endless score = letter values × (word length − 2). Clearing every tile adds 50 bonus points, reduced by 10 per shuffle that round, down to zero. Common letters are worth 1; D/G 2; B/C/M/P 3; F/H/V/W/Y 4; K 5; J/X 8; Q/Z 10.\n\nNormal: no new tiles. Clear as much as possible. Retry restores exactly the same starting board.\n\nEndless: tap Start. Letters start arriving every three seconds and speed up by 0.25 seconds every 30 seconds of active play, down to one second. A stack reaching the top ends the game. Falling pauses while tracing, when reading help, on leaving the game or when the screen sleeps.\n\nTitan: start with a full board and aim for the longest word. Your score is the length of your longest accepted word, including wildcards. Shorter words clear space without adding to that score; no new letters fall. Words can have 3–15 letters. Each mode keeps its own board and best score.\n\nHint highlights a word; Enter clears it. Shuffle rearranges remaining letters and pauses Endless. Undo restores the previous board and pauses Endless. Progress saves automatically.\n\nSpellings: ESDB/SCOWL. Game code: ThinkSmart Home (MIT)."; color: Theme.muted; font.pixelSize: 19; wrapMode: Text.WordWrap } }
-            UiButton { text: "Close"; Layout.fillWidth: true; onClicked: help.close() }
+            ScrollView {
+                id: helpNotes
+                Layout.fillWidth: true; Layout.fillHeight: true; contentWidth: availableWidth; clip: true
+                Column {
+                    width: helpNotes.availableWidth; spacing: 16
+                    Text { objectName: "fallInstructions"; width: parent.width; text: page.game.instructions; color: Theme.muted; font.pixelSize: 19; wrapMode: Text.WordWrap }
+                    Text { width: parent.width; text: "Trace words of 3–15 letters through neighbouring tiles, including diagonals. Use each tile once. Drag back to shorten your selection. Tap letters to build a word and press Enter; tapping a selected letter removes it and the letters after it. Release a drag to submit; valid words disappear and the remaining tiles fall down.\n\n★ wildcards stand for any one letter. They score zero letter points in Normal/Endless and count as one letter in Titan. Words resolve automatically; if several spellings fit, the first in dictionary order is used. Roughly three in every 64 tiles are wildcards, including new Endless tiles.\n\nNormal/Endless score = letter values × (word length − 2). Clearing every tile adds 50 bonus points, reduced by 10 per shuffle that round, down to zero. Common letters are worth 1; D/G 2; B/C/M/P 3; F/H/V/W/Y 4; K 5; J/X 8; Q/Z 10.\n\nNormal: no new tiles. Clear as much as possible. Retry restores exactly the same starting board.\n\nEndless: tap Start. Letters start arriving every three seconds and speed up by 0.25 seconds every 30 seconds of active play, down to one second. A stack reaching the top ends the game. Falling pauses while tracing, when reading help, on leaving the game or when the screen sleeps.\n\nTitan: start with a full board and aim for the longest word. Your score is the length of your longest accepted word, including wildcards. Shorter words clear space without adding to that score; no new letters fall. Words can have 3–15 letters. Each mode keeps its own board and best score.\n\nShuffle rearranges remaining letters and pauses Endless. Undo restores the previous board and pauses Endless. Progress saves automatically.\n\nSpellings: ESDB/SCOWL. Game code: ThinkSmart Home (MIT)."; color: Theme.muted; font.pixelSize: 19; wrapMode: Text.WordWrap }
+                }
+            }
+            UiButton { objectName: "fallHelpClose"; text: "Close"; Layout.fillWidth: true; onClicked: help.close() }
         }
     }
     onActiveChanged: if (!active) { confirm.close(); help.close() }

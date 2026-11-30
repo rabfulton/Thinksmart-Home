@@ -134,9 +134,9 @@ QString WordFall::message()const{
     if(!m_notice.isEmpty())return m_notice;
     if(ready()&&tilesLeft()==0)return titan()?"Board cleared! Retry or start a new board.":QString("Board cleared! +%1 bonus points.").arg(current().state.lastBonus);
     if(finished())return endless()?"A stack reached the top. Retry this board or start New.":"No words left. Try Shuffle, Undo or Retry.";
-    if(endless()&&m_paused)return "Tap Start to play. Leaving the game pauses falling letters.";
+    if(endless()&&m_paused)return "Paused.";
     if(!current().state.lastWord.isEmpty())return titan()?QString("%1 · %2 letters. Longest this round: %3.").arg(current().state.lastWord.toUpper()).arg(current().state.lastPoints).arg(score()):QString("%1 · +%2 points").arg(current().state.lastWord.toUpper()).arg(current().state.lastPoints);
-    return titan()?"Trace 3–15 neighbouring letters. Each wildcard counts as one letter.":"Trace neighbouring letters, including diagonals. Longer words score more.";
+    return {};
 }
 QString WordFall::instructions()const{
     if(titan())return "Titan: make the longest word you can. Your score is the number of letters in your longest accepted word. Shorter words clear space; only a longer word raises your score. No new tiles arrive.";
