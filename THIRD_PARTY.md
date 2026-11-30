@@ -78,6 +78,17 @@ implementation is original project code.
   alongside the database. SDL2 and SDL2_mixer are system dependencies under
   their upstream zlib terms. Our launcher, build tools and input helper are MIT.
 
+- **Wipeout XL / 2097:** optional pinned Yash-Singh1/wipeout-xl-rewrite engine,
+  based on decompiled game code. No explicit overall redistribution licence was
+  found in the pinned source; source availability does not establish permission
+  to redistribute game/platform code or combined binaries. The Linux GLES patch
+  retains those terms; see its [provenance](app/games/patches/wipeout/SOURCE).
+  Local packages retain upstream third-party notices, including Dear ImGui,
+  miniaudio/stb, LZMA and the audio/movie decoders. SDL3 keeps its upstream zlib
+  licence; this recipe disables libarchive and libcurl. The separate ThinkSmart launcher, build recipe,
+  disc conversion tool and tests are original MIT code. Original disc assets,
+  soundtracks, complete upstream source and binaries are excluded from exports.
+
 - **MiracleCast:** optional Miracast receiver, pinned and checksum-verified by
   `tools/fetch-cast.py`, under LGPL-2.1-or-later. The installer retains its
   upstream COPYING notice. Our separate native Screen Cast module and supervised

@@ -1,0 +1,86 @@
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -4,6 +4,13 @@
+ set(CMAKE_C_STANDARD 11)
+ set(CMAKE_C_EXTENSIONS ON)
+ set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
++
++option(WIPEOUT_GLES "Use OpenGL ES 3 on Linux" OFF)
++option(WIPEOUT_ARCHIVES "Enable libarchive disc archives" ON)
++option(WIPEOUT_CURL "Enable curl release checks on Linux" ON)
++if(WIPEOUT_GLES)
++    add_compile_definitions(PORT_GLES=1)
++endif()
+
+ # ---- The PlayStation game: game/src/*.c is the decompilation's C, compiled natively. ----
+ file(GLOB GAME_SOURCES ${CMAKE_SOURCE_DIR}/game/src/*.c ${CMAKE_SOURCE_DIR}/game/src/pc/*.c)
+@@ -100,7 +107,7 @@
+     enable_language(OBJC)
+     list(APPEND PLATFORM_TOP_SOURCES ${CMAKE_SOURCE_DIR}/platform/update_http_apple.m)
+     set_source_files_properties(platform/update_http_apple.m PROPERTIES COMPILE_OPTIONS "-fobjc-arc")
+-elseif(NOT WIN32 AND NOT ANDROID AND NOT EMSCRIPTEN)
++elseif(NOT WIN32 AND NOT ANDROID AND NOT EMSCRIPTEN AND WIPEOUT_CURL)
+     find_package(CURL REQUIRED)
+ endif()
+ # The native driver is shared by both game instances. All mutable device state
+@@ -162,7 +169,7 @@
+ # The other archives (zip, rar, tar, gzip, bzip2, xz, zstd): libarchive (BSD), the system's when CMake finds it
+ # (Homebrew's is keg-only: looked for there too), otherwise (or with WIPEOUT_BUILD_LIBARCHIVE=ON) downloaded and
+ # built into the program with the compression libraries the system has. The web has no archives.
+-if(NOT EMSCRIPTEN)
++if(NOT EMSCRIPTEN AND WIPEOUT_ARCHIVES)
+     option(WIPEOUT_BUILD_LIBARCHIVE "Build libarchive from source instead of using the system's" OFF)
+     if(NOT WIPEOUT_BUILD_LIBARCHIVE AND NOT IOS AND NOT ANDROID)
+         if(APPLE)
+@@ -258,7 +265,7 @@
+         target_link_libraries(${name} PRIVATE "-framework Foundation")
+     elseif(WIN32)
+         target_link_libraries(${name} PRIVATE winhttp)
+-    elseif(NOT ANDROID AND NOT EMSCRIPTEN)
++    elseif(NOT ANDROID AND NOT EMSCRIPTEN AND WIPEOUT_CURL)
+         target_link_libraries(${name} PRIVATE CURL::libcurl)
+         target_compile_definitions(${name} PRIVATE PORT_HAVE_CURL)
+     endif()
+@@ -272,6 +279,9 @@
+         target_link_libraries(${name} PRIVATE "-framework OpenGLES")
+     elseif(ANDROID)
+         target_link_libraries(${name} PRIVATE GLESv3 android log)
++    elseif(WIPEOUT_GLES)
++        find_library(WIPEOUT_GLES_LIBRARY GLESv2 REQUIRED)
++        target_link_libraries(${name} PRIVATE ${WIPEOUT_GLES_LIBRARY})
+     elseif(APPLE)
+         target_link_libraries(${name} PRIVATE "-framework OpenGL" objc) # objc: App Nap off for the link (link.c)
+     elseif(WIN32)
+--- a/platform/port_gl.h
++++ b/platform/port_gl.h
+@@ -13,7 +13,7 @@
+ #include <OpenGLES/ES3/gl.h>
+ #include <OpenGLES/ES3/glext.h>
+ #define PORT_GL_LINKED 1
+-#elif defined(SDL_PLATFORM_ANDROID)
++#elif defined(SDL_PLATFORM_ANDROID) || defined(PORT_GLES)
+ #include <GLES3/gl3.h>
+ #define PORT_GL_LINKED 1
+ #else
+--- a/platform/platform.h
++++ b/platform/platform.h
+@@ -30,7 +30,7 @@
+
+ /* video.c: the window and its OpenGL, 3.3 core on the desktop and OpenGL ES 3 on the web (WebGL 2), iOS and
+    Android; every shader begins with this line */
+-#if defined(__EMSCRIPTEN__) || defined(PORT_MOBILE)
++#if defined(__EMSCRIPTEN__) || defined(PORT_MOBILE) || defined(PORT_GLES)
+ #define PORT_GLSL_VERSION "#version 300 es\n"
+ #else
+ #define PORT_GLSL_VERSION "#version 330 core\n"
+--- a/platform/video.c
++++ b/platform/video.c
+@@ -82,7 +82,7 @@
+     } else if (portConfig.fullscreen) {
+         flags |= SDL_WINDOW_FULLSCREEN;
+     }
+-#if defined(__EMSCRIPTEN__) || defined(PORT_MOBILE)
++#if defined(__EMSCRIPTEN__) || defined(PORT_MOBILE) || defined(PORT_GLES)
+ #ifdef __EMSCRIPTEN__
+     /* viewport.js owns CSS bounds; SDL's resizable window follows them at the current pixel density. */
+     /* The game owns its offscreen depth and alpha buffers. The browser's

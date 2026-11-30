@@ -26,6 +26,7 @@ TOOLS = (
     'Dockerfile.calls', 'Dockerfile.camera', 'fetch-calls.py', 'build-calls.sh',
     'build-calls-camera.sh', 'install-calls.py', 'install-calls-camera.py', 'test-calls-firewall.py',
     'Dockerfile.games', 'build-mame.py', 'test-games.py', 'build-games.py', 'install-games.py',
+    'Dockerfile.wipeout', 'build-wipeout.py', 'prepare-wipeout.py',
     'Dockerfile.cast', 'fetch-cast.py', 'build-cast.sh', 'install-cast.py', 'test-cast.py',
 )
 APP_SUFFIXES = {'.cpp', '.h', '.hpp', '.cc', '.c', '.cmake', '.frag', '.qml', '.svg', '.json', '.service', '.socket', '.conf', '.xml'}

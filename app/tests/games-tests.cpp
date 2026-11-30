@@ -31,6 +31,18 @@ private slots:
         write("catalogue.json",QJsonDocument(QJsonObject{{"version",1},{"games",QJsonArray{QJsonObject{{"id","ccleste"},{"title","Celeste Classic"},{"arguments",QJsonArray{"untrusted"}}},QJsonObject{{"id","../../bad"},{"title","Bad"}},QJsonObject{{"id","hcl"},{"title","Hydra"}}}}}).toJson());
     }
     void init(){enabled(true);controller(true);QFile::remove(dir.filePath("saves/recent.json"));}
+    void wipeoutNeedsEngineAndDiscBeforeLaunching(){
+        QFile catalogue(dir.filePath("catalogue.json"));QVERIFY(catalogue.open(QIODevice::ReadOnly));const auto original=catalogue.readAll();catalogue.close();
+        const auto cleanup=qScopeGuard([&](){write("catalogue.json",original);QDir(dir.filePath("wipeoutxl")).removeRecursively();});
+        auto manifest=QJsonDocument::fromJson(original).object();auto rows=manifest.value("games").toArray();rows.append(QJsonObject{{"id","wipeoutxl"},{"title","Wipeout XL / 2097"},{"requiresData",true}});manifest.insert("games",rows);write("catalogue.json",QJsonDocument(manifest).toJson());
+        QDir().mkpath(dir.filePath("wipeoutxl/data"));write("wipeoutxl/game","#!/bin/sh\nexec sleep 30\n");QFile::setPermissions(dir.filePath("wipeoutxl/game"),QFile::ReadOwner|QFile::WriteOwner|QFile::ExeOwner);
+        GamesClient games;auto installed=[&](){for(const auto &row:games.games())if(row.toMap().value("id")=="wipeoutxl")return row.toMap().value("installed").toBool();return false;};
+        QVERIFY(!installed());games.play("wipeoutxl");QVERIFY(!games.busy());
+        write("wipeoutxl/engine","#!/bin/sh\nexit 0\n");QFile::setPermissions(dir.filePath("wipeoutxl/engine"),QFile::ReadOwner|QFile::WriteOwner|QFile::ExeOwner);
+        write("wipeoutxl/data/game.cue","private fixture");games.refresh();QVERIFY(!installed());
+        write("wipeoutxl/data/data.bin","private fixture");games.refresh();QVERIFY(installed());
+        games.play("wipeoutxl");games.audioReady(true);QTRY_VERIFY(games.status().startsWith("Playing"));games.stop();QTRY_VERIFY(!games.busy());
+    }
     void disabledDoesNothing(){enabled(false);GamesClient games;QSignalSpy audio(&games,&GamesClient::audioRequested);games.play("ccleste");games.setTesting(true);games.setActive(true);QVERIFY(!games.enabled());QVERIFY(!games.busy());QVERIFY(!games.controllerConnected());QVERIFY(games.m_controllerWatch.directories().isEmpty());QVERIFY(games.games().isEmpty());QCOMPARE(games.m_monitor.state(),QProcess::NotRunning);QCOMPARE(audio.size(),0);}
     void noControllerCannotRequestAudioOrLaunch(){
         controller(false);GamesClient games;games.setActive(true);QSignalSpy audio(&games,&GamesClient::audioRequested);

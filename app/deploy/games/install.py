@@ -13,22 +13,22 @@ parser=argparse.ArgumentParser();parser.add_argument('--stage',type=Path,require
 assert os.geteuid()==0
 assert subprocess.check_output(['dpkg','--print-architecture'],text=True).strip()=='arm64'
 stage=args.stage.resolve();manifest=json.loads((stage/'catalogue.json').read_text())
-assert manifest['version']==1 and len(manifest['games'])<=11
+assert manifest['version']==1 and len(manifest['games'])<=12
 ids=[g['id'] for g in manifest['games']]
 arcade={'dariusg','rayforce','uopoko','goldnaxe'}
-assert len(set(ids))==len(ids) and set(ids)<=set(['hcl','ccleste','pinball','opengw','ascentdx','gunroar','deadcells'])|arcade
+assert len(set(ids))==len(ids) and set(ids)<=set(['hcl','ccleste','pinball','opengw','ascentdx','gunroar','deadcells','wipeoutxl'])|arcade
 needs_mame=bool(arcade.intersection(ids))
 if 'ascentdx' in ids:assert Path('/usr/bin/love').is_file(),'Install the documented LÖVE runtime first'
 with socket.socket(socket.AF_UNIX) as s:
     s.settimeout(5);s.connect('/run/thinksmart-ui/control.sock');s.sendall(b'status\n');status=json.loads(s.makefile().readline())
 assert not any(status.get(k,{}).get('busy') for k in ['games','calls','cast'])
 assert not status.get('assistant',{}).get('active')
-for binary in [stage/'thinksmart-gamepad']+[stage/g/'game' for g in ids]+([stage/'pinball/engine'] if 'pinball' in ids else [])+([stage/'mame/engine',stage/'mame/core.so'] if needs_mame else []):
+for binary in [stage/'thinksmart-gamepad']+[stage/g/'game' for g in ids]+[stage/g/'engine' for g in ['pinball','wipeoutxl'] if g in ids]+([stage/'mame/engine',stage/'mame/core.so'] if needs_mame else []):
     assert not binary.is_symlink() and binary.is_file()
     elf=binary.read_bytes()[:20];assert elf[:4]==b'\x7fELF' and int.from_bytes(elf[18:20],'little')==183
     binary.chmod(0o755)
     deps=subprocess.run(['ldd',str(binary)],capture_output=True,text=True)
-    assert deps.returncode==0 and 'not found' not in deps.stdout,'Install the documented SDL2 runtime packages first'
+    assert deps.returncode==0 and 'not found' not in deps.stdout,'Install the documented game runtime packages first'
 destination=Path('/usr/local/share/thinksmart/games');destination.parent.mkdir(parents=True,exist_ok=True)
 destination.parent.chmod(0o755)
 backup=Path('/opt/thinksmart/backups')/time.strftime('%Y%m%d-%H%M%S-games');backup.mkdir(parents=True,mode=0o700)
@@ -53,6 +53,8 @@ for name in ['catalogue.json','thinksmart-gamepad','gamecontrollerdb.txt','LICEN
     shutil.copy2(stage/name,temporary/name)
 for name in ids:
     shutil.copytree(stage/name,temporary/name)
+    if name=='wipeoutxl' and not (temporary/name/'data').exists() and (destination/name/'data').is_dir():
+        shutil.copytree(destination/name/'data',temporary/name/'data')
     # Original Pinball files are supplied separately and must survive engine updates.
     if name=='pinball' and (destination/name).exists():
         for old in (destination/name).iterdir():

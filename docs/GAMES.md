@@ -24,6 +24,7 @@ Vader 5 in Xbox-compatible Bluetooth mode. Other devices/controllers need checks
 | `dariusg` | Darius Gaiden | Tested; compatible private ROM and MAME 2003-Plus required |
 | `uopoko` | Puzzle Uo Poko | Tested with the World ROM set and MAME 2003-Plus |
 | `pinball` | Space Cadet Pinball | Tested, including portrait and sound; original game data required |
+| `wipeoutxl` | Wipeout XL / 2097 | ARM64 recipe; original BIN/WAV+CUE required; hardware gameplay unverified |
 | `rayforce`, `goldnaxe` | RayForce, Golden Axe | Recipes available; gameplay not confirmed here; compatible ROM sets required |
 
 The repository contains integration code and build recipes, not complete games,
@@ -133,6 +134,31 @@ or exported. Check actual gameplay speed separately from build/ROM validation.
 names without changing originals and copies no original executables. Portrait
 shows the table; landscape includes the score panel. Music defaults off; MIDI
 music may require a SoundFont and extra memory. Original data stays private.
+
+**Wipeout XL / 2097:** put your own `.cue` and all its `.bin`/PCM `.wav` files in
+`wipeoutxl/disc/` inside the configured private directory. Single-BIN and split-track
+images are supported. Run `python3 tools/prepare-wipeout.py` to create a separate
+`wipeoutxl/prepared/` copy containing the data track and every song as a 128 kbps
+MP3. Originals remain untouched. Compressed music takes about 58 MB per hour;
+the data track is typically about 86 MB. CHD/archive inputs must first be converted
+to BIN/CUE on the host; do not copy the full image onto the device as well.
+
+Build the [optional Wipeout builder](DEVELOPMENT.md#wipeout-xl--2097), then add
+`wipeoutxl` to the private Games selection and follow the installation steps above.
+It needs the SDL3 runtime (`libsdl3-0`); inspect/simulate package changes
+before installing it and preserve the device's graphics drivers. Archives are
+prepared on the host; the engine omits libarchive and online update checks. The game is
+unavailable in Games until its engine and prepared data are present. Engine-only
+upgrades preserve previously installed game data and writable saves.
+
+Widescreen is enabled by default: it shows more scenery at the sides. Rendering
+starts at 2× console resolution, scaled to the display, with the original draw
+distance and frame rate. In the game's debug settings (`~` on a keyboard), change
+Resolution to raise/lower the internal resolution; Auto follows the display.
+Preferences persist in `wipeoutxl/Psygnosis/WipeoutXL/wipeoutxl.ini` under the
+Games profile directory. Memory cards are directly under that profile. Upstream
+game/platform redistribution terms are unresolved; keep game data/music private
+and review upstream terms before distributing binaries.
 
 ## Extending Games
 

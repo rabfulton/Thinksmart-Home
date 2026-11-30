@@ -70,6 +70,24 @@ regressions; check the initial menu as well as gameplay on a real controller.
 Keep ROMs, purchased assets and resulting captures private. Development probes
 must not be installed or used as performance measurements.
 
+### Wipeout XL / 2097
+
+The optional SDL3 builder extends the existing Games builder. It uses the pinned
+upstream GLES 3 renderer on Linux; no device driver replacement is required.
+
+```sh
+docker build -t thinksmart-wipeout-builder:debian13 -f tools/Dockerfile.wipeout tools
+python3 tools/build-games.py --config "$(python3 tools/local_paths.py)/games.json" --arch arm64
+python3 tools/test-games.py
+```
+
+Select `wipeoutxl` in that private config. The engine can be built without disc
+data; [private asset preparation](GAMES.md#private-game-data) makes it playable.
+Conversion tests use generated audio/data fixtures and need host FFmpeg/ffprobe.
+Run `games-tests` and the Games UI cases after changing launcher integration.
+Check widescreen rendering, soundtrack playback, frame pacing, saves, controller
+input and the shared exit shortcuts on hardware with the user's own disc.
+
 ## Puzzles and question data
 
 Run `puzzles-tests`, `game2048-tests`, `wordguess-tests`, `wordgames-tests`,

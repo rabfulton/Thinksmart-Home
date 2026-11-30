@@ -105,6 +105,18 @@
       "orientation": "landscape",
       "requiresData": true,
       "controls": "D-pad / left stick: move · A: attack · B: jump · X: magic · Back: coin · Start: start"
+    },
+    {
+      "id": "wipeoutxl",
+      "title": "Wipeout XL / 2097",
+      "repository": "https://github.com/Yash-Singh1/wipeout-xl-rewrite",
+      "revision": "c34020f2b14d1caab3f78c99c2b345e605246768",
+      "archive": "https://codeload.github.com/Yash-Singh1/wipeout-xl-rewrite/tar.gz/c34020f2b14d1caab3f78c99c2b345e605246768",
+      "sha256": "c73968aecb5216f53f71ee021427d7b4749f3d04da6db0cd4ddec2a4420c54f4",
+      "license": "Upstream game/platform terms unspecified; original disc data and music supplied privately",
+      "orientation": "landscape",
+      "requiresData": true,
+      "controls": "D-pad / left stick: steer · A: accelerate · X: weapon · LB/RB: airbrakes · Start: pause"
     }
   ],
   "controllerDatabase": {

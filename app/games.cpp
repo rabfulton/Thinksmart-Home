@@ -70,10 +70,11 @@ void GamesClient::refresh(){
         if(data.value("version")==1)for(const auto &v:data.value("games").toArray()){
             auto g=v.toObject();const auto id=g.value("id").toString();
             // The public selection file cannot supply arbitrary executables or arguments.
-            if((!QStringList{"hcl","ccleste","pinball","opengw","ascentdx","gunroar","deadcells"}.contains(id)&&!arcadeGame(id))||g.value("title").toString().isEmpty())continue;
+            if((!QStringList{"hcl","ccleste","pinball","opengw","ascentdx","gunroar","deadcells","wipeoutxl"}.contains(id)&&!arcadeGame(id))||g.value("title").toString().isEmpty())continue;
             const auto romName=id=="uopoko"?QString("uopokow"):id;
             bool dataPresent=arcadeGame(id)?QFileInfo::exists(root()+"/"+id+"/roms/"+romName+".zip")&&QFileInfo(root()+"/mame/engine").isExecutable()&&QFileInfo(root()+"/mame/core.so").isFile():!g.value("requiresData").toBool()||(QFileInfo(root()+"/pinball/engine").isExecutable()&&(QFileInfo::exists(root()+"/pinball/CADET.DAT")||QFileInfo::exists(root()+"/pinball/PINBALL.DAT")));
             if(id=="deadcells")dataPresent=QFileInfo(root()+"/deadcells/engine").isExecutable()&&QFileInfo(root()+"/deadcells/res.pak").isFile()&&QFileInfo(root()+"/deadcells/lib/sdl.hdll").isFile();
+            if(id=="wipeoutxl")dataPresent=QFileInfo(root()+"/wipeoutxl/engine").isExecutable()&&QFileInfo(root()+"/wipeoutxl/data/game.cue").isFile()&&QFileInfo(root()+"/wipeoutxl/data/data.bin").isFile();
             g.insert("installed",QFileInfo(root()+"/"+id+"/game").isExecutable()&&dataPresent);m_games<<g.toVariantMap();
         }
     }

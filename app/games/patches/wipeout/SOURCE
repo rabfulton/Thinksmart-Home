@@ -1,0 +1,13 @@
+Upstream: https://github.com/Yash-Singh1/wipeout-xl-rewrite
+Revision: c34020f2b14d1caab3f78c99c2b345e605246768
+Archive SHA256: c73968aecb5216f53f71ee021427d7b4749f3d04da6db0cd4ddec2a4420c54f4
+
+wipeout-gles.patch exposes the existing GLES 3 renderer to Linux without enabling
+the mobile UI or replacing the device's graphics drivers. Upstream game/platform
+redistribution terms are unspecified; the patch does not relicense that material.
+Review upstream and decompilation rights before distributing combined binaries.
+Third-party libraries retain upstream notices, copied into local game packages.
+The separate ThinkSmart launcher, recipe and conversion tool are original MIT code.
+Disc images, game assets, music and captures stay private and are never exported.
+The patch also allows archive and curl support to be omitted: assets are prepared
+on the host, and installed engines are updated through the ThinkSmart installer.

@@ -104,6 +104,13 @@ def build(config, arch):
         mame_engine = mame.build_engine(arch)
     for game in games:
         gid = game['id']
+        if gid == 'wipeoutxl':
+            spec = importlib.util.spec_from_file_location('thinksmart_wipeout', ROOT/'tools/build-wipeout.py')
+            wipeout = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(wipeout)
+            wipeout.build_engine(game, arch, dest/gid)
+            rows.append(catalogue_row(game))
+            continue
         if game.get('backend') == 'mame':
             mame.package_game(game, arch, mame_engine)
             rows.append(catalogue_row(game))
