@@ -9,7 +9,7 @@ import socket
 import subprocess
 import time
 
-parser=argparse.ArgumentParser();parser.add_argument('--stage',type=Path,required=True);args=parser.parse_args()
+parser=argparse.ArgumentParser();parser.add_argument('--stage',type=Path,required=True);parser.add_argument('--add',action='store_true');args=parser.parse_args()
 assert os.geteuid()==0
 assert subprocess.check_output(['dpkg','--print-architecture'],text=True).strip()=='arm64'
 stage=args.stage.resolve();manifest=json.loads((stage/'catalogue.json').read_text())
@@ -33,6 +33,53 @@ destination=Path('/usr/local/share/thinksmart/games');destination.parent.mkdir(p
 destination.parent.chmod(0o755)
 backup=Path('/opt/thinksmart/backups')/time.strftime('%Y%m%d-%H%M%S-games');backup.mkdir(parents=True,mode=0o700)
 existed=destination.exists()
+if args.add:
+    assert not needs_mame, 'Install shared arcade engines with the complete selection'
+    assert existed and (destination/'catalogue.json').is_file(), 'Install the Games base first'
+    previous=json.loads((destination/'catalogue.json').read_text())
+    assert previous['version']==1
+    rows={row['id']:row for row in previous['games']}
+    rows.update({row['id']:row for row in manifest['games']})
+    assert len(rows)<=12
+    shutil.copy2(destination/'catalogue.json',backup/'catalogue.json')
+    # Only selected games are replaced; unrelated binaries, assets and helpers stay in place.
+    for name in ids:
+        if (destination/name).exists():shutil.copytree(destination/name,backup/name)
+    (backup/'selection.json').write_text(json.dumps(ids))
+    rollback=backup/'rollback.py'
+    rollback.write_text('''#!/usr/bin/env python3
+from pathlib import Path
+import json,shutil
+base=Path(__file__).resolve().parent;root=Path('/usr/local/share/thinksmart/games')
+for name in json.loads((base/'selection.json').read_text()):
+ target=root/name
+ if target.exists():shutil.rmtree(target)
+ if (base/name).exists():shutil.copytree(base/name,target)
+temp=root/'catalogue.rollback';shutil.copy2(base/'catalogue.json',temp);temp.replace(root/'catalogue.json')
+print('Selected games restored; other games and writable saves preserved. Reopen Games.')
+''');rollback.chmod(0o700)
+    try:
+        for name in ids:
+            temporary=destination/(name+'.new')
+            assert not temporary.exists(), 'Inspect an unfinished game installation first'
+            shutil.copytree(stage/name,temporary)
+            if name=='wipeoutxl' and not (temporary/'data').exists() and (destination/name/'data').is_dir():
+                shutil.copytree(destination/name/'data',temporary/'data')
+            for p in temporary.rglob('*'):
+                assert not p.is_symlink()
+                p.chmod(0o755 if p.is_dir() or p.name in ['game','engine'] else 0o644)
+            temporary.chmod(0o755)
+            if (destination/name).exists():shutil.rmtree(destination/name)
+            temporary.replace(destination/name)
+        temporary=destination/'catalogue.new'
+        temporary.write_text(json.dumps({'version':1,'games':list(rows.values())},indent=2)+'\n')
+        temporary.chmod(0o644);temporary.replace(destination/'catalogue.json')
+    except BaseException:
+        subprocess.run(['python3',str(rollback)],check=True)
+        raise
+    print(json.dumps({'installed':ids,'path':str(destination),'additive':True,'packagesChanged':False,
+                      'modulesChanged':False,'savesPreserved':True,'rollback':str(rollback)}))
+    raise SystemExit(0)
 if existed:shutil.copytree(destination,backup/'games')
 (backup/'rollback.py').write_text('''#!/usr/bin/env python3
 from pathlib import Path

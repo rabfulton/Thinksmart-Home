@@ -24,7 +24,7 @@ Vader 5 in Xbox-compatible Bluetooth mode. Other devices/controllers need checks
 | `dariusg` | Darius Gaiden | Tested; compatible private ROM and MAME 2003-Plus required |
 | `uopoko` | Puzzle Uo Poko | Tested with the World ROM set and MAME 2003-Plus |
 | `pinball` | Space Cadet Pinball | Tested, including portrait and sound; original game data required |
-| `wipeoutxl` | Wipeout XL / 2097 | ARM64 recipe; original BIN/WAV+CUE required; hardware gameplay unverified |
+| `wipeoutxl` | Wipeout XL / 2097 | Device-tested with PC data; original disc or extracted PC copy required |
 | `rayforce`, `goldnaxe` | RayForce, Golden Axe | Recipes available; gameplay not confirmed here; compatible ROM sets required |
 
 The repository contains integration code and build recipes, not complete games,
@@ -81,6 +81,10 @@ python3 tools/install-games.py --config "$private_dir/games.json" --ssh-wrapper 
 The installer checks binaries/dependencies and prints a rollback path. Reopen
 Games to reload its catalogue. Omitted IDs disappear from the list; their files
 and saves remain. Installation does not change module flags or page placement.
+To add native games to an existing collection, build a selection containing only
+the new IDs and pass `--add` to the installer. It preserves the existing catalogue,
+shared helpers and other games, and backs up only the replaced selection. Shared
+arcade-engine updates still require the complete selection.
 
 ## Controls and saves
 
@@ -98,6 +102,7 @@ it does not power on a shut-down device or interrupt active media/calls.
 | Ascent DX | D-pad/sticks move; A jumps/selects; B dashes; Start pauses |
 | Arcade | D-pad/left stick moves; Back inserts a coin; Start starts; A/B/X act; Y pauses |
 | Pinball | LT/LB left flipper; RT/RB right flipper; hold/release A for plunger; X new game; Start pause; D-pad nudge |
+| Wipeout | D-pad/left stick steers; A accelerates/selects; X fires a weapon; LB/RB airbrakes; Start pauses |
 
 OpenGW's Settings offers Original/Wide/Wider portrait camera views. Arcade games
 pause on controller disconnection; stick clicks are ignored. Pinball supports
@@ -143,6 +148,13 @@ MP3. Originals remain untouched. Compressed music takes about 58 MB per hour;
 the data track is typically about 86 MB. CHD/archive inputs must first be converted
 to BIN/CUE on the host; do not copy the full image onto the device as well.
 
+An extracted PC copy is also supported: use
+`python3 tools/prepare-wipeout.py --pc-folder /path/to/your/game` with its `COMMON`,
+`TRACKnn`, `PICS`, `SOUND`, `TEXTURES` and `Music` folders. This route needs host
+FFmpeg and xorriso. It creates a data-only ISO, converts every soundtrack file to
+128 kbps MP3, handles European title filenames and reduces the sound-effect bank
+to fit the engine. Windows executables and duplicate raw music are omitted.
+
 Build the [optional Wipeout builder](DEVELOPMENT.md#wipeout-xl--2097), then add
 `wipeoutxl` to the private Games selection and follow the installation steps above.
 It needs the SDL3 runtime (`libsdl3-0`); inspect/simulate package changes
@@ -152,9 +164,10 @@ unavailable in Games until its engine and prepared data are present. Engine-only
 upgrades preserve previously installed game data and writable saves.
 
 Widescreen is enabled by default: it shows more scenery at the sides. Rendering
-starts at 2× console resolution, scaled to the display, with the original draw
-distance and frame rate. In the game's debug settings (`~` on a keyboard), change
-Resolution to raise/lower the internal resolution; Auto follows the display.
+starts at console resolution, scaled to the display, with the original draw
+distance and a 30 fps presentation cap. In the game's debug settings (`~` on a
+keyboard), change Resolution to raise/lower the internal resolution; Auto follows
+the display.
 Preferences persist in `wipeoutxl/Psygnosis/WipeoutXL/wipeoutxl.ini` under the
 Games profile directory. Memory cards are directly under that profile. Upstream
 game/platform redistribution terms are unresolved; keep game data/music private

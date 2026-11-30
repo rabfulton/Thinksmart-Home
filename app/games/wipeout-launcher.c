@@ -31,7 +31,7 @@ int main(void) {
         !join(prefs, ini, "wipeoutxl.ini")) return 1;
     int fd = open(prefs, O_WRONLY | O_CREAT | O_EXCL, 0600);
     if (fd >= 0) {
-        const char defaults[] = "widescreen = 1\nrender_scale = 2\nframe_rate = 3\n"
+        const char defaults[] = "widescreen = 1\nrender_scale = 1\nframe_rate = 2\nframe_cap = 30\n"
             "far_view = 0\nhd_textures = 0\nrecord_frames = 0\nrecord_replays = 0\n"
             "check_updates = 0\nskip_intro = 1\n";
         ssize_t written = write(fd, defaults, sizeof(defaults)-1);

@@ -84,3 +84,31 @@
  #ifdef __EMSCRIPTEN__
      /* viewport.js owns CSS bounds; SDL's resizable window follows them at the current pixel density. */
      /* The game owns its offscreen depth and alpha buffers. The browser's
+@@ -91,7 +91,9 @@
+     SDL_GL_SetAttribute(SDL_GL_DEPTH_SIZE, 0);
+     SDL_GL_SetAttribute(SDL_GL_STENCIL_SIZE, 0);
+ #else
++#ifdef PORT_MOBILE
+     flags |= SDL_WINDOW_FULLSCREEN; /* a phone or tablet: the whole screen */
++#endif
+ #endif
+     SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 3); /* WebGL 2, OpenGL ES 3 */
+     SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 0);
+@@ -105,6 +107,17 @@
+     SDL_GL_SetAttribute(SDL_GL_DOUBLEBUFFER, 1);
+ #ifdef PORT_MOBILE
+     SDL_SetHint(SDL_HINT_ORIENTATIONS, "LandscapeLeft LandscapeRight"); /* (the game is wide, whichever way up) */
++#endif
++#if defined(PORT_GLES) && !defined(PORT_MOBILE)
++    /* Wayland may retain the requested buffer size during its fullscreen configure.
++       Start at the output's logical size instead of the desktop's 1280x960 default. */
++    if ((flags & SDL_WINDOW_FULLSCREEN) && !(flags & SDL_WINDOW_HIDDEN)) {
++        SDL_Rect bounds;
++        if (SDL_GetDisplayBounds(SDL_GetPrimaryDisplay(), &bounds)) {
++            portConfig.windowWidth = bounds.w;
++            portConfig.windowHeight = bounds.h;
++        }
++    }
+ #endif
+     window = SDL_CreateWindow("Wipeout XL", portConfig.windowWidth, portConfig.windowHeight, flags);
+     if (!window) {

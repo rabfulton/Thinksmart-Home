@@ -11,3 +11,5 @@ The separate ThinkSmart launcher, recipe and conversion tool are original MIT co
 Disc images, game assets, music and captures stay private and are never exported.
 The patch also allows archive and curl support to be omitted: assets are prepared
 on the host, and installed engines are updated through the ThinkSmart installer.
+Linux GLES fullscreen windows start at the display's logical bounds so Wayland
+does not crop a desktop-sized 1280x960 surface on a smaller panel.

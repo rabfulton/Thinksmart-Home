@@ -2,8 +2,10 @@
 """Focused launcher checks, using only a local stub engine and no ROMs."""
 from pathlib import Path
 import importlib.util
+import io
 import json
 import math
+import runpy
 import shutil
 import struct
 import subprocess
@@ -19,6 +21,33 @@ class WipeoutTests(unittest.TestCase):
         spec=importlib.util.spec_from_file_location('wipeout_prepare',ROOT/'tools/prepare-wipeout.py')
         module=importlib.util.module_from_spec(spec);spec.loader.exec_module(module)
         return module
+
+    @unittest.skipUnless(shutil.which('ffmpeg') and shutil.which('xorriso'),'FFmpeg and xorriso required')
+    def test_pc_copy_becomes_data_iso_and_mp3_without_windows_runtime(self):
+        prepare=self.preparation()
+        with tempfile.TemporaryDirectory() as folder:
+            base=Path(folder);pc=base/'pc';pc.mkdir()
+            for name in ['COMMON','TRACK01','SOUND','TEXTURES','PICS','Music']:(pc/name).mkdir()
+            (pc/'COMMON/VECTO.PRM').write_bytes(b'owned mesh fixture');(pc/'TRACK01/TRACK.WAD').write_bytes(b'owned track fixture')
+            (pc/'setup.exe').write_bytes(b'not executed or included')
+            (pc/'PICS/HI-RES').mkdir();(pc/'PICS/HI-RES/2097LOGO.TGA').write_bytes(b'owned logo fixture')
+            with wave.open(str(pc/'SOUND/VOICE.WAV'),'wb') as audio:
+                audio.setparams((1,2,22050,0,'NONE','not compressed'));audio.writeframes(b'\0'*22050*2)
+            with wave.open(str(pc/'Music/Track02.wav'),'wb') as audio:
+                audio.setparams((2,2,44100,0,'NONE','not compressed'));audio.writeframes(b'\0'*44100*4)
+            result=prepare.prepare_pc(pc,base/'prepared')
+            self.assertEqual(result['format'],'pc');self.assertEqual(result['musicTracks'],1)
+            subprocess.run(['xorriso','-osirrox','on','-indev',str(base/'prepared/data.bin'),'-extract','/COMMON/VECTO.PRM',str(base/'mesh')],check=True,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+            self.assertEqual((base/'mesh').read_bytes(),b'owned mesh fixture')
+            listing=subprocess.check_output(['xorriso','-indev',str(base/'prepared/data.bin'),'-ls','/'],stderr=subprocess.DEVNULL).decode()
+            self.assertNotIn('setup.exe',listing);self.assertNotIn('MUSIC',listing)
+            self.assertTrue((base/'prepared/music/02.mp3').is_file());self.assertTrue((pc/'Music/Track02.wav').exists())
+            for member, name in [('/PICS/HI-RES/XLLOGO.TGA','logo'),('/SOUND/VOICE.WAV','voice.wav')]:
+                subprocess.run(['xorriso','-osirrox','on','-indev',str(base/'prepared/data.bin'),'-extract',member,str(base/name)],check=True,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+            self.assertEqual((base/'logo').read_bytes(),b'owned logo fixture')
+            with wave.open(str(base/'voice.wav'),'rb') as audio:
+                self.assertEqual(audio.getframerate(),16000);self.assertEqual(audio.getnframes(),16000)
+            with wave.open(str(pc/'SOUND/VOICE.WAV'),'rb') as audio:self.assertEqual(audio.getframerate(),22050)
 
     @unittest.skipUnless(shutil.which('ffmpeg') and shutil.which('ffprobe'),'FFmpeg required')
     def test_compact_single_bin_preserves_data_and_encodes_every_song(self):
@@ -77,10 +106,44 @@ class WipeoutTests(unittest.TestCase):
             self.assertEqual(result['args'],['--disc',str(game/'data/game.cue'),'--save-dir',str(profile),'--fullscreen'])
             self.assertEqual(result['data'],str(profile));self.assertEqual(result['music'],str(game/'data/music'))
             ini=profile/'Psygnosis/WipeoutXL/wipeoutxl.ini'
-            self.assertIn('widescreen = 1',ini.read_text());self.assertIn('render_scale = 2',ini.read_text())
+            self.assertIn('widescreen = 1',ini.read_text());self.assertIn('render_scale = 1',ini.read_text());self.assertIn('frame_cap = 30',ini.read_text())
             ini.write_text('render_scale = 3\n')
             subprocess.run([str(game/'game')],cwd=profile,check=True)
             self.assertEqual(ini.read_text(),'render_scale = 3\n')
+
+class AdditiveInstallTests(unittest.TestCase):
+    def test_add_and_rollback_preserve_unselected_games_and_helpers(self):
+        with tempfile.TemporaryDirectory() as folder:
+            base=Path(folder);root=base/'games';root.mkdir();stage=base/'stage';stage.mkdir()
+            original=json.dumps({'version':1,'games':[{'id':'deadcells','title':'Existing private game'}]})
+            (root/'catalogue.json').write_text(original);(root/'deadcells').mkdir();(root/'deadcells/res.pak').write_bytes(b'owned data')
+            (root/'thinksmart-gamepad').write_bytes(b'existing shared helper')
+            (stage/'catalogue.json').write_text(json.dumps({'version':1,'games':[{'id':'wipeoutxl','title':'Wipeout'}]}))
+            (stage/'wipeoutxl/data').mkdir(parents=True);(stage/'wipeoutxl/data/data.bin').write_bytes(b'new data')
+            elf=b'\x7fELF'+b'\0'*14+(183).to_bytes(2,'little')
+            for path in [stage/'thinksmart-gamepad',stage/'wipeoutxl/game',stage/'wipeoutxl/engine']:path.write_bytes(elf)
+            source=(ROOT/'app/deploy/games/install.py').read_text().replace('/usr/local/share/thinksmart/games',str(root)).replace('/opt/thinksmart/backups',str(base/'backups'))
+            installer=base/'install.py';installer.write_text(source)
+            class Socket:
+                def __enter__(self):return self
+                def __exit__(self,*args):pass
+                def settimeout(self,*args):pass
+                def connect(self,*args):pass
+                def sendall(self,*args):pass
+                def makefile(self):return io.StringIO('{"games":{"busy":false},"assistant":{"active":false}}\n')
+            class Result:
+                returncode=0
+                stdout='all dependencies found'
+            with patch('sys.argv',[str(installer),'--stage',str(stage),'--add']),patch('os.geteuid',return_value=0),patch('subprocess.check_output',return_value='arm64\n'),patch('subprocess.run',return_value=Result()),patch('socket.socket',return_value=Socket()),self.assertRaises(SystemExit) as stopped:
+                runpy.run_path(str(installer),run_name='__main__')
+            self.assertEqual(stopped.exception.code,0)
+            self.assertEqual([g['id'] for g in json.loads((root/'catalogue.json').read_text())['games']],['deadcells','wipeoutxl'])
+            self.assertEqual((root/'deadcells/res.pak').read_bytes(),b'owned data')
+            self.assertEqual((root/'thinksmart-gamepad').read_bytes(),b'existing shared helper')
+            rollback=next((base/'backups').glob('*/rollback.py'))
+            subprocess.run(['python3',str(rollback)],check=True,stdout=subprocess.DEVNULL)
+            self.assertEqual((root/'catalogue.json').read_text(),original);self.assertFalse((root/'wipeoutxl').exists())
+            self.assertEqual((root/'deadcells/res.pak').read_bytes(),b'owned data')
 
 class ArcadeLauncherTests(unittest.TestCase):
     def test_compiled_system_fixed_paths_and_private_working_directory(self):
