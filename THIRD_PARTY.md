@@ -81,8 +81,8 @@ implementation is original project code.
 - **Wipeout XL / 2097:** optional pinned Yash-Singh1/wipeout-xl-rewrite engine,
   based on decompiled game code. No explicit overall redistribution licence was
   found in the pinned source; source availability does not establish permission
-  to redistribute game/platform code or combined binaries. The Linux GLES patch
-  retains those terms; see its [provenance](app/games/patches/wipeout/SOURCE).
+  to redistribute game/platform code or combined binaries. The Linux GLES and
+  controller-save patches retain those terms; see their [provenance](app/games/patches/wipeout/SOURCE).
   Local packages retain upstream third-party notices, including Dear ImGui,
   miniaudio/stb, LZMA and the audio/movie decoders. SDL3 keeps its upstream zlib
   licence; this recipe disables libarchive and libcurl. The separate ThinkSmart launcher, build recipe,

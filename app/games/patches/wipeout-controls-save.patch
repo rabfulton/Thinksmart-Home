@@ -1,0 +1,51 @@
+--- a/game/src/card.c
++++ b/game/src/card.c
+@@ -703,6 +703,10 @@
+     }
+     pair = 0;
+     for (; pair < 2; pair++) {
++        /* Older PC-menu autosaves contained no bindings. Keep the active layout in that case. */
++        if (!(savedKeyConfig.pad[pair][0] | savedKeyConfig.pad[pair][1] |
++              savedKeyConfig.pad[pair][2] | savedKeyConfig.pad[pair][3] |
++              savedKeyConfig.pad[pair][4] | savedKeyConfig.pad[pair][5])) continue;
+         keyDefineThrustPad[pair] = savedKeyConfig.pad[pair][0];
+         keyDefineFire[pair] = savedKeyConfig.pad[pair][1];
+         keyDefineView[pair] = savedKeyConfig.pad[pair][2];
+@@ -710,6 +714,7 @@
+         keyDefineRBrake[pair] = savedKeyConfig.pad[pair][4];
+         keyDefineLBrake[pair] = savedKeyConfig.pad[pair][5];
+     }
++    InitKeyConfig((KeyConfig *)&savedKeyConfig);
+     bytes = (u_char *)keyCursor;
+     settings->cdTrack = *bytes++;
+     settings->soundMode = *bytes++;
+@@ -876,6 +881,10 @@
+         }
+     }
+     for (i = 0; i < 2; i++) {
++        /* Older PC-menu autosaves contained no bindings. Keep the active layout in that case. */
++        if (!(savedKeyConfig.pad[i][0] | savedKeyConfig.pad[i][1] |
++              savedKeyConfig.pad[i][2] | savedKeyConfig.pad[i][3] |
++              savedKeyConfig.pad[i][4] | savedKeyConfig.pad[i][5])) continue;
+         keyDefineThrustPad[i] = savedKeyConfig.pad[i][0];
+         keyDefineFire[i] = savedKeyConfig.pad[i][1];
+         keyDefineView[i] = savedKeyConfig.pad[i][2];
+@@ -883,6 +892,7 @@
+         keyDefineRBrake[i] = savedKeyConfig.pad[i][4];
+         keyDefineLBrake[i] = savedKeyConfig.pad[i][5];
+     }
++    InitKeyConfig((KeyConfig *)&savedKeyConfig);
+     bytes = (u_char *)cursor;
+     settings->cdTrack = *bytes++;
+     settings->soundMode = *bytes++;
+--- a/game/src/pc/pcmenus.c
++++ b/game/src/pc/pcmenus.c
+@@ -1682,6 +1682,8 @@
+     sliding = 0;
+     screenCancelled = 0;
+     tempGameData = config;
++    /* Keep autosaves in sync with the race bindings, as the console menus do. */
++    InitKeyConfig((KeyConfig *)&savedKeyConfig);
+     SfxSetReverbDepth(0);
+     KillControlledSound();
+     SetSkeletonPosition(raceCamera.camPos, 0, 0, 0);

@@ -102,11 +102,13 @@ it does not power on a shut-down device or interrupt active media/calls.
 | Ascent DX | D-pad/sticks move; A jumps/selects; B dashes; Start pauses |
 | Arcade | D-pad/left stick moves; Back inserts a coin; Start starts; A/B/X act; Y pauses |
 | Pinball | LT/LB left flipper; RT/RB right flipper; hold/release A for plunger; X new game; Start pause; D-pad nudge |
-| Wipeout | D-pad/left stick steers; A accelerates/selects; X fires a weapon; LB/RB airbrakes; Start pauses |
+| Wipeout | D-pad/left stick steers; A accelerates/selects; B uses a weapon; X discards it; Y changes view; LT/RT airbrake left/right; Start pauses |
 
 OpenGW's Settings offers Original/Wide/Wider portrait camera views. Arcade games
 pause on controller disconnection; stick clicks are ignored. Pinball supports
 using shoulders and triggers together. Shared exit shortcuts apply to all games.
+In Wipeout, collect a weapon pickup and check for its HUD icon before pressing B.
+LT/RT are the lower triggers; LB/RB are not assigned to the airbrakes.
 
 Installed packages are under `/usr/local/share/thinksmart/games/`. Writable
 profiles are normally in `~thinksmart/.local/share/ThinkSmart/Home/games/`:

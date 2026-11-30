@@ -116,7 +116,7 @@
       "license": "Upstream game/platform terms unspecified; original disc data and music supplied privately",
       "orientation": "landscape",
       "requiresData": true,
-      "controls": "D-pad / left stick: steer · A: accelerate · X: weapon · LB/RB: airbrakes · Start: pause"
+      "controls": "D-pad / left stick: steer · A: accelerate · B: use weapon · X: discard · Y: view · LT/RT: airbrakes · Start: pause"
     }
   ],
   "controllerDatabase": {

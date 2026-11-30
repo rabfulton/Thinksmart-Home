@@ -33,8 +33,10 @@ def build_engine(game, arch, out):
     with tarfile.open(archive) as tar:
         tar.extractall(source_parent, filter='data')
     source = next(p for p in source_parent.iterdir() if p.is_dir())
-    patch = ROOT/'app/games/patches/wipeout-gles.patch'
-    subprocess.run(['patch', '--batch', '--forward', '-d', str(source), '-p1', '-i', str(patch)], check=True)
+    patches = [ROOT/'app/games/patches'/name for name in
+               ('wipeout-gles.patch', 'wipeout-controls-save.patch')]
+    for patch in patches:
+        subprocess.run(['patch', '--batch', '--forward', '-d', str(source), '-p1', '-i', str(patch)], check=True)
     work = '/workspace/'+source.relative_to(ROOT).as_posix()
     builddir = f'/workspace/build/games-build-{arch}/wipeoutxl'
     command = ['docker', 'run', '--rm', '--network', 'none', '--user', f'{os.getuid()}:{os.getgid()}',
@@ -88,7 +90,7 @@ def build_engine(game, arch, out):
             shutil.copy2(data/name, target)
         provenance = {'available': True, 'userSupplied': True, 'preparation': manifest}
     (out/'SOURCE.json').write_text(json.dumps(game | {
-        'localPatches': [{'path': 'app/games/patches/wipeout-gles.patch',
-                          'sha256': hashlib.sha256(patch.read_bytes()).hexdigest()}],
+        'localPatches': [{'path': patch.relative_to(ROOT).as_posix(),
+                          'sha256': hashlib.sha256(patch.read_bytes()).hexdigest()} for patch in patches],
         'launcherSha256': hashlib.sha256((ROOT/'app/games/wipeout-launcher.c').read_bytes()).hexdigest(),
         'userData': provenance}, indent=2)+'\n')
