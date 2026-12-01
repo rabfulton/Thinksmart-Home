@@ -57,6 +57,16 @@ implementation is original project code.
   [licence](app/games/patches/gunroar/LICENSE). The separate controller bridge,
   launcher and tests are original MIT code. Downloaded game source/assets are
   excluded from public exports.
+- **Neverball:** optional checksum-pinned Neverball 1.6.0 source build under
+  GPL-2.0-or-later, with upstream font/artwork exceptions. Packages retain
+  `LICENSE.md`, author credits and all upstream `doc/legal/` notices. Archive
+  support bundles zlib-licensed PhysicsFS, with its system copyright notice. Our compiler
+  compatibility patch retains those GPL terms; see its
+  [provenance](app/games/patches/neverball/SOURCE) and
+  [licence](app/games/patches/neverball/LICENSE). Packaged game textures/previews
+  can be resized and music omitted; original assets remain in the source archive.
+  The separate launcher, packaging and tests are original MIT code. No game
+  executable, complete upstream source, soundtrack or artwork is exported.
 - **Ascent DX:** proprietary game by Apskeppet AB/Johan Peitz, with music/sound
   by Brent Houston. Only our MIT LÖVE adapter and build recipe are included.
   Users supply the PortMaster ZIP privately; its permission to distribute via

@@ -1,0 +1,10 @@
+--- a/share/solid_all.h
++++ b/share/solid_all.h
+@@ -16 +16 @@
+-void sol_body_e(float e[3],
++void sol_body_e(float e[4],
+--- a/share/text.h
++++ b/share/text.h
+@@ -18 +18 @@
+-char text_input[MAXSTR];
++extern char text_input[MAXSTR];

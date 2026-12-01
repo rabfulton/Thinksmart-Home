@@ -12,9 +12,69 @@ import subprocess
 import tempfile
 import unittest
 import wave
+import zipfile
 from unittest.mock import patch
 
 ROOT=Path(__file__).resolve().parents[1]
+
+class NeverballTests(unittest.TestCase):
+    def recipe(self):
+        spec=importlib.util.spec_from_file_location('neverball_build',ROOT/'tools/build-neverball.py')
+        module=importlib.util.module_from_spec(spec);spec.loader.exec_module(module)
+        return module
+
+    def test_compact_assets_preserve_originals_ui_audio_alpha_and_levels(self):
+        from PIL import Image
+        recipe=self.recipe()
+        with tempfile.TemporaryDirectory() as folder:
+            root=Path(folder);source=root/'source';data=source/'data';out=root/'out'
+            for name in ['textures','shot-easy','gui','snd','bgm','map-easy','map-paxed','shot-putt']:(data/name).mkdir(parents=True)
+            for name in ['textures/floor.png','shot-easy/one.jpg','gui/menu.png']:
+                Image.new('RGBA' if name.endswith('.png') else 'RGB',(64,32),(255,0,0,64) if name.endswith('.png') else (255,0,0)).save(data/name)
+            for name in ['snd/coin.ogg','bgm/track1.ogg','bgm/track2.ogg','map-easy/one.map','map-easy/one.sol','map-paxed/golf.sol','shot-putt/golf.jpg','sets.txt']:(data/name).write_bytes(b'fixture')
+            (data/'set-easy.txt').write_text('shot-easy/one.jpg\nmap-easy/one.sol\n')
+            (data/'holes-paxed.txt').write_text('shot-putt/golf.jpg\nmap-paxed/golf.sol\n')
+            original={p.relative_to(data):p.read_bytes() for p in data.rglob('*') if p.is_file()}
+            result=recipe.package_data(source,out,{})
+            self.assertEqual(result['resizedImages'],2)
+            for name,size in [('textures/floor.png',(32,16)),('shot-easy/one.jpg',(32,16)),('gui/menu.png',(64,32))]:
+                with Image.open(out/name) as image:
+                    self.assertEqual(image.size,size)
+                    if name=='textures/floor.png':self.assertEqual(image.getpixel((0,0))[3],64)
+            self.assertEqual((out/'snd/coin.ogg').read_bytes(),b'fixture');self.assertTrue((out/'map-easy/one.sol').is_file())
+            for name in ['bgm','map-easy/one.map','map-paxed','shot-putt','holes-paxed.txt']:self.assertFalse((out/name).exists(),name)
+            self.assertEqual(original,{p.relative_to(data):p.read_bytes() for p in data.rglob('*') if p.is_file()})
+            selected=root/'selected';recipe.package_data(source,selected,{'music':['track2.ogg'],'textureScale':1,'previewScale':1})
+            self.assertEqual([p.name for p in (selected/'bgm').iterdir()],['track2.ogg'])
+            self.assertEqual((selected/'textures/floor.png').read_bytes(),original[Path('textures/floor.png')])
+            expected={p.relative_to(selected).as_posix():p.read_bytes() for p in selected.rglob('*') if p.is_file()}
+            recipe.archive_data(selected)
+            self.assertEqual({p.name for p in selected.iterdir()},{'sets.txt','neverball.zip'})
+            with zipfile.ZipFile(selected/'neverball.zip') as archive:
+                self.assertEqual({name:archive.read(name) for name in archive.namelist()},expected)
+            with self.assertRaisesRegex(ValueError,'Unknown Neverball music'):recipe.package_data(source,root/'bad',{'music':['missing.ogg']})
+
+    def test_selection_rejects_invalid_options_and_accepts_old_configs(self):
+        spec=importlib.util.spec_from_file_location('games_build',ROOT/'tools/build-games.py')
+        build=importlib.util.module_from_spec(spec);spec.loader.exec_module(build)
+        with tempfile.TemporaryDirectory() as folder:
+            path=Path(folder)/'games.json'
+            path.write_text(json.dumps({'version':1,'games':['hcl']}));self.assertEqual(build.selection(path)[0]['id'],'hcl')
+            path.write_text(json.dumps({'version':1,'games':['neverball']}));self.assertEqual(build.selection(path)[0]['options']['music'],[])
+            for settings in [{'textureScale':True},{'textureScale':.25},{'previewScale':2},{'music':['../secret.ogg']},{'music':['track1.ogg']*2},{'music':'all'},{'extra':1}]:
+                path.write_text(json.dumps({'version':1,'games':['neverball'],'neverball':settings}))
+                with self.assertRaises(ValueError):build.selection(path)
+
+    def test_launcher_uses_fixed_data_private_profile_and_preserves_preferences(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root=Path(folder);game=root/'neverball';game.mkdir();profile=root/'profile';profile.mkdir()
+            engine=game/'engine';engine.write_text('#!/usr/bin/python3\nimport json,os,sys\njson.dump({"args":sys.argv[1:],"home":os.environ["HOME"],"cwd":os.getcwd()},open("launch.json","w"))\n');engine.chmod(0o755)
+            subprocess.run(['gcc','-Os','-Wall','-Wextra','-Werror','-I/usr/include/SDL2',str(ROOT/'app/games/neverball-launcher.c'),'-lSDL2','-o',str(game/'game')],check=True)
+            subprocess.run([str(game/'game'),'--data','/untrusted'],cwd=profile,check=True)
+            result=json.loads((profile/'launch.json').read_text());self.assertEqual(result['args'],['--data',str(game/'data')]);self.assertEqual(result['home'],str(profile));self.assertEqual(result['cwd'],str(profile))
+            prefs=profile/'neverballrc';self.assertEqual(prefs.stat().st_mode&0o777,0o600);self.assertIn('fullscreen 1',prefs.read_text())
+            prefs.write_text('joystick_button_a 9\n');subprocess.run([str(game/'game')],cwd=profile,check=True)
+            self.assertEqual(prefs.read_text(),'joystick_button_a 9\n')
 
 class WipeoutTests(unittest.TestCase):
     def preparation(self):

@@ -25,6 +25,7 @@ Vader 5 in Xbox-compatible Bluetooth mode. Other devices/controllers need checks
 | `uopoko` | Puzzle Uo Poko | Tested with the World ROM set and MAME 2003-Plus |
 | `pinball` | Space Cadet Pinball | Tested, including portrait and sound; original game data required |
 | `wipeoutxl` | Wipeout XL / 2097 | Device-tested with PC data; original disc or extracted PC copy required |
+| `neverball` | Neverball | Compact source build; controller required; see size options below |
 | `rayforce`, `goldnaxe` | RayForce, Golden Axe | Recipes available; gameplay not confirmed here; compatible ROM sets required |
 
 The repository contains integration code and build recipes, not complete games,
@@ -71,7 +72,9 @@ apt-get --no-remove --no-upgrade --no-install-recommends install libsdl2-2.0-0 l
 ```
 
 Ascent DX additionally needs `love`; Gunroar needs `libglu1-mesa`. Install only
-runtimes required by the selected games. Close active games/calls/casting, then
+runtimes required by the selected games. Neverball needs `libsdl2-ttf-2.0-0`,
+`libgl1`, `libpng16-16t64`, `libjpeg62-turbo` and `libvorbisfile3` in addition to
+SDL2. Close active games/calls/casting, then
 deploy from the host:
 
 ```sh
@@ -103,6 +106,7 @@ it does not power on a shut-down device or interrupt active media/calls.
 | Arcade | D-pad/left stick moves; Back inserts a coin; Start starts; A/B/X act; Y pauses |
 | Pinball | LT/LB left flipper; RT/RB right flipper; hold/release A for plunger; X new game; Start pause; D-pad nudge |
 | Wipeout | D-pad/left stick steers; A accelerates/selects; B uses a weapon; X discards it; Y changes view; LT/RT airbrake left/right; Start pauses |
+| Neverball | Left stick tilts/selects; right stick or LB/RB rotates the camera; A confirms; B returns; Start pauses |
 
 OpenGW's Settings offers Original/Wide/Wider portrait camera views. Arcade games
 pause on controller disconnection; stick clicks are ignored. Pinball supports
@@ -120,8 +124,40 @@ profiles are normally in `~thinksmart/.local/share/ThinkSmart/Home/games/`:
 - Arcade: `ID/mame2003-plus/` for supported settings/NVRAM; high-score persistence
   depends on the driver. Automatic large save states are disabled.
 - Hydra Castle uses `~thinksmart/.hydracastlelabyrinth/`.
+- Neverball: `neverball/neverballrc`, scores and replays. Initial controller
+  bindings follow the connected SDL-mapped pad; existing preferences survive upgrades.
 
 Preserve profiles on upgrades. Games run as the dashboard user, not root.
+
+## Neverball size options
+
+Add `neverball` to the private Games selection. Its optional `neverball` object
+controls packaged assets, for example:
+
+```json
+{
+  "version": 1,
+  "games": ["neverball"],
+  "neverball": {
+    "textureScale": 0.5,
+    "previewScale": 0.5,
+    "music": ["track1.ogg"]
+  }
+}
+```
+
+Defaults are half-width/half-height textures and level previews, with no music.
+Use `1` for either scale to keep its original resolution. Menu graphics, fonts,
+sound effects and gameplay geometry retain their original quality. Both binaries
+are stripped; level data is compressed in an upstream-supported archive. Neverputt
+courses and authoring files are omitted. Rebuild and
+install to change these choices; runtime settings cannot restore omitted assets.
+
+Audition music in the [upstream soundtrack folder](https://github.com/Neverball/neverball/tree/neverball-1.6.0/data/bgm).
+Select any of `title.ogg`, `inter.ogg`, or `track1.ogg` through `track6.ogg`, or
+use `[]` for none. Only named files are installed. Each song plays where upstream
+assigns it; scenes assigned an omitted song are silent. Track 1 takes about
+0.88 MiB; all eight take about 7.6 MiB. Upstream originals stay unchanged on the host.
 
 ## Private game data
 

@@ -1,0 +1,7 @@
+Neverball 1.6.0 declarations for current GCC.
+Upstream: https://github.com/Neverball/neverball
+Revision: 16945b8abe77fdaf0d3b6728f7cd25819bb0a707
+Modified upstream files retain GPL-2.0-or-later terms.
+The shared text buffer declaration is made extern for current GCC.
+The quaternion output declaration is corrected to match its implementation.
+Separate launcher, packaging and tests are original MIT code.

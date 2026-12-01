@@ -117,6 +117,18 @@
       "orientation": "landscape",
       "requiresData": true,
       "controls": "D-pad / left stick: steer · A: accelerate · B: use weapon · X: discard · Y: view · LT/RT: airbrakes · Start: pause"
+    },
+    {
+      "id": "neverball",
+      "title": "Neverball",
+      "repository": "https://github.com/Neverball/neverball",
+      "revision": "16945b8abe77fdaf0d3b6728f7cd25819bb0a707",
+      "archive": "https://codeload.github.com/Neverball/neverball/tar.gz/16945b8abe77fdaf0d3b6728f7cd25819bb0a707",
+      "sha256": "d7d1e507d8b00d29e0122b627615333feedd3792b469d5264876d23dbfda3d78",
+      "license": "GPL-2.0-or-later; bundled fonts/artwork retain upstream exceptions",
+      "orientation": "landscape",
+      "requiresData": false,
+      "controls": "Left stick: tilt · Right stick / LB / RB: camera · A: select · B: back · Start: pause"
     }
   ],
   "controllerDatabase": {

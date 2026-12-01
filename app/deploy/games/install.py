@@ -13,17 +13,17 @@ parser=argparse.ArgumentParser();parser.add_argument('--stage',type=Path,require
 assert os.geteuid()==0
 assert subprocess.check_output(['dpkg','--print-architecture'],text=True).strip()=='arm64'
 stage=args.stage.resolve();manifest=json.loads((stage/'catalogue.json').read_text())
-assert manifest['version']==1 and len(manifest['games'])<=12
+assert manifest['version']==1 and len(manifest['games'])<=13
 ids=[g['id'] for g in manifest['games']]
 arcade={'dariusg','rayforce','uopoko','goldnaxe'}
-assert len(set(ids))==len(ids) and set(ids)<=set(['hcl','ccleste','pinball','opengw','ascentdx','gunroar','deadcells','wipeoutxl'])|arcade
+assert len(set(ids))==len(ids) and set(ids)<=set(['hcl','ccleste','pinball','opengw','ascentdx','gunroar','deadcells','wipeoutxl','neverball'])|arcade
 needs_mame=bool(arcade.intersection(ids))
 if 'ascentdx' in ids:assert Path('/usr/bin/love').is_file(),'Install the documented LÖVE runtime first'
 with socket.socket(socket.AF_UNIX) as s:
     s.settimeout(5);s.connect('/run/thinksmart-ui/control.sock');s.sendall(b'status\n');status=json.loads(s.makefile().readline())
 assert not any(status.get(k,{}).get('busy') for k in ['games','calls','cast'])
 assert not status.get('assistant',{}).get('active')
-for binary in [stage/'thinksmart-gamepad']+[stage/g/'game' for g in ids]+[stage/g/'engine' for g in ['pinball','wipeoutxl'] if g in ids]+([stage/'mame/engine',stage/'mame/core.so'] if needs_mame else []):
+for binary in [stage/'thinksmart-gamepad']+[stage/g/'game' for g in ids]+[stage/g/'engine' for g in ['pinball','wipeoutxl','neverball'] if g in ids]+([stage/'mame/engine',stage/'mame/core.so'] if needs_mame else []):
     assert not binary.is_symlink() and binary.is_file()
     elf=binary.read_bytes()[:20];assert elf[:4]==b'\x7fELF' and int.from_bytes(elf[18:20],'little')==183
     binary.chmod(0o755)
@@ -40,7 +40,7 @@ if args.add:
     assert previous['version']==1
     rows={row['id']:row for row in previous['games']}
     rows.update({row['id']:row for row in manifest['games']})
-    assert len(rows)<=12
+    assert len(rows)<=13
     shutil.copy2(destination/'catalogue.json',backup/'catalogue.json')
     # Only selected games are replaced; unrelated binaries, assets and helpers stay in place.
     for name in ids:

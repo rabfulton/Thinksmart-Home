@@ -31,6 +31,17 @@ private slots:
         write("catalogue.json",QJsonDocument(QJsonObject{{"version",1},{"games",QJsonArray{QJsonObject{{"id","ccleste"},{"title","Celeste Classic"},{"arguments",QJsonArray{"untrusted"}}},QJsonObject{{"id","../../bad"},{"title","Bad"}},QJsonObject{{"id","hcl"},{"title","Hydra"}}}}}).toJson());
     }
     void init(){enabled(true);controller(true);QFile::remove(dir.filePath("saves/recent.json"));}
+    void neverballNeedsEngineAndLevelsAndUsesExistingAudioHandoff(){
+        QFile catalogue(dir.filePath("catalogue.json"));QVERIFY(catalogue.open(QIODevice::ReadOnly));const auto original=catalogue.readAll();catalogue.close();
+        const auto cleanup=qScopeGuard([&](){write("catalogue.json",original);QDir(dir.filePath("neverball")).removeRecursively();});
+        auto manifest=QJsonDocument::fromJson(original).object();auto rows=manifest.value("games").toArray();rows.append(QJsonObject{{"id","neverball"},{"title","Neverball"}});manifest.insert("games",rows);write("catalogue.json",QJsonDocument(manifest).toJson());
+        QDir().mkpath(dir.filePath("neverball/data"));write("neverball/game","#!/bin/sh\nexec sleep 30\n");QFile::setPermissions(dir.filePath("neverball/game"),QFile::ReadOwner|QFile::WriteOwner|QFile::ExeOwner);
+        GamesClient games;auto installed=[&](){for(const auto &row:games.games())if(row.toMap().value("id")=="neverball")return row.toMap().value("installed").toBool();return false;};
+        QVERIFY(!installed());games.play("neverball");QVERIFY(!games.busy());
+        write("neverball/engine","#!/bin/sh\nexit 0\n");QFile::setPermissions(dir.filePath("neverball/engine"),QFile::ReadOwner|QFile::WriteOwner|QFile::ExeOwner);games.refresh();QVERIFY(!installed());
+        write("neverball/data/sets.txt","fixture");games.refresh();QVERIFY(!installed());write("neverball/data/neverball.zip","fixture");games.refresh();QVERIFY(installed());
+        games.play("neverball");QCOMPARE(games.m_game.state(),QProcess::NotRunning);games.audioReady(true);QTRY_VERIFY(games.status().startsWith("Playing"));games.stop();QTRY_VERIFY(!games.busy());
+    }
     void wipeoutNeedsEngineAndDiscBeforeLaunching(){
         QFile catalogue(dir.filePath("catalogue.json"));QVERIFY(catalogue.open(QIODevice::ReadOnly));const auto original=catalogue.readAll();catalogue.close();
         const auto cleanup=qScopeGuard([&](){write("catalogue.json",original);QDir(dir.filePath("wipeoutxl")).removeRecursively();});

@@ -19,13 +19,22 @@ ROOT = Path(__file__).resolve().parents[1]
 
 def selection(path):
     cfg = json.loads(path.read_text())
-    if set(cfg) != {'version', 'games'} or cfg['version'] != 1 or not isinstance(cfg['games'], list):
+    if not {'version', 'games'} <= set(cfg) or set(cfg) - {'version', 'games', 'neverball'} or cfg['version'] != 1 or not isinstance(cfg['games'], list):
         raise ValueError('Expected version: 1 and a games array')
     ids = cfg['games']
     known = {g['id']: g for g in json.loads((ROOT/'app/data/games/build-catalogue.json').read_text())['games']}
     if any(not isinstance(g, str) or g not in known for g in ids) or len(set(ids)) != len(ids):
         raise ValueError('Unknown or repeated game ID')
-    return [known[g] for g in ids]
+    if 'neverball' in cfg and 'neverball' not in ids:
+        raise ValueError('Neverball options require neverball in games')
+    result = [known[g].copy() for g in ids]
+    for game in result:
+        if game['id'] == 'neverball':
+            spec = importlib.util.spec_from_file_location('thinksmart_neverball', ROOT/'tools/build-neverball.py')
+            module = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(module)
+            game['options'] = module.options(cfg.get('neverball', {}))
+    return result
 
 
 def run(args):
@@ -104,6 +113,13 @@ def build(config, arch):
         mame_engine = mame.build_engine(arch)
     for game in games:
         gid = game['id']
+        if gid == 'neverball':
+            spec = importlib.util.spec_from_file_location('thinksmart_neverball', ROOT/'tools/build-neverball.py')
+            neverball = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(neverball)
+            neverball.build_engine(game, arch, dest/gid)
+            rows.append(catalogue_row(game))
+            continue
         if gid == 'wipeoutxl':
             spec = importlib.util.spec_from_file_location('thinksmart_wipeout', ROOT/'tools/build-wipeout.py')
             wipeout = importlib.util.module_from_spec(spec)

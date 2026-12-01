@@ -9,3 +9,17 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     gdc gdc-aarch64-linux-gnu \
     libglu1-mesa-dev:amd64 libglu1-mesa-dev:arm64 love:amd64 \
     && rm -rf /var/lib/apt/lists/*
+
+# Neverball: native map compiler and host-only image reduction.
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    libsdl2-ttf-dev:amd64 libsdl2-ttf-dev:arm64 \
+    libpng-dev:amd64 libpng-dev:arm64 \
+    libjpeg62-turbo-dev:amd64 libjpeg62-turbo-dev:arm64 \
+    libvorbis-dev:amd64 libvorbis-dev:arm64 \
+    libgles-dev:amd64 libgles-dev:arm64 python3-pil \
+    && rm -rf /var/lib/apt/lists/*
+
+# Common headers plus both archive runtimes; only the selected library is packaged.
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    libphysfs-dev:amd64 libphysfs1:arm64 \
+    && rm -rf /var/lib/apt/lists/*
