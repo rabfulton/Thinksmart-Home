@@ -25,7 +25,7 @@ Vader 5 in Xbox-compatible Bluetooth mode. Other devices/controllers need checks
 | `uopoko` | Puzzle Uo Poko | Tested with the World ROM set and MAME 2003-Plus |
 | `pinball` | Space Cadet Pinball | Tested, including portrait and sound; original game data required |
 | `wipeoutxl` | Wipeout XL / 2097 | Device-tested with PC data; original disc or extracted PC copy required |
-| `neverball` | Neverball | Compact source build; controller required; see size options below |
+| `neverball` | Neverball | Menu/level rendering checked; controller gameplay/audio unverified; see size options below |
 | `rayforce`, `goldnaxe` | RayForce, Golden Axe | Recipes available; gameplay not confirmed here; compatible ROM sets required |
 
 The repository contains integration code and build recipes, not complete games,
