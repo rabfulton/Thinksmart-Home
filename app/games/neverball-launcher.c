@@ -45,7 +45,8 @@ int main(void) {
                 if (SDL_IsGameController(i)) { pad = SDL_GameControllerOpen(i); device = i; }
         }
         fputs("fullscreen 1\nwidth 1280\nheight 800\nvsync 1\naniso 0\n"
-              "multisample 0\nreflection 0\njoystick 1\n", file);
+              "multisample 0\nreflection 0\njoystick 1\n"
+              "view_fov 50\nview_dp 95\nview_dc 25\nview_dz 250\n", file);
         fprintf(file, "joystick_device %d\n", device);
         axis(file, pad, "joystick_axis_x0", SDL_CONTROLLER_AXIS_LEFTX, 0);
         axis(file, pad, "joystick_axis_y0", SDL_CONTROLLER_AXIS_LEFTY, 1);
