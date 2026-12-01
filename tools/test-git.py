@@ -114,6 +114,29 @@ class GitTests(unittest.TestCase):
         self.assertIn(bad, commits)
         self.assertTrue(any('private/notes.txt' in issue for issue in guard.inspect(self.repo, bad, bad + '^')))
 
+    def test_history_does_not_require_tools_added_by_later_commits(self):
+        name = 'tools/Dockerfile.wipeout'
+        source = self.repo / 'tools/export-public.py'
+        self.stage('tools/export-public.py', source.read_text().replace("'Dockerfile.wipeout', ", ''))
+        self.command(self.repo, 'rm', name)
+        self.command(self.repo, 'commit', '-qm', 'Fixture before the new builder')
+        earlier = self.command(self.repo, 'rev-parse', 'HEAD')
+        self.assertEqual(guard.inspect(self.repo, earlier, earlier + '^'), [])
+
+    def test_history_still_requires_its_declared_tools(self):
+        self.command(self.repo, 'rm', 'tools/Dockerfile.wipeout')
+        self.command(self.repo, 'commit', '-qm', 'Missing declared tool fixture')
+        commit = self.command(self.repo, 'rev-parse', 'HEAD')
+        with self.assertRaisesRegex(ValueError, 'Missing file or symlink in export allowlist'):
+            guard.inspect(self.repo, commit, commit + '^')
+
+    def test_history_exporter_is_not_executed(self):
+        source = self.repo / 'tools/export-public.py'
+        self.stage('tools/export-public.py', source.read_text() + '\nraise RuntimeError("Historical exporter must not run")\n')
+        self.command(self.repo, 'commit', '-qm', 'Historical code fixture')
+        commit = self.command(self.repo, 'rev-parse', 'HEAD')
+        self.assertEqual(guard.inspect(self.repo, commit, commit + '^'), [])
+
     def test_private_directory_configuration_and_environment_override(self):
         with patch.dict(os.environ, {}, clear=True):
             self.assertEqual(local_paths.private_dir(self.repo), self.repo / 'private')

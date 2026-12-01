@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Check staged source or outgoing Git history using the public export checks."""
 import argparse
+import ast
 import importlib.util
 import json
 from pathlib import Path
@@ -77,6 +78,17 @@ def inspect(repo, revision=None, parent='HEAD'):
             if name.endswith('.png') and previous.get(name) != (mode, sha) and sha not in reviewed:
                 issues.append(f'{name}: record visual review of this staged image with --review-asset')
         exporter.ROOT = snapshot
+        if revision:
+            # Keep today's public policy, but do not require tools introduced
+            # after this commit. Read its declaration without executing old code.
+            tree = ast.parse((snapshot / 'tools/export-public.py').read_text())
+            declaration = next((node.value for node in tree.body if isinstance(node, ast.Assign)
+                                and any(isinstance(target, ast.Name) and target.id == 'TOOLS'
+                                        for target in node.targets)), None)
+            declared_tools = ast.literal_eval(declaration)
+            if not isinstance(declared_tools, (tuple, list)) or not all(isinstance(name, str) for name in declared_tools):
+                raise ValueError('Historical export tool declaration must be a literal list')
+            exporter.TOOLS = tuple(name for name in exporter.TOOLS if name in declared_tools)
         allowed = {p.relative_to(snapshot).as_posix() for p in exporter.files()}
         allowed |= {'.gitignore', '.dockerignore', 'PUBLIC_MANIFEST.json'}
         for name in rows.keys() - allowed:
