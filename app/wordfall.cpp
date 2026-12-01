@@ -224,11 +224,11 @@ void WordFall::submit(){
 void WordFall::newGame(){
     if(!allowed()||!EnglishWords::instance().ready())return;
     if(m_invalid){if(!WordGameData::archive("wordfall",m_error)){emit changed();return;}m_sessions={};m_invalid=false;}
-    stopClock();auto &s=current();s.activeMs=0;s.state={};s.initial=freshBoard(endless());s.state.board=s.initial;s.undo.clear();s.ready=true;
+    stopClock();auto &s=current();s.activeMs=0;s.shufflesUsed=0;s.state={};s.initial=freshBoard(endless());s.state.board=s.initial;s.undo.clear();s.ready=true;
     m_path.clear();resetPointer();m_paused=true;m_notice.clear();refresh();save();emit changed();
 }
 void WordFall::retry(){
-    if(!allowed()||!ready())return;stopClock();auto &s=current();s.activeMs=0;s.state={};s.state.board=s.initial;s.undo.clear();
+    if(!allowed()||!ready())return;stopClock();auto &s=current();s.activeMs=0;s.shufflesUsed=0;s.state={};s.state.board=s.initial;s.undo.clear();
     m_path.clear();resetPointer();m_paused=true;m_notice.clear();refresh();save();emit changed();
 }
 void WordFall::undo(){
@@ -238,10 +238,10 @@ void WordFall::hint(){
     if(!playing()||m_available.isEmpty())return;m_path=m_available;m_notice="Try "+word()+QString(" · %1 %2. Tap Enter to clear it.").arg(selectionScore()).arg(titan()?"letters":"points");emit changed();
 }
 void WordFall::shuffle(){
-    if(!allowed()||!ready()||tilesLeft()<3||(endless()&&finished()))return;
+    if(!allowed()||!canShuffle())return;
     const auto before=current().state.board;QString letters;for(QChar c:before)if(c!='.')letters+=c;
     QString after=before;for(int attempt=0;attempt<16;++attempt){std::shuffle(letters.begin(),letters.end(),*QRandomGenerator::global());int n=0;for(int i=0;i<64;++i)if(after[i]!='.')after[i]=letters[n++];if(!findWord(after).isEmpty())break;}
-    stopClock();checkpoint();auto &s=current().state;s.board=after;if(!titan())s.shufflePenalty=qMin(50,s.shufflePenalty+10);
+    stopClock();checkpoint();++current().shufflesUsed;auto &s=current().state;s.board=after;if(!titan())s.shufflePenalty=qMin(50,s.shufflePenalty+10);
     m_path.clear();resetPointer();m_paused=true;m_notice=titan()?"Letters shuffled.":QString("Letters shuffled. Board-clear bonus is now %1 points.").arg(clearBonus());refresh();save();emit changed();
 }
 void WordFall::dropLetter(){
@@ -281,12 +281,15 @@ void WordFall::load(){
         s.initial=value.value("initial").toString();s.best=value.value("best").toInt(-1);
         s.activeMs=value.value("activeMs").toVariant().toLongLong();if(s.activeMs<0||s.activeMs>31536000000LL){invalid();return;}
         if(!validBoard(s.initial)||!decode(value.value("state").toObject(),s.state,i==2)||s.best<s.state.score||s.best>(i==2?15:100000000)){invalid();return;}
+        // Older saves recorded only the capped bonus penalty, not total uses.
+        s.shufflesUsed=value.contains("shufflesUsed")?value.value("shufflesUsed").toInt(-1):s.state.shufflePenalty/10;
+        if(s.shufflesUsed<s.state.shufflePenalty/10||s.shufflesUsed>6){invalid();return;}
         const auto undo=value.value("undo").toArray();if(undo.size()>32){invalid();return;}for(auto v:undo){State state;if(!decode(v.toObject(),state,i==2)||state.score>s.best){invalid();return;}s.undo<<state;}s.ready=true;
     }
     m_mode=mode=="titan"?Mode::Titan:mode=="endless"?Mode::Endless:Mode::Normal;m_paused=true;if(!current().ready)invalid();
 }
 void WordFall::save(){
     if(!allowed()||!ready())return;if(m_playClock.isValid()){current().activeMs=activeMs();m_playClock.restart();}QJsonObject json{{"version",4},{"mode",mode()}};
-    for(int i=0;i<3;++i){const auto &s=m_sessions[i];if(!s.ready)continue;QJsonArray undo;for(const auto &state:s.undo)undo<<encode(state);json.insert(i==2?"titan":i==1?"endless":"clear",QJsonObject{{"initial",s.initial},{"state",encode(s.state)},{"best",s.best},{"activeMs",double(s.activeMs)},{"undo",undo}});}
+    for(int i=0;i<3;++i){const auto &s=m_sessions[i];if(!s.ready)continue;QJsonArray undo;for(const auto &state:s.undo)undo<<encode(state);json.insert(i==2?"titan":i==1?"endless":"clear",QJsonObject{{"initial",s.initial},{"state",encode(s.state)},{"best",s.best},{"activeMs",double(s.activeMs)},{"shufflesUsed",s.shufflesUsed},{"undo",undo}});}
     WordGameData::write("wordfall",json,m_error);
 }

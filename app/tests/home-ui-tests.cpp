@@ -651,6 +651,11 @@ exec sleep 20
             QTRY_VERIFY(object("fallStatus")->property("text").toString().contains("clear bonus +50"));
             click("fallShuffle");QTRY_VERIFY(object("fallStatus")->property("text").toString().contains("clear bonus +40"));
             click("fallUndo");QTRY_VERIFY(object("fallStatus")->property("text").toString().contains("clear bonus +50"));
+            QTRY_COMPARE(object("fallShuffle")->property("text").toString(),QString("Shuffle (5)"));
+            for(int left=5;left>0;--left){click("fallShuffle");QCOMPARE(game->shufflesLeft(),left-1);}
+            QTRY_COMPARE(object("fallShuffle")->property("text").toString(),QString("Shuffle (0)"));QVERIFY(!object("fallShuffle")->property("enabled").toBool());
+            click("fallUndo");QVERIFY(!object("fallShuffle")->property("enabled").toBool());
+            click("fallRetry");QTest::qWait(50);click("fallConfirm");QTRY_VERIFY(object("fallShuffle")->property("enabled").toBool());QCOMPARE(game->shufflesLeft(),6);
         }
     }
     void puzzlesWordFallDiagonalJitterAndTapEditing(){

@@ -6,7 +6,7 @@ the header's Back button returns there. Games save progress separately on each d
 
 The **lock** button keeps the screen awake while playing. Its preference is
 remembered across games and restarts; leaving a game or manually turning off the
-screen still allows sleep. **?** opens the current game's rules.
+screen still allows sleep. **?** or **Help** opens the current game's rules.
 
 Word games accept a broad English vocabulary, including recognised regional and
 variant spellings. Generated answers use a smaller, familiar British word list.
@@ -91,8 +91,10 @@ Clearing every tile in Normal/Endless adds 50 bonus points, reduced by 10 per
 shuffle that round, down to zero. The remaining bonus appears with the tile count.
 Each mode keeps its own board and best. **Retry** restores the starting board;
 **New** generates another. Both reset the round score and preserve bests.
-**Hint** selects a word, **Shuffle** rearranges remaining tiles and **Undo**
-restores the previous turn. Leaving the game or reading Help pauses Endless.
+**Shuffle** rearranges remaining tiles, up to six times per round in each mode.
+The button shows the remaining uses; New or Retry resets them. **Undo** restores
+the previous turn without refunding shuffle uses. **Help** opens the rules.
+Leaving the game or reading Help pauses Endless.
 
 ## Net
 

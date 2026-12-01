@@ -204,6 +204,39 @@ private slots:
             QFile file(WordGameData::savePath("wordfall"));QVERIFY(file.open(QIODevice::ReadOnly));QCOMPARE(file.readAll(),damaged);
         }
     }
+    void shuffleAllowance_data(){
+        QTest::addColumn<QString>("mode");
+        for(const auto &mode:{"clear","endless","titan"})QTest::newRow(mode)<<QString(mode);
+    }
+    void shuffleAllowance(){
+        QFETCH(QString,mode);
+        const auto initial=QString(56,'.')+"***.....";seed(initial);
+        auto json=saved();const auto round=json.value("clear");json.insert("version",4);json.insert("mode",mode);json.insert(mode,round);
+        write(WordGameData::savePath("wordfall"),QJsonDocument(json).toJson());
+        WordFall game;game.setActive(true);
+        for(int left=6;left>0;--left){QCOMPARE(game.shufflesLeft(),left);QVERIFY(game.canShuffle());game.shuffle();}
+        QCOMPARE(game.shufflesLeft(),0);QVERIFY(!game.canShuffle());
+        const auto exhausted=saved();game.shuffle();QCOMPARE(saved(),exhausted);
+        game.undo();QCOMPARE(game.shufflesLeft(),0);QVERIFY(!game.canShuffle());
+        game.setActive(false);WordFall restored;restored.setActive(true);QCOMPARE(restored.shufflesLeft(),0);QVERIFY(!restored.canShuffle());
+        restored.setMode(mode=="clear"?"titan":"clear");QCOMPARE(restored.shufflesLeft(),6);restored.shuffle();QCOMPARE(restored.shufflesLeft(),5);
+        restored.setMode(mode);QCOMPARE(restored.shufflesLeft(),0);
+        restored.retry();QCOMPARE(restored.shufflesLeft(),6);QVERIFY(restored.canShuffle());QCOMPARE(board(mode),initial);
+        restored.shuffle();QCOMPARE(restored.shufflesLeft(),5);restored.newGame();QCOMPARE(restored.shufflesLeft(),6);
+        restored.setActive(false);const auto inactive=saved();restored.shuffle();QCOMPARE(saved(),inactive);
+    }
+    void legacyShufflePenaltyAndInvalidAllowance(){
+        seed(QString(56,'.')+"***.....");auto legacy=saved();auto round=legacy.value("clear").toObject();auto last=round.value("state").toObject();
+        last.insert("shufflePenalty",30);round.insert("state",last);legacy.insert("clear",round);
+        write(WordGameData::savePath("wordfall"),QJsonDocument(legacy).toJson());
+        {WordFall game;game.setActive(true);QCOMPARE(game.shufflesLeft(),3);game.shuffle();QCOMPARE(game.shufflesLeft(),2);}
+        for(const auto &bad:QList<QJsonValue>{-1,7,1.5,"6",0}){
+            auto json=legacy;auto invalidRound=round;invalidRound.insert("shufflesUsed",bad);json.insert("clear",invalidRound);
+            const auto damaged=QJsonDocument(json).toJson();write(WordGameData::savePath("wordfall"),damaged);
+            WordFall rejected;rejected.setActive(true);QVERIFY(!rejected.ready());
+            QFile file(WordGameData::savePath("wordfall"));QVERIFY(file.open(QIODevice::ReadOnly));QCOMPARE(file.readAll(),damaged);
+        }
+    }
     void gesturesIgnoreCornerJitterAndHandleFastStrokes(){
         QString initial(64,'k');initial.replace(56,3,"cat");seed(initial);WordFall game;game.setActive(true);
         game.pointerPress(.5,.5);game.pointerMove(.95,.65);game.pointerMove(.98,1.04);QCOMPARE(game.selection(),QVariantList{0});

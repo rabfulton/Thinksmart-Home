@@ -16,6 +16,8 @@ class WordFall : public QObject {
     Q_PROPERTY(bool paused READ paused WRITE setPaused NOTIFY changed)
     Q_PROPERTY(bool finished READ finished NOTIFY changed)
     Q_PROPERTY(bool canUndo READ canUndo NOTIFY changed)
+    Q_PROPERTY(bool canShuffle READ canShuffle NOTIFY changed)
+    Q_PROPERTY(int shufflesLeft READ shufflesLeft NOTIFY changed)
     Q_PROPERTY(int dropInterval READ dropInterval NOTIFY changed)
     Q_PROPERTY(int score READ score NOTIFY changed)
     Q_PROPERTY(int best READ best NOTIFY changed)
@@ -41,6 +43,8 @@ public:
     void setPaused(bool value);
     bool finished()const;
     bool canUndo()const{return ready()&&!current().undo.isEmpty();}
+    bool canShuffle()const{return ready()&&shufflesLeft()>0&&tilesLeft()>=3&&(!endless()||!finished());}
+    int shufflesLeft()const{return 6-current().shufflesUsed;}
     int dropInterval()const;
     int score()const{return current().state.score;}
     int best()const{return current().best;}
@@ -75,7 +79,8 @@ private slots:
 private:
     friend class WordFallTests;
     struct State {QString board,lastWord,lastPattern;int score=0,lastPoints=0,words=0,shufflePenalty=0,lastBonus=0;bool over=false;};
-    struct Session {State state;QString initial;QList<State> undo;int best=0;qint64 activeMs=0;bool ready=false;};
+    // Shuffle uses belong to the round, so Undo cannot refund the allowance.
+    struct Session {State state;QString initial;QList<State> undo;int best=0,shufflesUsed=0;qint64 activeMs=0;bool ready=false;};
     enum class Mode {Normal,Endless,Titan};
     std::array<Session,3> m_sessions;
     Mode m_mode=Mode::Normal;
