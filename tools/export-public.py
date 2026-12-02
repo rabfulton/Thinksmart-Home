@@ -12,7 +12,7 @@ HOUSEHOLD_DEFAULT = ('# Household notes\n\nAdd your own household facts and pref
 TOOLS = (
     'Dockerfile', 'Dockerfile.qt', 'Dockerfile.audio', 'Dockerfile.shared-audio',
     'build-home.sh', 'build-audio.sh', 'build-wakeword.sh', 'build-shared-audio.sh',
-    'build-chess-engine.sh', 'install-home.sh', 'install-voice.sh',
+    'build-chess-engine.sh', 'install-home.sh', 'install-runtime.sh', 'install-voice.sh',
     'install-wakeword.sh', 'install-shared-audio.sh', 'install-chess-engine.sh',
     'install-media-config.sh', 'install-vrm-config.sh', 'install-audio-lab.sh',
     'fetch-wakeword.py', 'prepare-wakeword.py', 'prepare-voice-previews.py',
