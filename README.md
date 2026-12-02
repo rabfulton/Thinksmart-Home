@@ -24,12 +24,29 @@ drivers, test the installation, and record configuration and rollback privately.
 Do not flash firmware or start paid voice/microphone tests without my approval.
 ```
 
-## Applications
+## Modules
 
-- **Voice and personal tools:** [Assistant](docs/VOICE.md), [notes, timers and routines](docs/PERSONAL.md), [recipes](docs/RECIPES.md).
-- **Listen and watch:** [radio](docs/RADIO.md), [audiobooks](docs/AUDIOBOOKS.md), [music](docs/MUSIC.md), [TV archive](docs/TV-ARCHIVE.md), [IPTV](docs/IPTV.md) and Jellyfin video.
-- **Home information:** [weather](docs/WEATHER.md), [news](docs/NEWS.md), [markets](docs/MARKETS.md) and Victron VRM energy monitoring.
-- **Play and connect:** [puzzles and 20 Questions](docs/PUZZLES.md), [controller games](docs/GAMES.md), chess, [calls](docs/CALLS.md) and [screen casting](docs/MIRACAST.md).
+| Module | What it does |
+| --- | --- |
+| [Assistant](docs/VOICE.md) | Realtime and GPT Live voice with local wake-word detection |
+| [Audiobooks](docs/AUDIOBOOKS.md) | Discover LibriVox books and resume listening |
+| [Bluetooth speaker](docs/MUSIC.md#bluetooth-speaker) | Play audio from a paired phone |
+| [Calls](docs/CALLS.md) | Make private audio and video calls |
+| [Chess](docs/CHESS.md) | Play on a touch chessboard against a local engine |
+| [Energy / Victron VRM](docs/ENERGY.md) | View battery, solar and power readings |
+| [Games](docs/GAMES.md) | Launch games with a Bluetooth or USB controller |
+| [IPTV](docs/IPTV.md) | Browse and save live internet TV channels |
+| [Markets](docs/MARKETS.md) | Track prices, charts and alerts |
+| [Music / Navidrome](docs/MUSIC.md) | Browse albums and queue songs from a music server |
+| [News](docs/NEWS.md) | Read configurable feeds and Hacker News discussions |
+| [Notes](docs/PERSONAL.md) | Save notes and manage routines, timers and schedules |
+| [Puzzles](docs/PUZZLES.md) | Play offline number, word and logic games, including 20 Questions |
+| [Radio](docs/RADIO.md) | Find stations worldwide and save favourites |
+| [Recipes](docs/RECIPES.md) | Read recipes and save checklists and other AI outputs |
+| [Screen Cast](docs/MIRACAST.md) | Mirror a phone screen over Miracast |
+| [TV Archive](docs/TV-ARCHIVE.md) | Browse classic series and resume episodes |
+| [Video / Jellyfin](docs/JELLYFIN.md) | Browse films and series and play them fullscreen |
+| [Weather](docs/WEATHER.md) | View local conditions and forecasts |
 
 See [Modules](docs/MODULES.md) for requirements and setup. Use **Settings → Pages &
 modules** to add applications, choose their placement or disable them. A widget
@@ -52,9 +69,9 @@ modularity, low dependency and resource use, and user privacy. Read
 | --- | --- |
 | ![Voice assistant](docs/screenshots/assistant.png) | ![News feeds](docs/screenshots/news.png) |
 
-| Chess | Portrait dashboard |
+| Chess | Net puzzle |
 | --- | --- |
-| ![Chess](docs/screenshots/chess.png) | ![Portrait dashboard](docs/screenshots/home-portrait.png) |
+| ![Chess](docs/screenshots/chess.png) | ![Net logic puzzle](docs/screenshots/puzzles-net.png) |
 
 | Recipes | Markets |
 | --- | --- |

@@ -6,6 +6,8 @@ the existing libmpv renderer. No account or API key is required.
 The top bar remains available in the expanded browser; playback hides it and
 uses the full screen.
 
+![TV Archive browser with demonstration episodes and season selector](screenshots/tvarchive.png)
+
 Enable `tvarchive` in **Settings → Pages & modules**, then add its widget to an
 existing page. It is disabled by default. It does not create a separate dashboard
 page automatically. Disabled modules perform no catalogue requests and expose no

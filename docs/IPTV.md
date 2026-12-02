@@ -6,6 +6,8 @@ an optional module, disabled by default; upgrading preserves existing layouts.
 No account or server is required. The TV widget opens the browser; use Back to
 return to its widget page. Cards keep their normal size even on a sparse page.
 
+![IPTV browser showing a saved demonstration channel](screenshots/iptv.png)
+
 The browser has one toolbar: Back, a Saved/Suggested/All channels selector,
 search, filters and an options menu. Country/category filters open in a popup;
 Add stream and Refresh directory are in the options menu. Typing a search

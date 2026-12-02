@@ -6,6 +6,8 @@ phone's wireless-display feature. On Motorola use **Smart Connect → Display**;
 on Samsung use **Smart View**. An application's Chromecast button is a different
 protocol. Casting is local Wi-Fi Direct, not a connection across Tailscale.
 
+![Screen Cast ready to receive a Miracast connection](screenshots/cast.png)
+
 The first implementation temporarily dedicates the Wi-Fi interface to Miracast.
 Normal Wi-Fi, SSH/Tailscale and Internet services on the ThinkSmart pause during
 casting. The phone supplies the picture/audio and needs its own Internet path

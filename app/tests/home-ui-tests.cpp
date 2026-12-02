@@ -34,6 +34,8 @@
 #include <QDataStream>
 #include <QQmlPropertyMap>
 #include <QMetaProperty>
+#include <QBuffer>
+#include <QPainter>
 
 class HomeUiTests : public QObject {
     Q_OBJECT
@@ -50,11 +52,64 @@ class HomeUiTests : public QObject {
     std::unique_ptr<ChessGame> chessGame;
     std::unique_ptr<RadioCatalog> radio;
     std::unique_ptr<MediaLibrary> music,video;
-    std::unique_ptr<QTcpServer> musicFixture;
+    std::unique_ptr<QTcpServer> musicFixture,videoFixture;
     int musicRequests=0,musicDelay=0;
     std::unique_ptr<QQmlApplicationEngine> engine;
     QQuickWindow *window=nullptr;
     QStringList warnings;
+    void startVideoFixture(){
+        videoFixture=std::make_unique<QTcpServer>();
+        QVERIFY(videoFixture->listen(QHostAddress::LocalHost));
+        connect(videoFixture.get(),&QTcpServer::newConnection,videoFixture.get(),[this](){
+            while(auto socket=videoFixture->nextPendingConnection()){
+                connect(socket,&QTcpSocket::disconnected,socket,&QObject::deleteLater);
+                connect(socket,&QTcpSocket::readyRead,socket,[socket](){
+                    const auto input=socket->property("input").toByteArray()+socket->readAll();
+                    socket->setProperty("input",input);
+                    if(!input.contains("\r\n\r\n"))return;
+                    const auto path=QUrl::fromEncoded(input.split(' ').value(1)).path();
+                    QByteArray body,type="application/json";
+                    if(path.startsWith("/Items/")&&path.endsWith("/Images/Primary")){
+                        const int index=path.section('/',2,2).toInt();
+                        const int hue=(index*53+190)%360;
+                        QImage poster(200,300,QImage::Format_RGB32);
+                        poster.fill(QColor::fromHsv(hue,155,65));
+                        QPainter painter(&poster);
+                        painter.setRenderHint(QPainter::Antialiasing);
+                        painter.setPen(Qt::NoPen);
+                        painter.setBrush(QColor::fromHsv((hue+48)%360,120,220));
+                        painter.drawEllipse(QRect(40,45+index*5,120,120));
+                        painter.setBrush(QColor::fromHsv(hue,145,115));
+                        painter.drawPolygon(QPolygon{{0,245},{95+index*7,125},{200,265},{200,300},{0,300}});
+                        painter.end();
+                        QBuffer buffer(&body);
+                        buffer.open(QIODevice::WriteOnly);
+                        QVERIFY(poster.save(&buffer,"PNG"));
+                        type="image/png";
+                    }else{
+                        QJsonArray items;
+                        if(path=="/Users/demo/Items"){
+                            const QStringList titles{"The Last Beacon","Paper Planets","A River in Winter","The Quiet Hours",
+                                                     "Copper Sky","The Night Train","Beyond the Ridge","Small Wonders"};
+                            for(int i=0;i<titles.size();++i)
+                                items.append(QJsonObject{{"Id",QString::number(i)},{"Name",titles[i]},
+                                    {"Type","Movie"},{"ProductionYear",2005+i*2},{"ImageTags",QJsonObject{{"Primary","demo"}}}});
+                        }
+                        body=QJsonDocument(QJsonObject{{"Items",items},{"TotalRecordCount",items.size()}}).toJson(QJsonDocument::Compact);
+                    }
+                    socket->write("HTTP/1.1 200 OK\r\nConnection: close\r\nContent-Type: "+type+
+                                  "\r\nContent-Length: "+QByteArray::number(body.size())+"\r\n\r\n"+body);
+                    socket->disconnectFromHost();
+                });
+            }
+        });
+        const QJsonObject connection{{"url",QString("http://127.0.0.1:%1/").arg(videoFixture->serverPort())},
+                                     {"accessToken","fixture-only"},{"userId","demo"},{"allowHttp",true}};
+        write("demo-video.json",QJsonDocument(QJsonObject{{"jellyfin",connection}}).toJson());
+        const auto configPath=directory.filePath("demo-video.json");
+        QVERIFY(QFile::setPermissions(configPath,QFile::ReadOwner|QFile::WriteOwner));
+        qputenv("THINKSMART_MEDIA_CONFIG",configPath.toUtf8());
+    }
     void startMusicFixture(){
         musicFixture=std::make_unique<QTcpServer>();QVERIFY(musicFixture->listen(QHostAddress::LocalHost));musicRequests=0;musicDelay=0;
         connect(musicFixture.get(),&QTcpServer::newConnection,musicFixture.get(),[this](){while(musicFixture->hasPendingConnections()){
@@ -139,7 +194,6 @@ private slots:
         qputenv("THINKSMART_WAKE_TEST_TRIGGER",directory.filePath("wake-trigger").toUtf8());
         qputenv("THINKSMART_VOICE_CONFIG",directory.filePath("voice.json").toUtf8());
         qputenv("THINKSMART_VOICE_AUDIO",(QCoreApplication::applicationDirPath()+"/fake-voice-audio").toUtf8());
-        qputenv("THINKSMART_MEDIA_CONFIG",directory.filePath("no-media.json").toUtf8());
         qputenv("THINKSMART_VRM_CONFIG",directory.filePath("not-configured.json").toUtf8());
         qputenv("THINKSMART_WIFI_SOCKET",directory.filePath("wifi.sock").toUtf8());
         QVERIFY(wifiServer.listen(directory.filePath("wifi.sock")));
@@ -177,6 +231,7 @@ exec sleep 20
         QVERIFY(helper.waitForStarted());QTRY_VERIFY(QFile::exists(directory.filePath("control.sock")));
     }
     void init() {
+        qputenv("THINKSMART_MEDIA_CONFIG",directory.filePath("no-media.json").toUtf8());
         qunsetenv("THINKSMART_CALLS_TEST_CAMERA");
         qputenv("THINKSMART_WEATHER_CONFIG",directory.filePath("weather-location.json").toUtf8());QFile::remove(DeviceConfig::weatherPath());
         QFile::remove(directory.filePath("news-settings.json"));
@@ -189,6 +244,8 @@ exec sleep 20
         QDir(directory.filePath("personal")).removeRecursively();
         const bool publicScreenshots=QByteArray(QTest::currentTestFunction())=="capturePublicScreenshots";
         QJsonObject modules;
+        if(publicScreenshots)
+            for(const auto &id:{"bluetooth","calls","cast","jellyfin","vrm"})modules.insert(id,true);
         if(QByteArray(QTest::currentTestFunction()).startsWith("puzzles"))modules.insert("puzzles",true);
         qputenv("THINKSMART_PUZZLES_DIR",directory.filePath("puzzles").toUtf8());
         QDir(directory.filePath("puzzles")).removeRecursively();
@@ -233,7 +290,7 @@ exec sleep 20
             write("audiobooks-cache/discovery.json",QJsonDocument(QJsonObject{{"top",QJsonArray{recommendation}},{"picks",QJsonArray{QJsonObject{{"id","catalog:moby-dick-by-herman-melville"},{"title","Moby Dick"},{"catalogUrl",book.value("catalogUrl")},{"period","202508"}}}},{"periods",QJsonArray{QJsonObject{{"id","202508"},{"label","Aug 2025 · Monthly picks"}}}}}).toJson());
         }
         qputenv("THINKSMART_TVARCHIVE_FILE",directory.filePath("tvarchive-state.json").toUtf8());qputenv("THINKSMART_TVARCHIVE_CACHE",directory.filePath("tvarchive-cache.json").toUtf8());qputenv("THINKSMART_DISABLE_TVARCHIVE","1");qunsetenv("THINKSMART_TVARCHIVE_TEST_AUDIO");QFile::remove(directory.filePath("tvarchive-state.json"));QFile::remove(directory.filePath("tvarchive-cache.json"));
-        if(QByteArray(QTest::currentTestFunction()).startsWith("tvArchive")){
+        if(publicScreenshots||QByteArray(QTest::currentTestFunction()).startsWith("tvArchive")){
             modules.insert("tvarchive",true);qputenv("THINKSMART_TVARCHIVE_TEST_AUDIO","1");qputenv("THINKSMART_MEDIA_TEST_PLAYER","/usr/bin/true");
             QJsonArray files;for(int n=1;n<=3;n++)files.append(QJsonObject{{"name",QString("Example Show/Season %1/Example Show S%1E01 - Pilot.mp4").arg(n)},{"size","50000000"},{"length","1200"}});
             write("tvarchive-cache.json",QJsonDocument(QJsonObject{{"version",1},{"collection",TvArchiveClient::collection()},{"updated",QDateTime::currentSecsSinceEpoch()},{"episodes",TvArchiveClient::parseCatalogue({{"files",files}})}}).toJson());
@@ -243,7 +300,7 @@ exec sleep 20
         qputenv("THINKSMART_IPTV_CACHE",directory.filePath("iptv-cache.json").toUtf8());
         qputenv("THINKSMART_RADIO_FAVOURITES_FILE",directory.filePath("radio-favourites.json").toUtf8());QFile::remove(directory.filePath("radio-favourites.json"));
         QFile::remove(directory.filePath("iptv-favourites.json"));QFile::remove(directory.filePath("iptv-cache.json"));
-        if(iptvTest){
+        if(publicScreenshots||iptvTest){
             modules.insert("iptv",true);
             const QJsonArray rows{QJsonObject{{"id","fixture-tv"},{"name","World News"},{"country","GB"},{"categories",QJsonArray{"news"}},{"quality","720p"},{"labels",QJsonArray{}},{"origin","custom"},{"url","http://127.0.0.1:1/private-test.m3u8?token=fixture-secret"}}};
             write("iptv-cache.json",QJsonDocument(QJsonObject{{"version",1},{"updated",double(QDateTime::currentSecsSinceEpoch())},{"channels",rows}}).toJson());
@@ -318,6 +375,7 @@ exec sleep 20
         write("assistant/personalities/warm.md","# Warm companion\nBe warm and considerate.\n");
         write("assistant/personalities/brief.md","# Brief and practical\nBe very brief.\n");
         if(QByteArray(QTest::currentTestFunction())=="musicLibraryCompactBrowsing"||QByteArray(QTest::currentTestFunction())=="musicQueueControls"||QByteArray(QTest::currentTestFunction())=="musicVoiceTools")startMusicFixture();
+        if(publicScreenshots)startVideoFixture();
         screen=std::make_unique<ScreenController>();media=std::make_unique<Controller>(screen.get());
         energy=std::make_unique<VrmClient>();
         weather=std::make_unique<WeatherClient>();radio=std::make_unique<RadioCatalog>();
@@ -1567,7 +1625,12 @@ exec sleep 20
     void weatherIconsLocationAndSolarLayout(){
         const auto now=QDateTime::currentSecsSinceEpoch();QJsonArray hours,codes,daylight,temperatures,days,rise,set;
         for(int i=0;i<13;i++){hours.append(now+i*3600);codes.append(i==0?0:i==1?61:i==2?71:3);daylight.append(i<3?0:1);temperatures.append(12-i/3);}
-        for(int i=0;i<5;i++){days.append(now+i*86400);rise.append(now-6*3600+i*86400);set.append(now+3*3600+i*86400);}
+        for(int i=0;i<5;i++){
+            const auto day=now-now%86400+i*86400;
+            days.append(day);
+            rise.append(day+8*3600+3*60);
+            set.append(day+16*3600+35*60);
+        }
         const auto fixture=WeatherClient::normalize({{"current",QJsonObject{{"time",now},{"temperature_2m",12},{"apparent_temperature",10},{"relative_humidity_2m",70},{"wind_speed_10m",8},{"wind_gusts_10m",14},{"weather_code",3},{"is_day",1}}},{"hourly",QJsonObject{{"time",hours},{"temperature_2m",temperatures},{"weather_code",codes},{"is_day",daylight}}},{"daily",QJsonObject{{"time",days},{"weather_code",QJsonArray{3,61,2,0,95}},{"temperature_2m_max",QJsonArray{12,13,14,12,11}},{"temperature_2m_min",QJsonArray{7,8,7,6,5}},{"sunrise",rise},{"sunset",set}}}},now);
         const auto cacheDir=QStandardPaths::writableLocation(QStandardPaths::CacheLocation);QDir().mkpath(cacheDir);QFile cache(cacheDir+"/weather-"+DeviceConfig::weatherKey()+".json");const auto removeCache=qScopeGuard([&cache](){QFile::remove(cache.fileName());});QVERIFY(cache.open(QIODevice::WriteOnly));cache.write(QJsonDocument(fixture).toJson());cache.close();QVERIFY(weather->resetLocation());
         QCOMPARE(weather->hourly().size(),12);QCOMPARE(weather->daily().size(),5);
@@ -2346,7 +2409,7 @@ exec sleep 20
         engine->rootContext()->setContextProperty("weather",demo(weather.get(),{{"location","London"},{"current",QVariantMap{{"temperature_2m",17},{"condition","Partly cloudy"},{"apparent_temperature",16},{"relative_humidity_2m",64},{"wind_speed_10m",7}}},{"hourly",hours},{"stale",false},{"status","Updated · demonstration data"}}));
         QVariantMap metrics;for(const auto &reading:QList<QPair<QString,QString>>{{"soc","72.4%"},{"solar","420 W"},{"batteryPower","180 W"},{"dcLoad","95 W"},{"acLoad","145 W"},{"voltage","13.2 V"},{"current","13.6 A"},{"yieldToday","1.8 kWh"},{"yieldYesterday","2.4 kWh"}})
             metrics.insert(reading.first,QVariantMap{{"available",true},{"value",reading.first=="soc"?72.4:reading.first=="batteryPower"?180.:0.},{"text",reading.second},{"age","Just now"},{"when","Demonstration data"},{"stale",false}});
-        engine->rootContext()->setContextProperty("energy",demo(energy.get(),{{"metrics",metrics},{"hasData",true},{"stale",false},{"problem",""},{"status","Demonstration data"}}));
+        engine->rootContext()->setContextProperty("energy",demo(energy.get(),{{"metrics",metrics},{"hasData",true},{"stale",false},{"problem",""},{"status","Demonstration data"},{"lastReport","Measurement age · Just now"},{"lastCheck","VRM check · Just now"}}));
         prepareWakeAssets();media->assistant()->setEnabled(true);QTRY_VERIFY(media->assistant()->wakeListening());
         screen->wake();media->setTheme("spring");
         const auto selected=qEnvironmentVariable("THINKSMART_PUBLIC_SCREENSHOT_SET").split(',',Qt::SkipEmptyParts);
@@ -2360,6 +2423,58 @@ exec sleep 20
             {"right",QStringLiteral("## Method\n\n### 1. Roast\nHeat the oven to **220°C / 200°C fan**. Toss cauliflower and chickpeas with oil, harissa and salt. Roast **25 minutes**, turning halfway.\n\n### 2. Fluff\nCover couscous with hot stock for **5 minutes**. Fluff, then fold in lemon zest and parsley.\n\n### 3. Finish\nMix yoghurt with lemon juice. Spoon over the warm bowls and top with toasted almonds.")}});
         QVERIFY(recipe.value("ok").toBool());media->openAppRequested("recipes");capture("recipes");
         media->setTheme("autumn");QVERIFY(media->markets()->select("NVDA"));media->openAppRequested("markets");capture("markets");
+        const auto requested=[&](const QString &name){return selected.isEmpty()||selected.contains(name);};
+        media->setTheme("spring");
+        if(requested("energy")){
+            media->openAppRequested("solar");
+            capture("energy");
+        }
+        if(requested("jellyfin")){
+            media->openAppRequested("video");
+            QTRY_VERIFY(!video->busy()&&video->items().size()==8);
+            capture("jellyfin");
+        }
+        if(requested("bluetooth")){
+            auto phone=media->phone();
+            phone->m_adapter="/demo/adapter";
+            phone->m_devices={QVariantMap{{"name","Demo phone"},{"path","/demo/phone"},{"connected",false}}};
+            emit phone->changed();
+            media->openAppRequested("music");
+            QTRY_VERIFY(object("musicPhoneTab")&&object("musicPhoneTab")->property("visible").toBool());
+            click("musicPhoneTab");
+            capture("bluetooth");
+        }
+        if(requested("calls")){
+            auto calls=media->calls();
+            calls->m_peers={QVariantMap{{"id","demo"},{"name","Studio"},{"address","192.0.2.20"}}};
+            calls->m_ready=true;
+            emit calls->changed();
+            media->openAppRequested("calls");
+            capture("calls");
+        }
+        if(requested("cast")){
+            QLocalServer receiver;
+            QVERIFY(receiver.listen(directory.filePath("cast.sock")));
+            media->openAppRequested("cast");
+            QTRY_VERIFY(object("castStartButton")&&object("castStartButton")->property("enabled").toBool());
+            capture("cast");
+            media->openAppRequested("home");
+        }
+        if(requested("tvarchive")){
+            media->openAppRequested("tvarchive");
+            QTRY_COMPARE(object("tvArchiveList")->property("count").toInt(),1);
+            auto archive=media->tvArchive();
+            const auto series=archive->request({{"action","tvarchive.list"}}).value("items").toArray();
+            QVERIFY(!series.isEmpty());
+            archive->selectSeries(series.first().toObject().value("id").toString());
+            QTRY_COMPARE(object("tvArchiveList")->property("count").toInt(),3);
+            capture("tvarchive");
+        }
+        if(requested("iptv")){
+            media->openAppRequested("iptv");
+            QTRY_COMPARE(object("iptvChannels")->property("count").toInt(),1);
+            capture("iptv");
+        }
     }
     void captureMockup() {
         const QString destination=qEnvironmentVariable("THINKSMART_CAPTURE_DIR");
@@ -2432,7 +2547,7 @@ exec sleep 20
     }
     void cleanup() {
         const auto savedWarnings=warnings;
-        engine.reset();chessGame.reset();headlines.reset();hackerNews.reset();weather.reset();radio.reset();music.reset();video.reset();musicFixture.reset();energy.reset();media.reset();screen.reset();window=nullptr;
+        engine.reset();chessGame.reset();headlines.reset();hackerNews.reset();weather.reset();radio.reset();music.reset();video.reset();musicFixture.reset();videoFixture.reset();energy.reset();media.reset();screen.reset();window=nullptr;
         QVERIFY2(savedWarnings.isEmpty(),qPrintable(savedWarnings.join('\n')));
     }
     void cleanupTestCase() {helper.terminate();QVERIFY(helper.waitForFinished(3000));}

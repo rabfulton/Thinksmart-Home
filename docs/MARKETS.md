@@ -6,6 +6,8 @@ It is disabled by default. Removing a widget does not disable its alerts; disabl
 the module to stop its network requests, alerts and AI capabilities. Runtime
 switches do not remove code from the binary.
 
+![Markets watchlist and demonstration NVIDIA chart](screenshots/markets.png)
+
 ## Free data
 
 No account, API key or subscription is required. This version uses Yahoo Finance's

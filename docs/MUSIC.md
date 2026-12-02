@@ -5,6 +5,8 @@ tab for Bluetooth speaker mode. Configure the server through **Settings →
 Pages & modules → Music / Navidrome → Edit**; see [connection settings](CONFIGURATION.md#credentials).
 A reachable Tailscale server works as well as a local server.
 
+![Navidrome album browser with demonstration albums](screenshots/music.png)
+
 The compact control row combines browsing, search and reload. Browse by:
 
 - Newest albums, album title A–Z or artist A–Z.
@@ -60,6 +62,15 @@ Library cache files are under `~thinksmart/.cache/ThinkSmart/Home/library-*.json
 There is no periodic library polling. Your server credentials stay in the private
 `media.json`, separate from the cache. Bluetooth and Navidrome share the existing
 Music widget and speaker controls.
+
+## Bluetooth speaker
+
+Enable **Bluetooth** in Settings → Pages & modules. The device needs working
+BlueZ and BlueALSA. Open **Music → Phone**, tap **Pair a phone**, then select
+**ThinkSmart Speaker** in the phone’s Bluetooth settings and confirm the
+matching code. Use **Use phone audio** to switch the speaker to the phone.
+
+![Music Phone tab with a demonstration paired phone](screenshots/bluetooth.png)
 
 ## Voice and local actions
 

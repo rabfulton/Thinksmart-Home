@@ -4,6 +4,8 @@ Enable **Games** through **Settings → Pages & modules → Add application**.
 Games require a connected Bluetooth or USB controller. Use **Controllers** to
 pair a pad and test its buttons/sticks before launching.
 
+![Games launcher with controller controls and Play buttons](screenshots/games.png)
+
 Starting a game stops media and pauses local wake detection; closing it restores
 the prior Assistant state. Hold **Back + Start** or **both device volume buttons**
 for one second to exit. Save through the game's own menu first when appropriate.

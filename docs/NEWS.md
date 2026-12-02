@@ -3,6 +3,8 @@
 Open **Settings → Pages & modules → News → Edit**. News can be a launcher widget,
 a full-page view, or available on request; all use the same source settings.
 
+![News page with two sample feeds](screenshots/news.png)
+
 Choose one or two columns, and a source for each. A single column fills the page;
 two sit side by side in landscape and stack vertically in portrait. **Save news
 settings** applies immediately, without restarting the app. Cancel discards the
