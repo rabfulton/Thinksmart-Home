@@ -19,7 +19,18 @@ cat app/radio-catalog.json | ./tools/thinksmart-ssh 'cat > /opt/thinksmart/stagi
 tar -C app -cf - themes | ./tools/thinksmart-ssh 'tar -xf - -C /opt/thinksmart/staging'
 ./tools/thinksmart-ssh 'sh -s' <<'REMOTE' 
 set -eu
-test -r /usr/lib/aarch64-linux-gnu/qt6/qml/QtQuick/VirtualKeyboard/qmldir || { echo 'Install Qt Virtual Keyboard runtime packages first (docs/INSTALL.md).'; exit 1; }
+test -r /usr/lib/aarch64-linux-gnu/qt6/qml/QtQuick/VirtualKeyboard/qmldir || { echo 'Install Qt Virtual Keyboard runtime packages first (docs/MANUAL-INSTALL.md).'; exit 1; }
+for binary in thinksmart-home thinksmart-power thinksmart-actions thinksmart-network; do
+    libraries=$(LC_ALL=C ldd "/opt/thinksmart/staging/$binary" 2>&1) || {
+        printf '%s\n' "$libraries" >&2
+        exit 1
+    }
+    if printf '%s\n' "$libraries" | grep -Fq 'not found'; then
+        printf '%s\n' "$libraries" >&2
+        echo "Missing runtime libraries for $binary (docs/MANUAL-INSTALL.md)." >&2
+        exit 1
+    fi
+done
 if ! id thinksmart >/dev/null 2>&1; then
     useradd --system --create-home --home-dir /var/lib/thinksmart-home --shell /usr/sbin/nologin thinksmart
 fi

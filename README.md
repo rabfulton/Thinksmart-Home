@@ -10,9 +10,10 @@ which modules run and arrange their widgets or full-page views in either orienta
 
 ## Get started
 
-You need a Linux build host with Docker and a supported ThinkSmart View. Follow
-[Installation](docs/INSTALL.md) for an existing Debian device or the stock-firmware
-route. Device accounts, credentials and settings stay outside public source.
+You need a supported ThinkSmart View and an x86-64 Linux build host with Docker.
+Follow the [manual installation guide](docs/MANUAL-INSTALL.md) to set it up
+yourself. If the device still runs Lenovo firmware, start with the
+[Debian setup](docs/INSTALL.md#1-establish-the-base-system).
 
 To work with a coding agent, open this repository and use:
 
