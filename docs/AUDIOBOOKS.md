@@ -5,6 +5,8 @@ existing widget page. It is optional and disabled by default for public installs
 No account, server or API key is needed. Books stream through the existing mpv
 and speaker-volume path; entire books are not downloaded automatically.
 
+![Audiobooks chapter list and book details](screenshots/audiobooks.png)
+
 The initial book is **Moby Dick, or the Whale**, by Herman Melville, read by
 **Stewart Wills**, [LibriVox recording 753](https://librivox.org/moby-dick-by-herman-melville/).
 It includes the introductory material and 44 audio parts. Use the chapter list

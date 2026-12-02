@@ -5,6 +5,8 @@ and create timers or scheduled actions. These changes need no compiler, coding
 agent or shell access. The Notes dashboard page has Notes, Routines and Schedules
 sections. Delete entries by touch; run routines and toggle schedules there too.
 
+![Notes page with demonstration notes](screenshots/notes.png)
+
 Try:
 
 - “Make a dark plum theme with amber highlights.”

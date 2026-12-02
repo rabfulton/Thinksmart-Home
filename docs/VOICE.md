@@ -6,6 +6,8 @@ Enabling Assistant permits local wake listening; **Start** or **“Sheila”** o
 a cloud conversation. Audio is sent to the provider during active conversations.
 Disabling Assistant stops local listening and conversations.
 
+![Assistant ready to start a conversation](screenshots/assistant.png)
+
 Local wake detection pauses during a conversation and resumes afterwards when
 Assistant remains enabled. Speech interruptions during a conversation use the
 selected provider's turn detection. The audio path supports echo cancellation

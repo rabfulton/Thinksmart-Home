@@ -6,6 +6,8 @@ to save its coordinates and timezone and fetch its forecast immediately. No
 restart, account or API key is needed. **Use installed location** restores the
 location in `/etc/thinksmart/device.json`.
 
+![Weather page with demonstration current conditions and hourly forecast](screenshots/weather.png)
+
 The card groups the current temperature and icon on the left, with conditions
 and sunrise/sunset on the right. Five larger hourly forecasts appear below,
 starting with the next hour rather than repeating the current conditions. The expanded view

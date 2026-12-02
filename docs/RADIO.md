@@ -6,6 +6,8 @@ category browses Radio Browser without starting playback. Typing a name searches
 the worldwide directory. Press Search or keyboard Done to search immediately;
 Done also closes the keyboard. Requests are debounced while typing.
 
+![Radio browser showing saved stations and genre categories](screenshots/radio.png)
+
 Tap a station row to play. Tap its star to save or remove a favourite. Stars
 update in place without resetting the result list. More stations fetches another
 page when available. Radio 4 and both Houses of Parliament are initial favourites

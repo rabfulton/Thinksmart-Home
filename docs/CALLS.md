@@ -5,6 +5,8 @@ It needs no SIP provider or public port forwarding and is disabled by default.
 Start with audio between two configured devices; add the optional camera stack
 below for video. Android Baresip+ support is experimental.
 
+![Calls screen with a demonstration contact](screenshots/calls.png)
+
 ## Using Calls
 
 After installing the backend, enable Calls in **Settings → Pages & modules**.
