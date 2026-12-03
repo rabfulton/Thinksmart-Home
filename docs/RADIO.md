@@ -13,6 +13,11 @@ when marked `pinned` in the installed curated catalogue. There is no separate
 pinned-station bar above the list. Removing a favourite does not delete the
 curated station or its stable playback ID.
 
+Tap the speaker in the Now Playing bar to adjust volume or mute. While media
+is playing, tap the sleep timer icon and choose a duration. For example,
+**30 min** stops playback 30 minutes from now, even if the screen goes to sleep.
+Reopen the timer to see the countdown, choose a new duration or cancel it.
+
 The browser requests up to 50 results at a time. AI discovery still defaults to
 five candidates by country, language, tag or name. It uses the same directory
 client, server discovery/failover and cached searches. Search does not start

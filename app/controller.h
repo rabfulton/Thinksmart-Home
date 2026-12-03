@@ -58,6 +58,7 @@ class Controller:public QObject {
     Q_PROPERTY(QString alarmText READ alarmText NOTIFY alarmChanged)
     Q_PROPERTY(int volume READ volume NOTIFY changed)
     Q_PROPERTY(bool muted READ muted NOTIFY changed)
+    Q_PROPERTY(bool sleepTimerActive READ sleepTimerActive NOTIFY sleepTimerChanged)
     Q_PROPERTY(QString state READ state NOTIFY changed)
     Q_PROPERTY(QString message READ message NOTIFY changed)
     Q_PROPERTY(QString source READ source NOTIFY changed)
@@ -96,6 +97,9 @@ public:
     Q_INVOKABLE void setTheme(const QString &name);
     int volume()const{return m_volume;}
     bool muted()const{return m_muted;}
+    bool sleepTimerActive()const{return m_sleepTimer.isActive();}
+    Q_INVOKABLE int sleepTimerRemainingSeconds() const;
+    Q_INVOKABLE void setSleepTimer(int seconds);
     QString state()const{return m_source=="bluetooth"&&m_wantPlay&&!m_switching?m_phone.state():m_state;}
     QString message()const{return m_source=="bluetooth"&&m_wantPlay&&!m_switching?m_phone.status():m_message;}
     QString source()const{return m_source;}
@@ -151,6 +155,7 @@ signals:
     void themeChanged();
     void alarmChanged();
     void changed();
+    void sleepTimerChanged();
     void clockChanged();
     void advanceRequested(int delta);
     void replayRequested(const QString &source);
@@ -225,6 +230,7 @@ private:
     QLocalSocket m_ipc;
     QLocalServer m_server;
     QTimer m_connectTimer,m_volumeTimer,m_clockTimer,m_loadTimer,m_handoff,m_reportTimer;
+    QTimer m_sleepTimer;
     QElapsedTimer m_switchClock;
     QSettings m_settings;
     QByteArray m_buffer;

@@ -247,9 +247,18 @@ ApplicationWindow {
 
         }
         Rectangle {
+            id: mediaBar
             Layout.fillWidth: true; Layout.preferredHeight: 96
             objectName: "mediaBottomBar"
             visible: !(window.inCallView || window.inCastView) && !window.browsingTv && !window.readingRecipe && !window.playingPuzzle && (home.modules.calls || home.modules.radio || home.modules.bluetooth || home.modules.navidrome || home.modules.jellyfin || home.modules.iptv)
+            readonly property bool playbackActive: home.state === "playing" || home.state === "connecting" || home.state === "paused"
+            readonly property bool controlsAvailable: visible && enabled && !home.video.visible
+            onControlsAvailableChanged: {
+                if (!controlsAvailable) {
+                    volumePopup.close()
+                    sleepTimerPopup.close()
+                }
+            }
             color: Theme.surface; border.color: Theme.border; radius: Theme.radius
             RowLayout {
                 anchors.fill: parent; anchors.margins: 16; spacing: 12
@@ -277,21 +286,113 @@ ApplicationWindow {
                 }
                 UiButton { objectName: "mediaNextButton"; visible: window.musicQueueControls || home.source === "bluetooth" || home.source === "navidrome" || home.source === "audiobooks"; enabled: !home.calls.busy && !home.cast.busy && !home.games.busy && (home.source!=="navidrome" || musicLibrary.queueCanNext); iconName: "next"; description: "Next track"; onClicked: if(window.musicQueueControls)musicLibrary.advance(1);else home.next() }
                 Rectangle { width: 1; height: 36; color: Theme.border }
-                UiButton { iconName: "volume"; selected: home.muted; description: home.muted ? "Unmute" : "Mute"; onClicked: home.toggleMute() }
-                Slider {
-                    id: volumeSlider
-                    Layout.preferredWidth: window.wide ? 248 : 110; Layout.minimumHeight: 64
-                    from: 0; to: 100; stepSize: 1; value: home.volume
-                    onMoved: home.setVolume(Math.round(value))
-                    background: Rectangle {
-                        x: volumeSlider.leftPadding; y: volumeSlider.topPadding + volumeSlider.availableHeight/2 - 3
-                        width: volumeSlider.availableWidth; height: 6; radius: 3; color: Theme.raised
-                        Rectangle { width: volumeSlider.visualPosition * parent.width; height: parent.height; radius: 3; color: Theme.accent }
+                UiButton {
+                    objectName: "mediaVolumeButton"
+                    iconName: "volume"; selected: home.muted
+                    description: home.muted ? "Volume (muted)" : "Volume"
+                    onClicked: volumePopup.open()
+                }
+                UiButton {
+                    objectName: "mediaSleepTimerButton"
+                    iconName: "alarm"; selected: home.sleepTimerActive
+                    description: selected ? "Sleep timer (active)" : "Sleep timer"
+                    enabled: mediaBar.playbackActive || home.sleepTimerActive
+                    onClicked: sleepTimerPopup.open()
+                }
+            }
+            Popup {
+                id: volumePopup
+                objectName: "mediaVolumePopup"
+                x: parent.width - width - 16; y: -height - 8
+                width: Math.min(340, parent.width - 32); padding: 16
+                modal: true; dim: false; focus: true
+                closePolicy: Popup.CloseOnEscape | Popup.CloseOnPressOutside
+                background: Rectangle { color: Theme.surface; radius: Theme.radius; border.color: Theme.border }
+                contentItem: ColumnLayout {
+                    spacing: 8
+                    Text { text: "Volume · " + home.volume + "%"; color: Theme.ink; font.pixelSize: 21 }
+                    RowLayout {
+                        UiButton {
+                            objectName: "mediaMuteButton"
+                            text: home.muted ? "Unmute" : "Mute"; selected: home.muted
+                            onClicked: home.toggleMute()
+                        }
+                        Slider {
+                            id: volumeSlider
+                            objectName: "mediaVolumeSlider"
+                            Accessible.name: "Volume"
+                            Layout.fillWidth: true; Layout.minimumHeight: 64
+                            from: 0; to: 100; stepSize: 1; value: home.volume
+                            onMoved: home.setVolume(Math.round(value))
+                            background: Rectangle {
+                                x: volumeSlider.leftPadding; y: volumeSlider.topPadding + volumeSlider.availableHeight/2 - 3
+                                width: volumeSlider.availableWidth; height: 6; radius: 3; color: Theme.raised
+                                Rectangle { width: volumeSlider.visualPosition * parent.width; height: parent.height; radius: 3; color: Theme.accent }
+                            }
+                            handle: Rectangle {
+                                x: volumeSlider.leftPadding + volumeSlider.visualPosition * (volumeSlider.availableWidth-width)
+                                y: volumeSlider.topPadding + volumeSlider.availableHeight/2 - height/2
+                                width: 30; height: 30; radius: 15; color: Theme.accent
+                            }
+                        }
                     }
-                    handle: Rectangle {
-                        x: volumeSlider.leftPadding + volumeSlider.visualPosition * (volumeSlider.availableWidth-width)
-                        y: volumeSlider.topPadding + volumeSlider.availableHeight/2 - height/2
-                        width: 30; height: 30; radius: 15; color: Theme.accent
+                }
+            }
+            Popup {
+                id: sleepTimerPopup
+                objectName: "mediaSleepTimerPopup"
+                x: parent.width - width - 16; y: -height - 8
+                width: Math.min(340, parent.width - 32); padding: 16
+                modal: true; dim: false; focus: true
+                closePolicy: Popup.CloseOnEscape | Popup.CloseOnPressOutside
+                property int secondsLeft: 0
+                onAboutToShow: secondsLeft = home.sleepTimerRemainingSeconds()
+                background: Rectangle { color: Theme.surface; radius: Theme.radius; border.color: Theme.border }
+                Connections {
+                    target: home
+                    function onSleepTimerChanged() { sleepTimerPopup.secondsLeft = home.sleepTimerRemainingSeconds() }
+                }
+                Timer {
+                    interval: 1000; repeat: true
+                    running: sleepTimerPopup.visible && home.sleepTimerActive
+                    onTriggered: sleepTimerPopup.secondsLeft = home.sleepTimerRemainingSeconds()
+                }
+                contentItem: ColumnLayout {
+                    spacing: 10
+                    Text { text: "Sleep timer"; color: Theme.ink; font.pixelSize: 21 }
+                    Text {
+                        text: home.sleepTimerActive
+                              ? "Stops in " + Math.floor(sleepTimerPopup.secondsLeft / 60) + ":"
+                                + String(sleepTimerPopup.secondsLeft % 60).padStart(2, "0")
+                              : "Stop playback after"
+                        color: Theme.muted; font.pixelSize: 16
+                    }
+                    GridLayout {
+                        columns: 3; uniformCellWidths: true
+                        Repeater {
+                            model: [15, 30, 45, 60, 90, 120]
+                            UiButton {
+                                required property int modelData
+                                objectName: "mediaSleepMinutes" + modelData
+                                Layout.fillWidth: true
+                                enabled: mediaBar.playbackActive
+                                text: modelData + " min"
+                                onClicked: {
+                                    home.setSleepTimer(modelData * 60)
+                                    sleepTimerPopup.close()
+                                }
+                            }
+                        }
+                    }
+                    UiButton {
+                        objectName: "mediaCancelSleepTimer"
+                        visible: home.sleepTimerActive
+                        Layout.fillWidth: true
+                        text: "Cancel timer"
+                        onClicked: {
+                            home.setSleepTimer(0)
+                            sleepTimerPopup.close()
+                        }
                     }
                 }
             }

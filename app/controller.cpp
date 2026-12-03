@@ -135,6 +135,13 @@ Controller::Controller(ScreenController *display,QObject *parent):QObject(parent
     });
     m_reportTimer.setInterval(15000);connect(&m_reportTimer,&QTimer::timeout,this,[this](){if(m_reported)emit playbackEvent(m_playbackKey,"progress",m_position,state()=="paused");});m_reportTimer.start();
     m_volumeTimer.setSingleShot(true);m_volumeTimer.setInterval(60);connect(&m_volumeTimer,&QTimer::timeout,this,&Controller::applyVolume);
+    m_sleepTimer.setSingleShot(true);
+    m_sleepTimer.setTimerType(Qt::PreciseTimer);
+    connect(&m_sleepTimer, &QTimer::timeout, this, [this] {
+        if (m_wantPlay)
+            stop();
+        emit sleepTimerChanged();
+    });
     connect(&m_mixer,qOverload<int,QProcess::ExitStatus>(&QProcess::finished),this,[this](int code,QProcess::ExitStatus){if(code)qWarning()<<"Volume control failed";m_volumeTimer.start();});m_mixer.setProperty("applied",-1);m_volumeTimer.start();
     auto updateClock=[this](){auto now=QDateTime::currentDateTime();QString c=now.toString("HH:mm"),d=now.toString("dddd, d MMMM");if(c!=m_clock||d!=m_date){m_clock=c;m_date=d;emit clockChanged();}};
     connect(&m_clockTimer,&QTimer::timeout,this,updateClock);m_clockTimer.start(1000);updateClock();
@@ -203,6 +210,7 @@ void Controller::play(){
 }
 void Controller::pause(){if(m_source=="bluetooth")m_phone.transport("Pause");else if(m_state=="playing")command({"set_property","pause",true});}
 void Controller::stop(){
+    setSleepTimer(0);
     m_audiobooks.cancelPending();
     m_iptv.cancelPlayback();
     m_audioLab.stop();if(!sharedAudioEnabled())m_assistant.stop();
@@ -219,6 +227,23 @@ void Controller::previous(){if(m_calls.busy()||m_cast.busy()||m_games.busy())ret
 void Controller::seek(double seconds){if(m_seekable&&m_duration>0)command({"seek",qBound(0.0,seconds,m_duration),"absolute"});}
 void Controller::setVolume(int value){m_volume=qBound(0,value,100);m_muted=false;m_settings.setValue("volume",m_volume);command({"set_property","mute",m_volume==0});m_volumeTimer.start();emit changed();}
 void Controller::toggleMute(){m_muted=!m_muted;command({"set_property","mute",m_muted||m_volume==0});m_volumeTimer.start();emit changed();}
+int Controller::sleepTimerRemainingSeconds() const {
+    return (qMax(0, m_sleepTimer.remainingTime()) + 999) / 1000;
+}
+void Controller::setSleepTimer(int seconds) {
+    if (seconds == 0) {
+        if (!m_sleepTimer.isActive())
+            return;
+        m_sleepTimer.stop();
+    } else {
+        const auto current = state();
+        if (seconds < 0 || seconds > 2 * 60 * 60 ||
+            (current != "playing" && current != "connecting" && current != "paused"))
+            return;
+        m_sleepTimer.start(seconds * 1000);
+    }
+    emit sleepTimerChanged();
+}
 void Controller::applyVolume(){int percent=m_muted?0:m_volume;int value=percent==0?0:45+qRound(percent*0.4);if(m_mixer.state()!=QProcess::NotRunning||m_mixer.property("applied").toInt()==value)return;m_mixer.setProperty("applied",value);m_mixer.start("amixer",{"-q","-c","0","sset","Speaker Amp Master",QString::number(value)});}
 void Controller::readPlayer(){
     m_buffer+=m_ipc.readAll();if(m_buffer.size()>1024*1024){m_buffer.clear();return;}

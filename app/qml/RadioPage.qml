@@ -78,7 +78,6 @@ Rectangle {
                                 Text { text: row.entry.description || ""; textFormat: Text.PlainText; color: Theme.muted; font.pixelSize: 14; Layout.fillWidth: true; elide: Text.ElideRight }
                             }
                             UiButton { objectName: "radioFavourite" + row.index; iconName: "star"; selected: row.entry.saved; implicitWidth: 54; implicitHeight: 54; description: row.entry.saved ? "Remove favourite" : "Save favourite"; onClicked: radio.favourite(row.entry.id,!row.entry.saved) }
-                            UiIcon { name: "play"; tint: Theme.accent; Layout.preferredWidth: 24; Layout.preferredHeight: 24 }
                         }
                     }
                     footer: UiButton { width: stationList.width; height: visible ? 54 : 0; visible: page.category!=="favourites" && radio.hasMore; text: radio.searchBusy ? "Searching…" : "More stations"; enabled: !radio.searchBusy; onClicked: radio.loadMore() }
