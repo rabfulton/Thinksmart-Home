@@ -287,54 +287,53 @@ ApplicationWindow {
                 UiButton { objectName: "mediaNextButton"; visible: window.musicQueueControls || home.source === "bluetooth" || home.source === "navidrome" || home.source === "audiobooks"; enabled: !home.calls.busy && !home.cast.busy && !home.games.busy && (home.source!=="navidrome" || musicLibrary.queueCanNext); iconName: "next"; description: "Next track"; onClicked: if(window.musicQueueControls)musicLibrary.advance(1);else home.next() }
                 Rectangle { width: 1; height: 36; color: Theme.border }
                 UiButton {
-                    objectName: "mediaVolumeButton"
-                    iconName: "volume"; selected: home.muted
-                    description: home.muted ? "Volume (muted)" : "Volume"
-                    onClicked: volumePopup.open()
-                }
-                UiButton {
                     objectName: "mediaSleepTimerButton"
+                    implicitWidth: 80
                     iconName: "alarm"; selected: home.sleepTimerActive
                     description: selected ? "Sleep timer (active)" : "Sleep timer"
                     enabled: mediaBar.playbackActive || home.sleepTimerActive
                     onClicked: sleepTimerPopup.open()
+                }
+                UiButton {
+                    id: volumeButton
+                    objectName: "mediaVolumeButton"
+                    implicitWidth: 80
+                    iconName: "volume"; selected: home.muted
+                    description: home.muted ? "Volume (muted)" : "Volume"
+                    onClicked: volumePopup.open()
                 }
             }
             Popup {
                 id: volumePopup
                 objectName: "mediaVolumePopup"
                 x: parent.width - width - 16; y: -height - 8
-                width: Math.min(340, parent.width - 32); padding: 16
+                width: volumeButton.width; height: 284; padding: 12
                 modal: true; dim: false; focus: true
                 closePolicy: Popup.CloseOnEscape | Popup.CloseOnPressOutside
                 background: Rectangle { color: Theme.surface; radius: Theme.radius; border.color: Theme.border }
-                contentItem: ColumnLayout {
-                    spacing: 8
-                    Text { text: "Volume · " + home.volume + "%"; color: Theme.ink; font.pixelSize: 21 }
-                    RowLayout {
-                        UiButton {
-                            objectName: "mediaMuteButton"
-                            text: home.muted ? "Unmute" : "Mute"; selected: home.muted
-                            onClicked: home.toggleMute()
+                contentItem: Slider {
+                    id: volumeSlider
+                    objectName: "mediaVolumeSlider"
+                    Accessible.name: "Volume"
+                    orientation: Qt.Vertical
+                    padding: 0
+                    from: 0; to: 100; stepSize: 1; value: home.volume
+                    onMoved: home.setVolume(Math.round(value))
+                    background: Rectangle {
+                        x: (volumeSlider.width - width) / 2
+                        y: volumeSlider.handle.height / 2
+                        width: 8; height: volumeSlider.height - volumeSlider.handle.height
+                        radius: 4; color: Theme.raised
+                        Rectangle {
+                            anchors.bottom: parent.bottom
+                            width: parent.width; height: volumeSlider.position * parent.height
+                            radius: 4; color: Theme.accent
                         }
-                        Slider {
-                            id: volumeSlider
-                            objectName: "mediaVolumeSlider"
-                            Accessible.name: "Volume"
-                            Layout.fillWidth: true; Layout.minimumHeight: 64
-                            from: 0; to: 100; stepSize: 1; value: home.volume
-                            onMoved: home.setVolume(Math.round(value))
-                            background: Rectangle {
-                                x: volumeSlider.leftPadding; y: volumeSlider.topPadding + volumeSlider.availableHeight/2 - 3
-                                width: volumeSlider.availableWidth; height: 6; radius: 3; color: Theme.raised
-                                Rectangle { width: volumeSlider.visualPosition * parent.width; height: parent.height; radius: 3; color: Theme.accent }
-                            }
-                            handle: Rectangle {
-                                x: volumeSlider.leftPadding + volumeSlider.visualPosition * (volumeSlider.availableWidth-width)
-                                y: volumeSlider.topPadding + volumeSlider.availableHeight/2 - height/2
-                                width: 30; height: 30; radius: 15; color: Theme.accent
-                            }
-                        }
+                    }
+                    handle: Rectangle {
+                        x: (volumeSlider.width - width) / 2
+                        y: volumeSlider.visualPosition * (volumeSlider.height - height)
+                        width: 32; height: 32; radius: 16; color: Theme.accent
                     }
                 }
             }

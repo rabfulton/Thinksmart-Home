@@ -1145,20 +1145,32 @@ exec sleep 20
 
         auto volumePopup = object("mediaVolumePopup");
         auto sleepPopup = object("mediaSleepTimerPopup");
+        auto volumeButton = qobject_cast<QQuickItem *>(object("mediaVolumeButton"));
+        auto sleepButton = qobject_cast<QQuickItem *>(object("mediaSleepTimerButton"));
         QVERIFY(volumePopup);
         QVERIFY(sleepPopup);
+        QVERIFY(volumeButton);
+        QVERIFY(sleepButton);
         for (const auto &size : {QSize(1280, 800), QSize(800, 1280)}) {
             window->resize(size);
             media->setTheme(size.width() > size.height() ? "autumn" : "tide");
             QTest::qWait(80);
+            QCOMPARE(volumeButton->width(), 80);
+            QCOMPARE(sleepButton->width(), 80);
+            QVERIFY(volumeButton->x() >= sleepButton->x() + sleepButton->width());
             click("mediaVolumeButton");
             QTRY_VERIFY(volumePopup->property("opened").toBool());
-            click("mediaMuteButton");
-            QVERIFY(media->muted());
             media->setVolume(25);
             click("mediaVolumeSlider");
-            QVERIFY(!media->muted());
             QVERIFY(qAbs(media->volume() - 50) <= 2);
+            auto slider = qobject_cast<QQuickItem *>(object("mediaVolumeSlider"));
+            QVERIFY(slider);
+            QTest::mouseClick(window, Qt::LeftButton, Qt::NoModifier,
+                              slider->mapToScene(QPointF(slider->width() / 2, slider->height() / 4)).toPoint());
+            QVERIFY(media->volume() > 65);
+            QTest::mouseClick(window, Qt::LeftButton, Qt::NoModifier,
+                              slider->mapToScene(QPointF(slider->width() / 2, slider->height() * 3 / 4)).toPoint());
+            QVERIFY(media->volume() < 35);
             QTest::mouseClick(window, Qt::LeftButton, Qt::NoModifier, QPoint(4, 4));
             QTRY_VERIFY(!volumePopup->property("visible").toBool());
 

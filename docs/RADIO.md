@@ -13,8 +13,9 @@ when marked `pinned` in the installed curated catalogue. There is no separate
 pinned-station bar above the list. Removing a favourite does not delete the
 curated station or its stable playback ID.
 
-Tap the speaker in the Now Playing bar to adjust volume or mute. While media
-is playing, tap the sleep timer icon and choose a duration. For example,
+Tap the speaker at the right of the Now Playing bar, then slide up to raise
+the volume or down to lower it. While media is playing, tap the sleep timer
+icon and choose a duration. For example,
 **30 min** stops playback 30 minutes from now, even if the screen goes to sleep.
 Reopen the timer to see the countdown, choose a new duration or cancel it.
 
