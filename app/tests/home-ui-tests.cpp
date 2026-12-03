@@ -1185,6 +1185,85 @@ exec sleep 20
         click("radioBackButton");window->setProperty("selectedApp","radio");QCOMPARE(page->property("category").toString(),QString("favourites"));
         window->resize(1280,800);QTest::qWait(50);QVERIFY(qobject_cast<QQuickItem *>(list)->height()>300);QVERIFY2(warnings.isEmpty(),qPrintable(warnings.join("\n")));
     }
+    void radioPlaybackControls() {
+        write("radio-player", "#!/bin/sh\nexec sleep 20\n");
+        const auto player = directory.filePath("radio-player");
+        QVERIFY(QFile::setPermissions(player, QFile::ReadOwner | QFile::WriteOwner | QFile::ExeOwner));
+        qputenv("THINKSMART_MEDIA_TEST_PLAYER", player.toUtf8());
+        connect(radio.get(), &RadioCatalog::interruptPlayback, media.get(), &Controller::stop);
+        connect(radio.get(), &RadioCatalog::playRequested, media.get(), &Controller::playRadio);
+        screen->wake();
+        window->resize(1280, 800);
+        media->openAppRequested("radio");
+        QTRY_VERIFY(object("radioStation0"));
+        QTest::qWait(100);
+        click("radioStation0");
+        QCOMPARE(media->radioId(), radio->selectedId());
+        QCOMPARE(media->state(), QString("connecting"));
+
+        auto volumePopup = object("mediaVolumePopup");
+        auto sleepPopup = object("mediaSleepTimerPopup");
+        auto volumeButton = qobject_cast<QQuickItem *>(object("mediaVolumeButton"));
+        auto sleepButton = qobject_cast<QQuickItem *>(object("mediaSleepTimerButton"));
+        QVERIFY(volumePopup);
+        QVERIFY(sleepPopup);
+        QVERIFY(volumeButton);
+        QVERIFY(sleepButton);
+        for (const auto &size : {QSize(1280, 800), QSize(800, 1280)}) {
+            window->resize(size);
+            media->setTheme(size.width() > size.height() ? "autumn" : "tide");
+            QTest::qWait(80);
+            QCOMPARE(volumeButton->width(), 80);
+            QCOMPARE(sleepButton->width(), 80);
+            QVERIFY(volumeButton->x() >= sleepButton->x() + sleepButton->width());
+            click("mediaVolumeButton");
+            QTRY_VERIFY(volumePopup->property("opened").toBool());
+            media->setVolume(25);
+            click("mediaVolumeSlider");
+            QVERIFY(qAbs(media->volume() - 50) <= 2);
+            auto slider = qobject_cast<QQuickItem *>(object("mediaVolumeSlider"));
+            QVERIFY(slider);
+            QTest::mouseClick(window, Qt::LeftButton, Qt::NoModifier,
+                              slider->mapToScene(QPointF(slider->width() / 2, slider->height() / 4)).toPoint());
+            QVERIFY(media->volume() > 65);
+            QTest::mouseClick(window, Qt::LeftButton, Qt::NoModifier,
+                              slider->mapToScene(QPointF(slider->width() / 2, slider->height() * 3 / 4)).toPoint());
+            QVERIFY(media->volume() < 35);
+            QTest::mouseClick(window, Qt::LeftButton, Qt::NoModifier, QPoint(4, 4));
+            QTRY_VERIFY(!volumePopup->property("visible").toBool());
+
+            click("mediaSleepTimerButton");
+            QTRY_VERIFY(sleepPopup->property("opened").toBool());
+            click("mediaSleepMinutes30");
+            QVERIFY(media->sleepTimerActive());
+            QVERIFY(media->sleepTimerRemainingSeconds() >= 1799);
+            QTRY_VERIFY(!sleepPopup->property("visible").toBool());
+            click("mediaSleepTimerButton");
+            QTRY_VERIFY(sleepPopup->property("opened").toBool());
+            click("mediaCancelSleepTimer");
+            QVERIFY(!media->sleepTimerActive());
+            QTRY_VERIFY(!sleepPopup->property("visible").toBool());
+        }
+
+        click("mediaSleepTimerButton");
+        QTRY_VERIFY(sleepPopup->property("opened").toBool());
+        click("mediaSleepMinutes30");
+        QTRY_VERIFY(!sleepPopup->property("visible").toBool());
+        click("radioPlayButton");
+        QVERIFY(!media->sleepTimerActive());
+        QCOMPARE(media->state(), QString("stopped"));
+
+        click("radioStation0");
+        QCOMPARE(media->state(), QString("connecting"));
+        media->setSleepTimer(1);
+        QVERIFY(media->sleepTimerActive());
+        click("radioBackButton");
+        screen->sleep();
+        QVERIFY(media->sleepTimerActive());
+        QTRY_COMPARE(media->state(), QString("stopped"));
+        QVERIFY(!media->sleepTimerActive());
+        QVERIFY2(warnings.isEmpty(), qPrintable(warnings.join("\n")));
+    }
     void iptvVoiceToolsAndFullscreen_data(){QTest::addColumn<bool>("live");QTest::newRow("realtime")<<false;QTest::newRow("live")<<true;}
     void iptvVoiceToolsAndFullscreen(){
         QFETCH(bool,live);qputenv("THINKSMART_SHARED_AUDIO","1");auto restore=qScopeGuard([](){qunsetenv("THINKSMART_SHARED_AUDIO");});
