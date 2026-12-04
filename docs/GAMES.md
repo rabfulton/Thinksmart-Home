@@ -13,8 +13,9 @@ Calls and casting cannot take audio while a game runs.
 
 ## Available games
 
-The following were tested on a CD-18781Y/Himax running Debian 13 with a Flydigi
-Vader 5 in Xbox-compatible Bluetooth mode. Other devices/controllers need checks.
+The following games are installed on the CD-18781Y/Himax devices running Debian
+13. Controller testing used a Flydigi Vader 5 in Xbox-compatible Bluetooth mode.
+The status column records the checks completed for each game.
 
 | ID | Game | Requirements/status |
 | --- | --- | --- |
@@ -26,9 +27,9 @@ Vader 5 in Xbox-compatible Bluetooth mode. Other devices/controllers need checks
 | `dariusg` | Darius Gaiden | Tested; compatible private ROM and MAME 2003-Plus required |
 | `uopoko` | Puzzle Uo Poko | Tested with the World ROM set and MAME 2003-Plus |
 | `pinball` | Space Cadet Pinball | Tested, including portrait and sound; original game data required |
+| `deadcells` | Dead Cells v1.2 | Installed on both devices; user reports it runs well; about 569 MiB; owned Steam Linux v1.2 data and a privately prepared ARM64/GLES package required |
 | `wipeoutxl` | Wipeout XL / 2097 | Device-tested with PC data; original disc or extracted PC copy required |
 | `neverball` | Neverball | Menu/level rendering checked; controller gameplay/audio unverified; see size options below |
-| `rayforce`, `goldnaxe` | RayForce, Golden Axe | Recipes available; gameplay not confirmed here; compatible ROM sets required |
 
 The repository contains integration code and build recipes, not complete games,
 ROMs, proprietary data or game artwork. See [Third-party notices](../THIRD_PARTY.md)
@@ -63,6 +64,8 @@ python3 tools/build-games.py --config "$private_dir/games.json" --arch arm64
 
 The Games builder extends the Qt builder. Sources/checksums are pinned in
 `app/data/games/build-catalogue.json`; downloads and binaries stay ignored.
+Dead Cells uses the separately prepared package described under
+[Private game data](#private-game-data).
 
 Inspect installed device packages before adding runtimes. SDL2 games require
 `libsdl2-2.0-0` and `libsdl2-mixer-2.0-0`. Simulate package changes first and
@@ -107,6 +110,7 @@ it does not power on a shut-down device or interrupt active media/calls.
 | Ascent DX | D-pad/sticks move; A jumps/selects; B dashes; Start pauses |
 | Arcade | D-pad/left stick moves; Back inserts a coin; Start starts; A/B/X act; Y pauses |
 | Pinball | LT/LB left flipper; RT/RB right flipper; hold/release A for plunger; X new game; Start pause; D-pad nudge |
+| Dead Cells | Use the in-game controller settings to view or change bindings |
 | Wipeout | D-pad/left stick steers; A accelerates/selects; B uses a weapon; X discards it; Y changes view; LT/RT airbrake left/right; Start pauses |
 | Neverball | Left stick tilts/selects; right stick or LB/RB rotates the camera; A confirms; B returns; Start pauses |
 
@@ -123,6 +127,8 @@ profiles are normally in `~thinksmart/.local/share/ThinkSmart/Home/games/`:
 - Gunroar: `gunroar/gr.prf` and `replay/`.
 - Ascent DX: `ascentdx/love/ascent_dx/`.
 - Pinball: `pinball/SpaceCadetPinball/imgui_pb.ini`.
+- Dead Cells: `deadcells/save/`. Preserve this folder and its controller preferences
+  when upgrading the prepared package.
 - Arcade: `ID/mame2003-plus/` for supported settings/NVRAM; high-score persistence
   depends on the driver. Automatic large save states are disabled.
 - Hydra Castle uses `~thinksmart/.hydracastlelabyrinth/`.
@@ -168,7 +174,7 @@ as `portmaster-games/ascentdx.zip` inside the configured private directory. The
 recipe checks its checksum. Its proprietary assets and PortMaster-specific
 permission do not grant general redistribution rights.
 
-**Arcade:** supply compatible `dariusg.zip`, `uopoko.zip` or other selected sets
+**Arcade:** supply compatible `dariusg.zip` or `uopoko.zip`
 under private `roms/`. Uo Poko's World set is packaged as `uopokow.zip`. The build
 checks a ROM load against its pinned core; a matching filename is insufficient.
 MAME 2003-Plus uses its classic non-commercial licence. ROMs are never downloaded
@@ -179,6 +185,15 @@ or exported. Check actual gameplay speed separately from build/ROM validation.
 names without changing originals and copies no original executables. Portrait
 shows the table; landscape includes the score panel. Music defaults off; MIDI
 music may require a SoundFont and extra memory. Original data stays private.
+
+**Dead Cells v1.2:** the installed version uses owned Steam Linux v1.2 data with
+an adapted ARM64/GLES engine and a controller compatibility adapter. The prepared
+runtime takes about 569 MiB, with saves stored separately in the Games profile.
+The launcher supports this package, while its build recipe and game data remain
+private. The public Games builder currently has no Dead Cells recipe. Keep the
+prepared engine, data and local runtime libraries together when upgrading, and
+back up the save folder first. Compatibility with newer game versions, DLC and
+existing desktop Steam saves has not been established.
 
 **Wipeout XL / 2097:** put your own `.cue` and all its `.bin`/PCM `.wav` files in
 `wipeoutxl/disc/` inside the configured private directory. Single-BIN and split-track
