@@ -53,9 +53,11 @@ private slots:
         QFile words(":/wordlists/english-gb.txt");QVERIFY(words.open(QIODevice::ReadOnly));QString bonus;
         for(const auto &candidate:QString::fromLatin1(words.readAll()).split('\n')){if(candidate.size()<3||candidate.size()>6||targets.contains(candidate))continue;QSet<QChar> used;bool valid=true;for(QChar c:candidate){if(!game.letters().contains(QString(c).toUpper())||used.contains(c)){valid=false;break;}used.insert(c);}if(valid){bonus=candidate;break;}}
         QVERIFY(!bonus.isEmpty());type(game,bonus);game.submit();QVERIFY(state("letterlinks").value("bonus").toArray().contains(bonus));
-        game.typeLetter(word.left(1));const auto draft=game.draft();game.shuffle();QCOMPARE(game.draft(),draft);game.setActive(false);
+        type(game,word.left(3));const auto draft=game.draft();game.setActive(false);
         CrosswordGame restored(false);restored.setActive(true);QCOMPARE(restored.draft(),draft);QCOMPARE(restored.cells(),game.cells());
-        for(int i=0;i<6;++i)restored.backspace();for(auto v:p.value("words").toArray()){auto w=v.toObject().value("word").toString();if(w==word)continue;type(restored,w);restored.submit();}QVERIFY(restored.finished());
+        restored.backspace();QVERIFY(restored.draft().isEmpty());QCOMPARE(state("letterlinks").value("draft").toString(),QString());
+        CrosswordGame cleared(false);cleared.setActive(true);QVERIFY(cleared.draft().isEmpty());cleared.setActive(false);
+        for(auto v:p.value("words").toArray()){auto w=v.toObject().value("word").toString();if(w==word)continue;type(restored,w);restored.submit();}QVERIFY(restored.finished());
         const auto before=state("letterlinks");restored.setActive(false);restored.newGame();QCOMPARE(state("letterlinks"),before);
     }
     void codewordAssignmentsUndoHintsAndResume(){

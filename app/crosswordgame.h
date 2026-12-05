@@ -45,7 +45,6 @@ public:
     Q_INVOKABLE void submit();
     Q_INVOKABLE void hint();
     Q_INVOKABLE void undo();
-    Q_INVOKABLE void shuffle();
 signals:
     void changed();
 private:

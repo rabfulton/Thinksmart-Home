@@ -36,8 +36,8 @@ spending a guess. **New** confirms before replacing the current round.
 
 Make words from six letters, using each letter once per word. Tap letters and
 **Enter**, or trace and release. Target words fill the crossword; other valid
-words count as bonuses. **Delete** edits your draft, **Shuffle** rearranges the
-letter wheel and **Hint** reveals a target word.
+words count as bonuses. **Clear** clears your whole draft and **Hint** reveals a
+target word.
 
 ## Codeword
 

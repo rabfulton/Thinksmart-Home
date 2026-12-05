@@ -72,7 +72,7 @@ void CrosswordGame::typeLetter(const QString &letter){
 void CrosswordGame::backspace(){
     if(!allowed()||!m_ready||finished())return;
     if(m_coded){if(!m_selected||m_given[m_selected-1]!='_'||m_assigned[m_selected-1]=='_')return;checkpoint();m_assigned[m_selected-1]='_';}
-    else {if(m_draft.isEmpty())return;m_draft.chop(1);}
+    else {if(m_draft.isEmpty())return;m_draft.clear();}
     m_notice.clear();save();emit changed();
 }
 void CrosswordGame::submit(){
@@ -94,7 +94,6 @@ void CrosswordGame::hint(){
     save();emit changed();
 }
 void CrosswordGame::undo(){if(!allowed()||!m_coded||m_undo.isEmpty())return;m_assigned=m_undo.takeLast();m_notice.clear();save();emit changed();}
-void CrosswordGame::shuffle(){if(!allowed()||!m_ready||m_coded)return;std::shuffle(m_letters.begin(),m_letters.end(),*QRandomGenerator::global());save();emit changed();}
 bool CrosswordGame::validAssignment(const QString &text)const{
     if(text.size()!=26)return false;QString used;
     for(int i=0;i<26;++i){QChar c=text[i];if(m_given[i]!='_'&&m_given[i]!=c)return false;if(c=='_')continue;if(c<'a'||c>'z'||used.contains(c)||!grid().contains(m_alphabet[i]))return false;used+=c;}return true;

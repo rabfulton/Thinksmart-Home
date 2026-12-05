@@ -9,14 +9,15 @@ Item {
     readonly property bool wide: width > height
     readonly property bool quiz: client.gameId === "synonyms"
     readonly property bool coded: client.gameId === "codeword"
+    readonly property bool links: !quiz && !coded
     readonly property var game: quiz ? client.synonyms : coded ? client.codeword : client.links
-    readonly property real panelWidth: wide ? Math.min(560, width * .46) : width - 32
-    readonly property real boardSize: Math.max(0, Math.min(wide ? width - panelWidth - 52 : width - 32, wide ? height - 32 : quiz ? Math.min(380, height - 750) : height - (coded ? 590 : 650)))
+    readonly property real panelWidth: wide ? (links ? Math.min(440, width * .36) : Math.min(560, width * .46)) : width - 32
+    readonly property real boardSize: Math.max(0, Math.min(wide ? width - panelWidth - 52 : width - 32, wide ? height - 32 : quiz ? Math.min(380, height - 750) : height - (coded ? 590 : 610)))
 
     Item {
         id: boardFrame
         objectName: "newWordBoardFrame"
-        width: page.quiz && !page.wide ? page.width - 32 : page.boardSize
+        width: page.links && page.wide ? Math.max(0, page.width - page.panelWidth - 52) : page.quiz && !page.wide ? page.width - 32 : page.boardSize
         height: page.boardSize
         x: page.wide ? Math.max(12, (page.width - page.panelWidth - 28 - width) / 2) : (page.width - width) / 2
         y: page.wide ? (page.height - height) / 2 : 16
@@ -59,12 +60,11 @@ Item {
         }
         Text { objectName: "newWordStatus"; text: !page.quiz && page.game.finished ? "Puzzle complete!" : page.game.status; color: !page.quiz && page.game.finished ? Theme.secondary : Theme.muted; font.pixelSize: 18; Layout.fillWidth: true; wrapMode: Text.WordWrap }
         WordGuessKeyboard { objectName: "codewordKeyboard"; visible: page.coded; objectPrefix: "code"; enterText: "Check"; Layout.fillWidth: true; Layout.preferredHeight: implicitHeight; game: page.client.codeword; active: page.active && page.coded; largeKeys: page.wide }
-        Text { objectName: "linksDraft"; visible: !page.quiz && !page.coded; text: page.client.links.draft.length ? page.client.links.draft : "…"; color: Theme.accent; font.pixelSize: 30; font.letterSpacing: 5; horizontalAlignment: Text.AlignHCenter; Layout.fillWidth: true }
+        Text { objectName: "linksDraft"; visible: page.links; text: page.client.links.draft; color: Theme.accent; font.pixelSize: 30; font.letterSpacing: 5; horizontalAlignment: Text.AlignHCenter; Layout.fillWidth: true; Layout.preferredHeight: 36 }
         LetterWheel { objectName: "linksWheel"; visible: !page.quiz && !page.coded; game: page.client.links; active: page.active; Layout.fillWidth: true; Layout.preferredHeight: page.wide ? 260 : 180 }
         RowLayout {
             visible: !page.quiz && !page.coded; Layout.fillWidth: true; spacing: 8
-            UiButton { objectName: "linksDelete"; text: "⌫"; description: "Delete letter"; Layout.fillWidth: true; implicitHeight: 56; onClicked: page.client.links.backspace() }
-            UiButton { objectName: "linksShuffle"; text: "Shuffle"; Layout.fillWidth: true; implicitHeight: 56; onClicked: page.client.links.shuffle() }
+            UiButton { objectName: "linksClear"; text: "Clear"; description: "Clear word"; Layout.fillWidth: true; implicitHeight: 56; enabled: page.client.links.draft.length > 0; onClicked: page.client.links.backspace() }
             UiButton { objectName: "linksEnter"; text: "Enter"; primary: true; Layout.fillWidth: true; implicitHeight: 56; enabled: page.client.links.ready && !page.client.links.finished; onClicked: page.client.links.submit() }
         }
         ColumnLayout {
@@ -110,7 +110,7 @@ Item {
         contentItem: ColumnLayout {
             spacing: 16
             Text { text: page.client.title; color: Theme.ink; font.pixelSize: 28 }
-            ScrollView { Layout.fillWidth: true; Layout.fillHeight: true; contentWidth: availableWidth; Text { width: parent.width; text: page.quiz ? "Choose the one valid synonym from four words. The answer and its WordNet definition appear after your choice. Next gives another question; scores and the current question save automatically.\n\nSynonyms and definitions: Princeton WordNet 3.0." : page.coded ? "Each number represents one letter. Tap a numbered cell to highlight every matching number, then tap a letter. Each letter can belong to only one number; erase an existing assignment before reusing it. Given letters are fixed. Check reports missing or incorrect assignments. Undo reverses assignments; Hint fills one code.\n\nCodeword boards have a unique solution within the bundled vocabulary." : "Find the interlocking words using the six letters. Each letter may be used once per word. Tap letters then Enter, or draw across three or more letters and release. Delete edits the draft; Shuffle rearranges the wheel. Valid extra words earn bonuses. Hint reveals one target word.\n\nSpellings: ESDB/SCOWL."; color: Theme.muted; font.pixelSize: 18; wrapMode: Text.WordWrap } }
+            ScrollView { Layout.fillWidth: true; Layout.fillHeight: true; contentWidth: availableWidth; Text { width: parent.width; text: page.quiz ? "Choose the one valid synonym from four words. The answer and its WordNet definition appear after your choice. Next gives another question; scores and the current question save automatically.\n\nSynonyms and definitions: Princeton WordNet 3.0." : page.coded ? "Each number represents one letter. Tap a numbered cell to highlight every matching number, then tap a letter. Each letter can belong to only one number; erase an existing assignment before reusing it. Given letters are fixed. Check reports missing or incorrect assignments. Undo reverses assignments; Hint fills one code.\n\nCodeword boards have a unique solution within the bundled vocabulary." : "Find the interlocking words using the six letters. Each letter may be used once per word. Tap letters then Enter, or draw across three or more letters and release. Clear removes the whole draft. Valid extra words earn bonuses. Hint reveals one target word.\n\nSpellings: ESDB/SCOWL."; color: Theme.muted; font.pixelSize: 18; wrapMode: Text.WordWrap } }
             RowLayout { Layout.fillWidth: true; UiButton { text: "Licence"; Layout.fillWidth: true; onClicked: licence.open() } UiButton { text: "Close"; Layout.fillWidth: true; onClicked: help.close() } }
         }
     }

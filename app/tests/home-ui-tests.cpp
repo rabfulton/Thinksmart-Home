@@ -538,7 +538,8 @@ exec sleep 20
         auto saved=[&](const QString &id){QFile f(WordGameData::savePath(id));if(!f.open(QIODevice::ReadOnly))return QJsonObject();return QJsonDocument::fromJson(f.readAll()).object();};
         auto packPuzzle=[&](const QString &id){QString error;for(auto v:WordGameData::pack(id,error))if(v.toObject().value("id")==saved(id).value("pack"))return v.toObject();return QJsonObject();};
         for(const auto &id:{QString("letterlinks"),QString("codeword"),QString("synonyms")}){
-            for(const auto &size:{QSize(1280,800),QSize(800,1280)}){
+            for(const auto &theme:{"spring","dusk"})for(const auto &size:{QSize(1280,800),QSize(800,1280)}){
+                media->setTheme(theme);
                 client->selectGame(id);QTRY_VERIFY(client->ready());window->resize(size);QTest::qWait(100);
                 auto visibleRect=[&](const char *name){auto item=qobject_cast<QQuickItem *>(object(name));if(!item||!item->isVisible())return false;return QRectF(0,0,window->width(),window->height()).contains(item->mapRectToScene(QRectF(0,0,item->width(),item->height())));};
                 QVERIFY(visibleRect("newWordBack"));QVERIFY(visibleRect("newWordKeepAwake"));
@@ -546,7 +547,20 @@ exec sleep 20
                     click("newWordNew");QTest::qWait(60);click("newWordConfirm");QTest::qWait(80);
                     QVERIFY(visibleRect("newWordHint"));const auto p=packPuzzle(id);QVERIFY(!p.isEmpty());
                     if(id=="letterlinks"){
-                        QVERIFY(visibleRect("linksEnter"));QVERIFY(visibleRect("linksDelete"));QVERIFY(visibleRect("linksShuffle"));
+                        QVERIFY(visibleRect("linksEnter"));QVERIFY(visibleRect("linksClear"));QVERIFY(!object("linksShuffle"));
+                        QCOMPARE(object("linksDraft")->property("text").toString(),QString());
+                        QVERIFY(!object("linksClear")->property("enabled").toBool());
+                        auto board=qobject_cast<QQuickItem *>(object("newWordBoardFrame"));
+                        auto controls=qobject_cast<QQuickItem *>(object("newWordControls"));QVERIFY(board&&controls);
+                        const auto boardRect=board->mapRectToScene(QRectF(0,0,board->width(),board->height()));
+                        const auto controlsRect=controls->mapRectToScene(QRectF(0,0,controls->width(),controls->height()));
+                        QVERIFY(visibleRect("newWordBoardFrame"));QVERIFY(!boardRect.intersects(controlsRect));
+                        if(size.width()>size.height()){QVERIFY(controls->width()<=440);QVERIFY(board->width()>board->height());}
+                        const auto letters=client->links()->letters();
+                        for(QChar c:letters.left(3)){const auto name=("linkLetter_"+QString(c)).toUtf8();click(name.constData());}
+                        QCOMPARE(client->links()->draft(),letters.left(3));click("linksClear");
+                        QVERIFY(client->links()->draft().isEmpty());QVERIFY(saved(id).value("draft").toString().isEmpty());
+                        QCOMPARE(object("linksDraft")->property("text").toString(),QString());
                         const auto word=p.value("words").toArray()[0].toObject().value("word").toString();
                         for(QChar c:word){const auto name=("linkLetter_"+QString(c).toUpper()).toUtf8();QVERIFY(visibleRect(name.constData()));click(name.constData());}
                         QCOMPARE(client->links()->draft(),word.toUpper());click("linksEnter");QVERIFY(saved(id).value("found").toArray().contains(word));
@@ -565,7 +579,7 @@ exec sleep 20
                     if(size.width()>size.height())QVERIFY(explanation->mapToScene(QPointF()).x()<qobject_cast<QQuickItem *>(object("newWordControls"))->mapToScene(QPointF()).x());
                 }
                 if(!client->keepAwake())click("newWordKeepAwake");QVERIFY(screen->idleInhibited());
-                const auto capture=qEnvironmentVariable("THINKSMART_CAPTURE_DIR");if(!capture.isEmpty()){QDir().mkpath(capture);QTest::qWait(100);QVERIFY(window->grabWindow().save(capture+QString("/%1-%2.png").arg(id).arg(size.width())));}
+                const auto capture=qEnvironmentVariable("THINKSMART_CAPTURE_DIR");if(!capture.isEmpty()){QDir().mkpath(capture);QTest::qWait(100);QVERIFY(window->grabWindow().save(capture+QString("/%1-%2-%3.png").arg(id).arg(theme).arg(size.width())));}
                 if(id=="synonyms"){click("synonymNext");QVERIFY(!client->synonyms()->answered());}
                 click("newWordBack");QVERIFY(client->choosing());QVERIFY(!screen->idleInhibited());QCOMPARE(client->games()[0].toMap().value("id").toString(),id);
             }
