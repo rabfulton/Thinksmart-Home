@@ -23,6 +23,8 @@ Item {
     property real dx: 0
     property real dy: 0
     property bool dragging: false
+    property int dropPile: -1
+    readonly property real tolerance: Math.max(18,Math.min(24,cw*.21))
     readonly property var positions: {
         let slots=[], cards=[]
         if (!piles.length) return {slots:[],cards:[]}
@@ -34,47 +36,76 @@ Item {
             let down=bottom?dataSet.covered[p]:0
             let room=board.height-y-ch-4
             let backGap=Math.min(cw*(board.height>board.width ? .36 : .15),room/Math.max(stack.length,1))
-            let gap=Math.min(cw*.47,(room-down*backGap)/Math.max(1,stack.length-1-down))
+            let gap=Math.min(cw*(board.height>board.width ? .86 : .47),(room-down*backGap)/Math.max(1,stack.length-1-down))
             let waste=classic && p===11
-            slots.push({p:p,x:x,y:y,h:bottom?board.height-y:ch,w:waste?cw+pitch*.85:cw})
+            const faces=[]
+            slots.push({faces:faces,p:p,x:x,y:y,h:bottom?board.height-y:ch,w:waste?cw+pitch*.85:cw})
             let first=bottom?0:Math.max(0,stack.length-(waste?dataSet.variant:1))
             for(let i=first;i<stack.length;i++){
                 let face=i<down || (classic && p===10) ? -1 : stack[i]
-                cards.push({p:p,i:i,c:face,strip:bottom && face>=0 && i+1<stack.length && gap<cw*.236 ? gap : 0,x:x+(waste?(i-first)*cw*.41:0),
-                    y:y+(bottom?Math.min(i,down)*backGap+Math.max(0,i-down)*gap:0)})
+                const exposed=bottom && i+1<stack.length ? gap : ch
+                const pos={
+                    p:p, i:i, c:face, exposed:exposed,
+                    strip:face>=0 && exposed<cw*.236 ? exposed : 0,
+                    x:x+(waste?(i-first)*cw*.41:0),
+                    y:y+(bottom?Math.min(i,down)*backGap+Math.max(0,i-down)*gap:0)
+                }
+                faces.push(pos)
+                // Keep a stable delegate per card in single-deck games. Spider has duplicate faces.
+                cards[spider ? cards.length : stack[i]]=pos
             }
         }
         return {slots:slots,cards:cards}
     }
+    function endDrag() {
+        dragging=false; dx=0; dy=0; dropPile=-1
+    }
     function clear() {
-        sourcePile=-1;sourceIndex=-1;destinations=[];suggestion=-1;note="";dragging=false;dx=0;dy=0
+        endDrag()
+        sourcePile=-1; sourceIndex=-1; destinations=[]; suggestion=-1; note=""
     }
     onDataSetChanged: clear()
     function select(p,i){
-        clear()
-        if(p<0||i<0)return
-        destinations=client.targets(p,i)
-        if(!destinations.length){note="No legal move for this card";return}
-        sourcePile=p;sourceIndex=i
-    }
-    function slotAt(x,y){
-        for(const s of positions.slots)
-            if(x>=s.x-(pitch-cw)/2 && x<=s.x+s.w+(pitch-cw)/2 && y>=s.y && y<=s.y+s.h)return s.p
-        return -1
-    }
-    function cardAt(p,y){
-        let cards=positions.cards
-        for(let k=cards.length-1;k>=0;--k){
-            let a=cards[k]
-            if(a.p===p && y>=a.y && y<=a.y+ch && a.c>=0)return a.i
+        const legal=client.targets(p,i)
+        if(!legal.length){
+            note=sourcePile>=0 ? "Tap a highlighted pile" : "No legal move for this card"
+            return
         }
-        return -1
+        clear()
+        destinations=legal; sourcePile=p; sourceIndex=i
+    }
+
+    // Measure from the visible edges. Never break a near tie by pile order.
+    function nearestSlot(x,y,legalOnly,radius){
+        let best=Infinity, next=Infinity, pile=-1
+        for(const s of positions.slots){
+            if(legalOnly && !destinations.includes(s.p))continue
+            const distance=Math.hypot(Math.max(s.x-x,0,x-s.x-s.w), Math.max(s.y-y,0,y-s.y-s.h))
+            if(distance===0)return s.p
+            if(distance<best){
+                next=best; best=distance; pile=s.p
+            } else next=Math.min(next,distance)
+        }
+        return best<=radius && next-best>5 ? pile : -1
+    }
+    function sourceAt(p,y){
+        const slot=positions.slots.find(s=>s.p===p)
+        if(!slot)return null
+        // Prefer the exact strip. Only borrow a nearby edge if the touched card is blocked.
+        let best=Infinity, next=Infinity, result=null
+        for(let k=slot.faces.length-1;k>=0;--k){
+            const a=slot.faces[k]
+            const distance=Math.max(a.y-y,0,y-a.y-a.exposed)
+            if(a.c<0 || distance>Math.min(14,cw*.15) || !client.targets(p,a.i).length)continue
+            if(distance===0)return a
+            if(distance<best){
+                next=best; best=distance; result=a
+            } else next=Math.min(next,distance)
+        }
+        return next-best>4 ? result : null
     }
     function moveTo(p){
-        if(destinations.includes(p)){
-            client.act([sourcePile,sourceIndex,p]);return true
-        }
-        return false
+        return destinations.includes(p) && client.act([sourcePile,sourceIndex,p])
     }
     function hint(){
         clear()
@@ -102,15 +133,17 @@ Item {
             }
         }
         Repeater {
-            model: root.positions.cards.length
+            // Covering a foundation card must not recreate the table and replay the deal.
+            model: root.spider ? 104 : 52
             delegate: CardFace {
                 id: playingCard
                 required property int index
                 readonly property var pos: root.positions.cards[index] || {p:-2,i:-2,c:-1,x:0,y:0}
                 readonly property bool held: pos.p===root.sourcePile && pos.i>=root.sourceIndex
-                card: pos.c; width: root.cw
+                visible: pos.p>=0
+                card: pos.p<0 ? 0 : pos.c; width: root.cw
                 x: pos.x+(held?root.dx:0); y: pos.y+(held?root.dy:0)
-                z: held ? 150+index : index
+                z: held ? 150+pos.i : pos.i
                 selected: held
                 objectName: "playingCard_"+pos.p+"_"+pos.i
                 // Keep both rank and suit visible even in a tall column.
@@ -139,8 +172,12 @@ Item {
                 readonly property int pile: modelData.p
                 visible: root.destinations.includes(pile)
                 x: modelData.x-2; y: modelData.y-2; width: root.cw+4; height: modelData.h+4
-                radius: 10; color: "transparent"; z: 140
-                border.width: 4; border.color: root.suggestion===pile ? "#ffcc55" : "#7affda"
+                radius: 10; color: "transparent"
+                objectName: "cardTarget_"+pile
+                readonly property bool preview: root.dragging && root.dropPile===pile
+                z: preview ? 280 : 140
+                border.width: preview ? 6 : 4
+                border.color: preview || (!root.dragging && root.suggestion===pile) ? "#ffcc55" : "#7affda"
             }
         }
         MouseArea {
@@ -148,34 +185,59 @@ Item {
             enabled: !root.dataSet.finished
             property real startX
             property real startY
-            property int pile
-            property int at
+            property var origin
+            property int tapPile
+            property bool deck
             property bool moved
             onPressed: mouse => {
-                startX=mouse.x;startY=mouse.y; moved=false
-                pile=root.slotAt(startX,startY);at=root.cardAt(pile,startY)
+                startX=mouse.x; startY=mouse.y; moved=false
+                const direct=root.nearestSlot(startX,startY,false,0)
+                const pile=direct>=0 ? direct : root.nearestSlot(startX,startY,false,root.tolerance)
+                deck=root.classic && pile===10
+                origin=root.sourceAt(pile,startY)
+                tapPile=root.destinations.includes(direct) ? direct : -1
+                if(tapPile<0 && !deck && (direct<0 || !origin))
+                    tapPile=root.nearestSlot(startX,startY,true,root.tolerance)
             }
-            onPositionChanged: mouse => {
-                if(!pressed)return
-                if(!moved && Math.hypot(mouse.x-startX,mouse.y-startY)>10){
-                    moved=true;root.select(pile,at);root.dragging=root.sourcePile>=0
+            function track(x,y){
+                const tx=x-startX, ty=y-startY
+                if(!moved && Math.hypot(tx,ty)>root.tolerance){
+                    moved=true
+                    if(!origin || tapPile>=0 || deck)return
+                    root.select(origin.p,origin.i)
+                    root.dragging=root.sourcePile===origin.p && root.sourceIndex===origin.i
                 }
-                if(root.dragging){root.dx=mouse.x-startX;root.dy=mouse.y-startY}
+                if(!root.dragging)return
+                root.dx=tx; root.dy=ty
+                // A corner grip can leave the finger well outside the card's intended pile.
+                const direct=root.nearestSlot(x,y,true,0)
+                const centre=root.nearestSlot(origin.x+tx+root.cw/2,origin.y+ty+root.ch/2,true,0)
+                root.dropPile=direct>=0 ? direct : centre>=0 ? centre : root.nearestSlot(x,y,true,root.tolerance)
             }
-            onCanceled: root.clear()
+            onPositionChanged: mouse => { if(pressed)track(mouse.x,mouse.y) }
+            onCanceled: root.endDrag()
             onReleased: mouse => {
+                track(mouse.x,mouse.y)
                 if(moved){
-                    if(root.dragging)root.moveTo(root.slotAt(mouse.x,mouse.y))
-                    root.clear();return
+                    // A second tap can drift within a large outlined column.
+                    const samePile=tapPile>=0 && root.nearestSlot(mouse.x,mouse.y,true,0)===tapPile
+                    const target=samePile ? tapPile : root.dropPile
+                    root.endDrag()
+                    if(!root.moveTo(target) && root.sourcePile>=0)root.note="Tap a highlighted pile"
+                    return
                 }
-                if(root.classic && pile===10){root.clear();root.client.act([-1]);return}
-                if(root.moveTo(pile))return
-                if(pile===root.sourcePile && at===root.sourceIndex){
-                    let foundation=root.destinations.find(v=>v>=12)
+                if(deck){root.clear();root.client.act([-1]);return}
+                if(root.moveTo(tapPile))return
+                if(!origin){
+                    root.note=root.sourcePile>=0 ? "Tap a highlighted pile" : "Choose a movable card"
+                    return
+                }
+                if(origin.p===root.sourcePile && origin.i===root.sourceIndex){
+                    const foundation=root.destinations.find(v=>v>=12)
                     if(foundation!==undefined)root.moveTo(foundation)
                     root.clear();return
                 }
-                root.select(pile,at)
+                root.select(origin.p,origin.i)
             }
         }
     }

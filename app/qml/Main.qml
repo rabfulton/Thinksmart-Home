@@ -73,6 +73,8 @@ ApplicationWindow {
     readonly property bool browsingTv: selectedApp === "tvarchive" || selectedApp === "iptv" || (selectedApp === "" && currentPage.module === "iptv")
     readonly property bool musicQueueControls: home.modules.navidrome && musicLibrary.queueCount>0 && (home.source==="navidrome" || window.selectedApp==="music")
     readonly property bool playingCards: selectedApp === "cards" || (selectedApp === "" && currentPage.module === "cards")
+    readonly property bool fullScreenCards: playingCards && home.cards.state.id !== "" && !home.calls.busy
+    readonly property bool edgeToEdge: inCallView || inCastView || fullScreenCards
     Binding { target: home.cards; property: "active"; value: home.modules.cards && !screenControl.sleeping && (window.selectedApp === "cards" || (window.pageRunning && window.currentPage.module === "cards")) }
     readonly property bool playingPuzzle: selectedApp === "puzzles" || (selectedApp === "" && currentPage.module === "puzzles")
     readonly property bool readingRecipe: selectedApp === "recipes" || (selectedApp === "" && currentPage.module === "recipes")
@@ -86,12 +88,12 @@ ApplicationWindow {
 
 
     ColumnLayout {
-        anchors.fill: parent; anchors.margins: (window.inCallView || window.inCastView) ? 0 : 24; spacing: (window.inCallView || window.inCastView) ? 0 : 18
+        anchors.fill: parent; anchors.margins: window.edgeToEdge ? 0 : 24; spacing: window.edgeToEdge ? 0 : 18
         visible: window.selectedApp !== "layout-settings"
         enabled: !screenControl.sleeping && !screenControl.powerPending
         Item {
             id: topBar; objectName: "systemTopBar"
-            visible: !(window.inCallView || window.inCastView) && window.selectedApp !== "video" && !home.video.visible
+            visible: !window.edgeToEdge && window.selectedApp !== "video" && !home.video.visible
             Layout.fillWidth: true; Layout.preferredHeight: 70
             RowLayout {
                 anchors.fill: parent; spacing: 12

@@ -91,7 +91,21 @@ Item {
                 MouseArea {
                     anchors.fill: parent; enabled: row.interactive; preventStealing: true
                     Accessible.name: piece.label; Accessible.role: Accessible.Button
-                    onClicked: table.tap(piece.card)
+                    // Share empty space, never the face of a neighbouring card.
+                    anchors.leftMargin: -Math.max(0,(row.step-piece.width)/2)
+                    anchors.rightMargin: anchors.leftMargin
+                    anchors.topMargin: row.splitHand ? -4 : -8
+                    anchors.bottomMargin: anchors.topMargin
+                    property int pressedCard
+                    property point start
+                    onPressed: mouse => {
+                        pressedCard=piece.playable ? piece.card : -1
+                        start=Qt.point(mouse.x,mouse.y)
+                    }
+                    onReleased: mouse => {
+                        if(pressedCard===piece.card && (containsMouse || Math.hypot(mouse.x-start.x,mouse.y-start.y)<=18))
+                            table.tap(pressedCard)
+                    }
                 }
             }
         }

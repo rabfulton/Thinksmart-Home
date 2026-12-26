@@ -142,7 +142,7 @@ Rectangle {
             spacing: 18
             LabelText { text: page.info[1] || ""; font.pixelSize: 28; font.bold: true }
             LabelText { text: page.info[4] || ""; lineHeight: 1.18 }
-            LabelText { visible: page.stateData.solo; text: "Tap a card then its destination, or drag it. Tap a selected card again to move it to a foundation if possible. Hint highlights a legal move." }
+            LabelText { visible: page.stateData.solo; text: "Tap a card and a highlighted pile, or drag until the pile turns gold. Tap a selected card again to send it home if possible. Hint shows a legal move." }
             LabelText { color: Theme.accent; text: page.stateData.played+" completed    ·    "+page.stateData.wins+" won    ·    "+page.stateData.streak+" win streak" }
             UiButton { text: "Close"; onClicked: help.close(); Layout.alignment: Qt.AlignRight }
         }

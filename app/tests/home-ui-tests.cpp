@@ -492,7 +492,84 @@ exec sleep 20
         QTRY_VERIFY(!client->active());QTest::qWait(900);
         QCOMPARE(client->state()["moves"].toInt(),1);screen->wake();
         QTRY_VERIFY(client->state()["moves"].toInt()>1);
+        QVERIFY(!object("systemTopBar")->property("visible").toBool());
+        click("cardsBack");QTRY_VERIFY(object("systemTopBar")->property("visible").toBool());
         click("homePageButton");QTRY_VERIFY(!client->active());
+    }
+    void cardsFoundationRefresh(){
+        screen->wake();click("cardsTile");
+        auto client=media->cards();QTRY_VERIFY(client->active());click("cardsChoice_freecell");
+        client->start(29,1);QTest::qWait(460);
+        // The ace and two of clubs are exposed. Covering the ace used to replay the deal.
+        click("playingCard_6_5");click("playingCard_6_5");
+        QCOMPARE(client->state()["progress"].toInt(),1);
+        QPointer<QQuickItem> still=qobject_cast<QQuickItem*>(object("playingCard_0_6"));
+        QVERIFY(still);
+        auto region=still->mapRectToScene(still->boundingRect()).toAlignedRect();
+        auto before=window->grabWindow().copy(region);
+        click("playingCard_7_5");click("playingCard_7_5");
+        QCOMPARE(client->state()["progress"].toInt(),2);
+        for(int frame=0;frame<4;++frame){
+            QTest::qWait(32);
+            QCOMPARE(window->grabWindow().copy(region),before);
+            QVERIFY(still && still==object("playingCard_0_6"));
+            QCOMPARE(still->opacity(),1.);
+        }
+        click("cardsUndo");QCOMPARE(client->state()["progress"].toInt(),1);
+        QVERIFY(still && still==object("playingCard_0_6"));
+    }
+    void cardsTouchPrecision(){
+        screen->wake();click("cardsTile");
+        auto client=media->cards();QTRY_VERIFY(client->active());click("cardsChoice_freecell");
+        for(const QSize size:{QSize(1280,800),QSize(800,1280)}){
+            window->resize(size);client->start(42,1);QTest::qWait(460);
+            auto board=qobject_cast<QQuickItem*>(object("solitaireBoard"));
+            auto six=qobject_cast<QQuickItem*>(object("playingCard_0_6"));
+            auto seven=qobject_cast<QQuickItem*>(object("playingCard_3_6"));
+            QVERIFY(board && six && seven);
+            QVERIFY(client->targets(0,6).contains(3));
+            QVERIFY(client->targets(0,5).isEmpty());
+            const auto w=six->width(),pitch=(seven->x()-six->x())/3;
+            auto point=[&](qreal x,qreal y){return board->mapToScene(QPointF(x,y)).toPoint();};
+            const auto start=point(six->x()+w/2,six->y()+45);
+            const auto end=point(seven->x()+w/2,seven->y()+45);
+            const auto gap=point(six->x()+(w+pitch)/2,50);
+            const auto cell=point(six->x()+w/2,six->height()+7);
+            const auto edge=point(seven->x()+w+(pitch-w)*.7,seven->y()+32);
+            const auto grab=point(six->x()+w-4,six->y()+45);
+            const auto drop=point(seven->x()+w*1.3,seven->y()+45);
+            const auto seam=point(six->x()+w/2,six->y()-7);
+            const auto touch=QTest::createTouchDevice();
+            auto gesture=[&](QPoint from,QPoint to){
+                QTest::touchEvent(window,touch).press(0,from,window);
+                QTest::touchEvent(window,touch).move(0,to,window);QTest::qWait(30);
+                QTest::touchEvent(window,touch).release(0,to,window);
+                QCoreApplication::processEvents();
+            };
+            auto tap=[&](QPoint p){QTest::mouseClick(window,Qt::LeftButton,Qt::NoModifier,p);};
+            auto count=[&](){return client->state()["moves"].toInt();};
+            auto sizeOf=[&](int p){return client->state()["piles"].toList().at(p).toList().size();};
+
+            gesture(start,start+QPoint(13,4));
+            gesture(end,end-QPoint(13,4));
+            QCOMPARE(count(),1);QCOMPARE(sizeOf(3),8);client->undo();
+            tap(seam);tap(edge);
+            QCOMPARE(count(),1);QCOMPARE(sizeOf(3),8);client->undo();
+
+            // Leave the selection intact between two equally close cells and on a missed drag.
+            tap(start);tap(gap);QCOMPARE(count(),0);
+            tap(cell);QCOMPARE(sizeOf(8),1);client->undo();
+            gesture(start,end+QPoint(qRound(pitch*2),0));QCOMPARE(count(),0);
+            tap(end);QCOMPARE(sizeOf(3),8);client->undo();
+
+            // The finger is outside the target but the centre of the dragged card is over it.
+            QTest::mousePress(window,Qt::LeftButton,Qt::NoModifier,grab);
+            QTest::mouseMove(window,drop,25);
+            auto outline=qobject_cast<QQuickItem*>(object("cardTarget_3"));
+            QVERIFY(outline);QTRY_VERIFY(outline->property("preview").toBool());
+            QTest::mouseRelease(window,Qt::LeftButton,Qt::NoModifier,drop);
+            QCOMPARE(count(),1);QCOMPARE(sizeOf(3),8);
+        }
     }
     void cardsTouchAndLayout(){
         screen->wake();click("cardsTile");
@@ -509,6 +586,13 @@ exec sleep 20
             for(const auto &id:Cards::ids){
                 click(("cardsChoice_"+id).toUtf8());QTRY_COMPARE(client->state()["id"].toString(),id);
                 client->start(id=="blackjack"?9:42,1);QTest::qWait(440);shot(id);
+                auto page=qobject_cast<QQuickItem*>(object("cardsAppPage"));QVERIFY(page);
+                QCOMPARE(page->size(),QSizeF(window->size()));
+                QVERIFY(!object("systemTopBar")->property("visible").toBool());
+                if(id=="klondike"){
+                    click("playingCard_10_23");QCOMPARE(client->state()["moves"].toInt(),1);
+                    client->undo();
+                }
                 if(id=="cribbage"){
                     QVERIFY(object("pegScore_0"));QCOMPARE(object("pegScore_0")->property("text").toString(),QString("You   0"));
                 }
@@ -533,7 +617,12 @@ exec sleep 20
                 if(id=="hearts" || id=="cribbage"){
                     for(int i=0;i<(id=="hearts"?3:2);++i){
                         auto card=qobject_cast<QQuickItem*>(object(("handCard_"+QString::number(i)).toUtf8()));
-                        QVERIFY(card);QTest::mouseClick(window,Qt::LeftButton,Qt::NoModifier,card->mapToScene(QPointF(22,42)).toPoint());
+                        QVERIFY(card);
+                        const auto touch=card->mapToScene(QPointF(4,42)).toPoint();
+                        QTest::mousePress(window,Qt::LeftButton,Qt::NoModifier,touch);
+                        QTest::mouseMove(window,touch-QPoint(14,0),20);
+                        QTest::mouseRelease(window,Qt::LeftButton,Qt::NoModifier,touch-QPoint(14,0));
+                        QVERIFY(card->property("selected").toBool());
                     }
                     click("cardsPass");QTRY_COMPARE(client->state()["moves"].toInt(),1);
                     QTRY_VERIFY_WITH_TIMEOUT(!client->state()["autoTurn"].toBool(),6000);
@@ -549,6 +638,7 @@ exec sleep 20
                     click("blackjack_0");QVERIFY(client->state()["finished"].toBool());
                 }
                 click("cardsBack");QTRY_VERIFY(client->state()["id"].toString().isEmpty());QTest::qWait(70);
+                QVERIFY(object("systemTopBar")->property("visible").toBool());
             }
         }
         click("cardsBack");QTRY_VERIFY(!client->active());

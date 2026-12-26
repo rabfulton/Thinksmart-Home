@@ -9,7 +9,8 @@ controller, account or additional packages.
 | --- | --- |
 | ![Six card games](screenshots/cards.png) | ![FreeCell deal 42](screenshots/cards-freecell.png) |
 
-Choose a game to start or resume. **Back** returns to the picker. Tap **?**
+Choose a game to start or resume in full screen. **Back** returns to the
+picker and brings back the dashboard tabs. Tap **?**
 for the rules and your results, the lock to keep the display awake during
 play, or the gear to change the table, card backs and four-colour suits.
 **New…** lets you change the rules before replacing a game.
@@ -24,7 +25,11 @@ play, or the gear to change the table, card backs and four-colour suits.
 | Cribbage | Choose two discards, peg up to 31 and count hands and crib. Race one local opponent to 121. |
 
 In solitaire, drag a card or run, or tap the source and then a highlighted
-destination. **Hint** suggests a legal move. **Auto** moves safe cards home
+destination. While dragging, the gold outline shows where the card will land.
+If you miss, tap a highlighted pile to complete the move. Tap a selected
+card again to send it home when possible.
+
+**Hint** suggests a legal move. **Auto** moves safe cards home
 in FreeCell and Klondike. Undo and redo are available during play. Under
 **New…**, enter a deal number from 1 to 999999 or use ↻ to replay the current
 deal. Use the same game and rule settings on another device to play the same
