@@ -83,9 +83,9 @@ saved one only for the same server/account. Changing server requires a new
 credential. Connections are not periodically tested in the background.
 
 `voice.json` supplies defaults; saved UI model and per-model voice selections
-take priority. GPT Live uses `gpt-live-1.1`; saved `gpt-live-1` selections are upgraded
-automatically and its voice preference is retained. Version 1 is no longer a
-selectable model. Supported model IDs come from `VoiceAssistant::models()`; check
+take priority. GPT Live uses `gpt-live-1.2`. The app upgrades `gpt-live-1.1` and
+`gpt-live-1` automatically, keeping your saved Live voice and leaving `voice.json`
+unchanged. Supported model IDs come from `VoiceAssistant::models()`; check
 availability in your own API account. New API protocols need an implementation,
 not just a model-name edit.
 

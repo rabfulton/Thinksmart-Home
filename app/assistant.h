@@ -125,7 +125,8 @@ signals:
     void levelsChanged();
     void transcriptChanged();
 private:
-    static bool isLiveModel(const QString &model){return model=="gpt-live-1.1";}
+    static constexpr auto liveModelId="gpt-live-1.2";
+    static bool isLiveModel(const QString &model){return model==liveModelId;}
     static QString binary();
     static QStringList voiceChoices(bool live);
     QJsonArray liveTools()const;

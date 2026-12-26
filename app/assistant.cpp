@@ -20,6 +20,8 @@
 #include <sys/prctl.h>
 #include <csignal>
 namespace {
+// Newest first so a later voice choice wins on devices upgraded more than once.
+const QStringList previousLiveModels{"gpt-live-1.1","gpt-live-1"};
 QString configPath(){return qEnvironmentVariable("THINKSMART_VOICE_CONFIG",QStandardPaths::writableLocation(QStandardPaths::AppConfigLocation)+"/voice.json");}
 QJsonArray tools(){QJsonArray result{QJsonObject{{"type","function"},{"name","stop_media"},
     {"description","Stop current media playback immediately. The assistant conversation stays open."},
@@ -237,7 +239,7 @@ void VoiceAssistant::loadConfiguration(bool restartWake){
             m_transcriptionModel=config.value("realtimeTranscriptionModel").toString("gpt-transcribe");
             if(!m_recentEnabled)clearRecentContext();
             auto model=config.value("model").toString("gpt-realtime-2.1-mini");
-            if(model=="gpt-live-1")model="gpt-live-1.1"; // Upgrade saved configuration without editing the credential file.
+            if(previousLiveModels.contains(model))model=liveModelId; // Upgrade saved configuration without editing the credential file.
             const auto voice=config.value("voice").toString("marin");
             if(error.error!=QJsonParseError::NoError||config.value("provider").toString("openai")!="openai")m_problem="Use a valid OpenAI voice configuration. Other providers will follow.";
             else if(!QRegularExpression("^[A-Za-z0-9._-]{1,100}$").match(model).hasMatch()||!voiceChoices(isLiveModel(model)).contains(voice))m_problem="Invalid model or voice in the private voice configuration.";
@@ -247,7 +249,7 @@ void VoiceAssistant::loadConfiguration(bool restartWake){
             else {
                 m_apiKey=key;m_configModel=model;m_model=model;
                 auto selected=QSettings().value("assistant/model").toString();
-                if(selected=="gpt-live-1"){selected="gpt-live-1.1";QSettings().setValue("assistant/model",selected);}
+                if(previousLiveModels.contains(selected)){selected=liveModelId;QSettings().setValue("assistant/model",selected);}
                 const auto choices=models();
                 if(std::any_of(choices.cbegin(),choices.cend(),[&selected](const QVariant &v){return v.toMap().value("id").toString()==selected;}))m_model=selected;
                 m_configBackend=config.value("liveBackendModel").toString("gpt-6-luna");
@@ -273,7 +275,7 @@ QVariantList VoiceAssistant::models()const{
     QVariantList choices{
         QVariantMap{{"id","gpt-realtime-2.1-mini"},{"name","Realtime 2.1 mini"}},
         QVariantMap{{"id","gpt-realtime-2.1"},{"name","Realtime 2.1"}},
-        QVariantMap{{"id","gpt-live-1.1"},{"name","GPT Live 1.1"}}
+        QVariantMap{{"id",liveModelId},{"name","GPT Live 1.2"}}
     };
     // Preserve models/snapshots explicitly configured over SSH.
     if(std::none_of(choices.cbegin(),choices.cend(),[this](const QVariant &v){return v.toMap().value("id").toString()==m_configModel;}))
@@ -292,9 +294,11 @@ void VoiceAssistant::setVoice(const QString &value){
 }
 void VoiceAssistant::restoreVoice(bool migrateLegacy){
     QSettings settings;const auto key="assistant/voices/"+m_model;
-    if(m_model=="gpt-live-1.1"&&!settings.contains(key)){
-        const auto previous=settings.value("assistant/voices/gpt-live-1").toString();
-        if(voices().contains(previous))settings.setValue(key,previous);
+    if(isLive()&&!settings.contains(key)){
+        for(const auto &model:previousLiveModels){
+            const auto previous=settings.value("assistant/voices/"+model).toString();
+            if(voices().contains(previous)){settings.setValue(key,previous);break;}
+        }
     }
     if(migrateLegacy&&settings.contains("assistant/voice")){
         const auto previous=settings.value("assistant/voice").toString();

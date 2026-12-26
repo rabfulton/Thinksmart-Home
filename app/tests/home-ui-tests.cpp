@@ -933,7 +933,7 @@ exec sleep 20
             if(type=="session.update"||type=="session.start"){session=e.value("session").toObject();send({{"type",live?"session.started":"session.updated"}});}
             if(type=="session.close")send({{"type","session.closed"}});
         });if(!live)send({{"type","session.created"}});});
-        auto voice=media->assistant();voice->setModel(live?"gpt-live-1.1":"gpt-realtime-2.1-mini");voice->setEnabled(true);voice->start();QTRY_VERIFY(!session.isEmpty()&&voice->inputLevel()>0);
+        auto voice=media->assistant();voice->setModel(live?"gpt-live-1.2":"gpt-realtime-2.1-mini");voice->setEnabled(true);voice->start();QTRY_VERIFY(!session.isEmpty()&&voice->inputLevel()>0);
         const auto tools=(live?session.value("delegation").toObject().value("responses").toObject():session).value("tools").toArray();QJsonObject opener;
         for(const auto &t:tools)if(t.toObject().value("name")=="open_application")opener=t.toObject();
         const auto applications=opener.value("parameters").toObject().value("properties").toObject().value("application").toObject().value("enum").toArray();
@@ -956,7 +956,7 @@ exec sleep 20
         QWebSocketServer server("mock",QWebSocketServer::NonSecureMode);QVERIFY(server.listen(QHostAddress::LocalHost));qputenv("THINKSMART_VOICE_TEST_URL",QString("ws://127.0.0.1:%1").arg(server.serverPort()).toUtf8());
         QJsonObject session;QPointer<QWebSocket> peer;auto cleanupPeer=qScopeGuard([&](){if(peer){peer->disconnect(this);delete peer.data();}});
         connect(&server,&QWebSocketServer::newConnection,this,[&](){peer=server.nextPendingConnection();connect(peer,&QWebSocket::textMessageReceived,this,[&](const QString &text){const auto e=QJsonDocument::fromJson(text.toUtf8()).object();if(e.value("type")=="session.update"||e.value("type")=="session.start")session=e.value("session").toObject();});if(!live)peer->sendTextMessage("{\"type\":\"session.created\"}");});
-        prepareWakeAssets();screen->wake();auto voice=media->assistant();voice->setModel(live?"gpt-live-1.1":"gpt-realtime-2.1-mini");voice->setEnabled(true);voice->start();QTRY_VERIFY(!session.isEmpty());
+        prepareWakeAssets();screen->wake();auto voice=media->assistant();voice->setModel(live?"gpt-live-1.2":"gpt-realtime-2.1-mini");voice->setEnabled(true);voice->start();QTRY_VERIFY(!session.isEmpty());
         const auto owner=live?session.value("delegation").toObject().value("responses").toObject():session;
         const auto instructions=session.value("instructions").toString()+owner.value("instructions").toString();for(const auto &marker:{"Radio module","Weather module","Vrm module","Notes module","IPTV module","Markets module","markets.get","iptv.search","notes.add","radio.search","Navidrome music module"})QVERIFY(!instructions.contains(marker));
         bool device=false,personal=false;
@@ -1068,7 +1068,7 @@ exec sleep 20
         }
         QJsonObject session;QPointer<QWebSocket> peer;auto cleanup=qScopeGuard([&](){if(peer){peer->disconnect(this);delete peer.data();}});
         connect(&server,&QWebSocketServer::newConnection,this,[&](){peer=server.nextPendingConnection();connect(peer,&QWebSocket::textMessageReceived,this,[&](const QString &text){const auto e=QJsonDocument::fromJson(text.toUtf8()).object();if(e.value("type")=="session.update"||e.value("type")=="session.start"){session=e.value("session").toObject();peer->sendTextMessage(live?"{\"type\":\"session.started\"}":"{\"type\":\"session.updated\"}");}});if(!live)peer->sendTextMessage("{\"type\":\"session.created\"}");});
-        prepareWakeAssets();window->setProperty("selectedApp","assistant");QTest::qWait(40);auto voice=media->assistant();voice->setModel(live?"gpt-live-1.1":"gpt-realtime-2.1-mini");voice->setEnabled(true);voice->start();QTRY_VERIFY(!session.isEmpty());
+        prepareWakeAssets();window->setProperty("selectedApp","assistant");QTest::qWait(40);auto voice=media->assistant();voice->setModel(live?"gpt-live-1.2":"gpt-realtime-2.1-mini");voice->setEnabled(true);voice->start();QTRY_VERIFY(!session.isEmpty());
         const auto owner=live?session.value("delegation").toObject().value("responses").toObject():session;QVERIFY(QJsonDocument(owner.value("tools").toArray()).toJson().contains("recipe_action"));QVERIFY(owner.value("instructions").toString().contains("Recipes module"));
         const QJsonObject args=compose?QJsonObject{{"action","recipes.compose"},{"request","A classic Croatian dish"}}:QJsonObject{{"action","recipes.show"},{"title","Soup"},{"left","- [ ] Lentils"},{"right","1. Simmer."}};
         const QJsonObject item{{"type","function_call"},{"name","recipe_action"},{"call_id","recipe-call"},{"arguments",QString::fromUtf8(QJsonDocument(args).toJson(QJsonDocument::Compact))}};
@@ -1122,7 +1122,7 @@ exec sleep 20
         QWebSocketServer server("mock",QWebSocketServer::NonSecureMode);QVERIFY(server.listen(QHostAddress::LocalHost));qputenv("THINKSMART_VOICE_TEST_URL",QString("ws://127.0.0.1:%1").arg(server.serverPort()).toUtf8());
         QJsonObject session;QList<QJsonObject> messages;QPointer<QWebSocket> peer;auto cleanupPeer=qScopeGuard([&](){if(peer){peer->disconnect(this);delete peer.data();}});
         connect(&server,&QWebSocketServer::newConnection,this,[&](){peer=server.nextPendingConnection();connect(peer,&QWebSocket::textMessageReceived,this,[&](const QString &text){const auto e=QJsonDocument::fromJson(text.toUtf8()).object();messages.append(e);if(e.value("type")=="session.update"||e.value("type")=="session.start"){session=e.value("session").toObject();peer->sendTextMessage(live?"{\"type\":\"session.started\"}":"{\"type\":\"session.updated\"}");}});if(!live)peer->sendTextMessage("{\"type\":\"session.created\"}");});
-        prepareWakeAssets();screen->wake();auto voice=media->assistant();voice->setModel(live?"gpt-live-1.1":"gpt-realtime-2.1-mini");voice->setEnabled(true);voice->start();QTRY_VERIFY(!session.isEmpty());
+        prepareWakeAssets();screen->wake();auto voice=media->assistant();voice->setModel(live?"gpt-live-1.2":"gpt-realtime-2.1-mini");voice->setEnabled(true);voice->start();QTRY_VERIFY(!session.isEmpty());
         const auto owner=live?session.value("delegation").toObject().value("responses").toObject():session;QVERIFY(owner.value("instructions").toString().contains("TV Archive module"));QVERIFY(QJsonDocument(owner.value("tools").toArray()).toJson().contains("tvarchive.play"));
         const auto episodeId=media->tvArchive()->request({{"action","tvarchive.list"},{"id",media->tvArchive()->request({{"action","tvarchive.list"}}).value("items").toArray()[0].toObject().value("id")}}).value("items").toArray()[0].toObject().value("id").toString();
         const QJsonObject item{{"type","function_call"},{"name","device_action"},{"call_id","archive-call"},{"arguments",QString::fromUtf8(QJsonDocument(QJsonObject{{"action","tvarchive.play"},{"id",episodeId}}).toJson(QJsonDocument::Compact))}};
@@ -1137,7 +1137,7 @@ exec sleep 20
         QWebSocketServer server("mock",QWebSocketServer::NonSecureMode);QVERIFY(server.listen(QHostAddress::LocalHost));qputenv("THINKSMART_VOICE_TEST_URL",QString("ws://127.0.0.1:%1").arg(server.serverPort()).toUtf8());
         QJsonObject session;QList<QJsonObject> messages;QPointer<QWebSocket> peer;auto cleanupPeer=qScopeGuard([&](){if(peer){peer->disconnect(this);delete peer.data();}});
         connect(&server,&QWebSocketServer::newConnection,this,[&](){peer=server.nextPendingConnection();connect(peer,&QWebSocket::textMessageReceived,this,[&](const QString &text){const auto e=QJsonDocument::fromJson(text.toUtf8()).object();messages.append(e);if(e.value("type")=="session.update"||e.value("type")=="session.start"){session=e.value("session").toObject();peer->sendTextMessage(live?"{\"type\":\"session.started\"}":"{\"type\":\"session.updated\"}");}});if(!live)peer->sendTextMessage("{\"type\":\"session.created\"}");});
-        prepareWakeAssets();screen->wake();auto voice=media->assistant();voice->setModel(live?"gpt-live-1.1":"gpt-realtime-2.1-mini");voice->setEnabled(true);voice->start();QTRY_VERIFY(!session.isEmpty());
+        prepareWakeAssets();screen->wake();auto voice=media->assistant();voice->setModel(live?"gpt-live-1.2":"gpt-realtime-2.1-mini");voice->setEnabled(true);voice->start();QTRY_VERIFY(!session.isEmpty());
         const auto owner=live?session.value("delegation").toObject().value("responses").toObject():session;QVERIFY(owner.value("instructions").toString().contains("Audiobooks module"));QVERIFY(QJsonDocument(owner.value("tools").toArray()).toJson().contains("audiobooks.play"));
         const QJsonObject item{{"type","function_call"},{"name","device_action"},{"call_id","book-call"},{"arguments","{\"action\":\"audiobooks.play\",\"id\":\"lv:753\"}"}};
         auto send=[&](QJsonObject e){peer->sendTextMessage(QString::fromUtf8(QJsonDocument(e).toJson(QJsonDocument::Compact)));};
@@ -1151,7 +1151,7 @@ exec sleep 20
         QWebSocketServer server("mock",QWebSocketServer::NonSecureMode);QVERIFY(server.listen(QHostAddress::LocalHost));qputenv("THINKSMART_VOICE_TEST_URL",QString("ws://127.0.0.1:%1").arg(server.serverPort()).toUtf8());
         QJsonObject session;QList<QJsonObject> messages;QPointer<QWebSocket> peer;auto cleanupPeer=qScopeGuard([&](){if(peer){peer->disconnect(this);delete peer.data();}});
         connect(&server,&QWebSocketServer::newConnection,this,[&](){peer=server.nextPendingConnection();connect(peer,&QWebSocket::textMessageReceived,this,[&](const QString &text){const auto e=QJsonDocument::fromJson(text.toUtf8()).object();messages.append(e);if(e.value("type")=="session.update"||e.value("type")=="session.start"){session=e.value("session").toObject();peer->sendTextMessage(live?"{\"type\":\"session.started\"}":"{\"type\":\"session.updated\"}");}});if(!live)peer->sendTextMessage("{\"type\":\"session.created\"}");});
-        prepareWakeAssets();screen->wake();auto voice=media->assistant();voice->setModel(live?"gpt-live-1.1":"gpt-realtime-2.1-mini");voice->setEnabled(true);voice->start();QTRY_VERIFY(!session.isEmpty());
+        prepareWakeAssets();screen->wake();auto voice=media->assistant();voice->setModel(live?"gpt-live-1.2":"gpt-realtime-2.1-mini");voice->setEnabled(true);voice->start();QTRY_VERIFY(!session.isEmpty());
         const auto owner=live?session.value("delegation").toObject().value("responses").toObject():session;QVERIFY(owner.value("instructions").toString().contains("Markets module"));QVERIFY(QJsonDocument(owner.value("tools").toArray()).toJson().contains("markets.alert.add"));
         const QJsonObject item{{"type","function_call"},{"name","device_action"},{"call_id","market-call"},{"arguments","{\"action\":\"markets.alert.add\",\"symbol\":\"NVDA\",\"direction\":\"above\",\"price\":200}"}};
         auto send=[&](QJsonObject e){peer->sendTextMessage(QString::fromUtf8(QJsonDocument(e).toJson(QJsonDocument::Compact)));};
@@ -1284,7 +1284,7 @@ exec sleep 20
         QWebSocketServer server("mock",QWebSocketServer::NonSecureMode);QVERIFY(server.listen(QHostAddress::LocalHost));qputenv("THINKSMART_VOICE_TEST_URL",QString("ws://127.0.0.1:%1").arg(server.serverPort()).toUtf8());
         QJsonObject session;QList<QJsonObject> messages;QPointer<QWebSocket> peer;auto cleanupPeer=qScopeGuard([&](){if(peer){peer->disconnect(this);delete peer.data();}});
         connect(&server,&QWebSocketServer::newConnection,this,[&](){peer=server.nextPendingConnection();connect(peer,&QWebSocket::textMessageReceived,this,[&](const QString &text){const auto e=QJsonDocument::fromJson(text.toUtf8()).object();messages.append(e);if(e.value("type")=="session.update"||e.value("type")=="session.start"){session=e.value("session").toObject();peer->sendTextMessage(live?"{\"type\":\"session.started\"}":"{\"type\":\"session.updated\"}");}});if(!live)peer->sendTextMessage("{\"type\":\"session.created\"}");});
-        prepareWakeAssets();screen->wake();window->setProperty("selectedApp","assistant");auto voice=media->assistant();voice->setModel(live?"gpt-live-1.1":"gpt-realtime-2.1-mini");voice->setEnabled(true);voice->start();QTRY_VERIFY(!session.isEmpty());
+        prepareWakeAssets();screen->wake();window->setProperty("selectedApp","assistant");auto voice=media->assistant();voice->setModel(live?"gpt-live-1.2":"gpt-realtime-2.1-mini");voice->setEnabled(true);voice->start();QTRY_VERIFY(!session.isEmpty());
         const auto owner=live?session.value("delegation").toObject().value("responses").toObject():session;
         QVERIFY(owner.value("instructions").toString().contains("IPTV module"));QVERIFY(QJsonDocument(owner.value("tools").toArray()).toJson().contains("iptv.play"));
         const QJsonObject item{{"type","function_call"},{"name","device_action"},{"call_id","tv-call"},{"arguments","{\"action\":\"iptv.play\",\"id\":\"fixture-tv\"}"}};
@@ -1450,7 +1450,7 @@ exec sleep 20
         });
         prepareWakeAssets();screen->wake();auto voice=media->assistant();voice->setEnabled(true);
         auto begin=[&](bool dictation=false){
-            session={};voice->setModel(currentLive?"gpt-live-1.1":"gpt-realtime-2.1-mini");
+            session={};voice->setModel(currentLive?"gpt-live-1.2":"gpt-realtime-2.1-mini");
             QTRY_VERIFY(([&](){if(dictation)voice->startNote();else voice->start();return voice->active();})());QTRY_VERIFY(!session.isEmpty()&&voice->inputLevel()>0);
         };
         auto stop=[&](const QString &reason="user_request"){voice->stop(reason);QTRY_VERIFY(!voice->active());QTest::qWait(90);};
@@ -1502,7 +1502,7 @@ exec sleep 20
                 if(!ack.isEmpty())socket->sendTextMessage(QString::fromUtf8(QJsonDocument(ack).toJson(QJsonDocument::Compact)));
             });if(!live)send({{"type","session.created"}});
         });
-        prepareWakeAssets();screen->wake();auto voice=media->assistant();voice->setModel(live?"gpt-live-1.1":"gpt-realtime-2.1-mini");voice->setEnabled(true);voice->start();QTRY_VERIFY(!session.isEmpty()&&voice->inputLevel()>0);
+        prepareWakeAssets();screen->wake();auto voice=media->assistant();voice->setModel(live?"gpt-live-1.2":"gpt-realtime-2.1-mini");voice->setEnabled(true);voice->start();QTRY_VERIFY(!session.isEmpty()&&voice->inputLevel()>0);
         auto owner=[&](){return live?session.value("delegation").toObject().value("responses").toObject():session;};
         QVERIFY(QJsonDocument(owner().value("tools").toArray()).toJson().contains("memory_action"));QVERIFY(owner().value("instructions").toString().contains("8 KiB"));
         auto dispatch=[&](const QString &id,QJsonObject args){const QJsonObject item{{"type","function_call"},{"call_id",id},{"name","memory_action"},{"arguments",QString::fromUtf8(QJsonDocument(args).toJson(QJsonDocument::Compact))}};
@@ -1540,7 +1540,7 @@ exec sleep 20
             const auto event=QJsonDocument::fromJson(text.toUtf8()).object();messages.append(event);const auto type=event.value("type").toString();
             if(type=="session.update"||type=="session.start"){session=event.value("session").toObject();send({{"type",live?"session.started":"session.updated"}});}if(type=="session.close")send({{"type","session.closed"}});
         });if(!live)send({{"type","session.created"}});});
-        prepareWakeAssets();screen->wake();auto voice=media->assistant();voice->setModel(live?"gpt-live-1.1":"gpt-realtime-2.1-mini");voice->setEnabled(true);voice->start();QTRY_VERIFY(!session.isEmpty()&&voice->inputLevel()>0);
+        prepareWakeAssets();screen->wake();auto voice=media->assistant();voice->setModel(live?"gpt-live-1.2":"gpt-realtime-2.1-mini");voice->setEnabled(true);voice->start();QTRY_VERIFY(!session.isEmpty()&&voice->inputLevel()>0);
         const auto owner=live?session.value("delegation").toObject().value("responses").toObject():session;QVERIFY(owner.value("instructions").toString().contains("Navidrome music module"));QVERIFY(QJsonDocument(owner.value("tools").toArray()).toJson().contains("music_action"));
         auto dispatch=[&](const QString &id,QJsonObject args){
             const QJsonObject item{{"type","function_call"},{"call_id",id},{"name","music_action"},{"arguments",QString::fromUtf8(QJsonDocument(args).toJson(QJsonDocument::Compact))}};
@@ -1809,18 +1809,18 @@ exec sleep 20
         QCOMPARE(voice->voice(),QString("shimmer"));QVERIFY(!settings.contains("assistant/voice"));
         QCOMPARE(settings.value("assistant/voices/gpt-realtime-2.1-mini").toString(),QString("shimmer"));
         voice->setModel("gpt-realtime-2.1");QCOMPARE(voice->voice(),QString("marin"));voice->setVoice("cedar");
-        voice->setModel("gpt-live-1.1");QCOMPARE(voice->voice(),QString("marin"));QVERIFY(!voice->voices().contains("shida"));voice->setVoice("willow");
+        voice->setModel("gpt-live-1.2");QCOMPARE(voice->voice(),QString("marin"));QVERIFY(!voice->voices().contains("shida"));voice->setVoice("willow");
         voice->setModel("gpt-realtime-2.1-mini");QCOMPARE(voice->voice(),QString("shimmer"));
         voice->setModel("gpt-realtime-2.1");QCOMPARE(voice->voice(),QString("cedar"));
-        voice->setModel("gpt-live-1.1");voice->reloadConfiguration();QCOMPARE(voice->voice(),QString("willow"));
-        {VoiceAssistant restored(media.get(),screen.get());QCOMPARE(restored.model(),QString("gpt-live-1.1"));QCOMPARE(restored.voice(),QString("willow"));}
+        voice->setModel("gpt-live-1.2");voice->reloadConfiguration();QCOMPARE(voice->voice(),QString("willow"));
+        {VoiceAssistant restored(media.get(),screen.get());QCOMPARE(restored.model(),QString("gpt-live-1.2"));QCOMPARE(restored.voice(),QString("willow"));}
         // A stale global choice cannot overwrite an existing model preference.
         settings.setValue("assistant/voice","ash");voice->reloadConfiguration();QCOMPARE(voice->voice(),QString("willow"));QVERIFY(!settings.contains("assistant/voice"));
         // Live-only and unrelated TTS voices must not leak into Realtime choices.
         voice->setVoice("fable");QCOMPARE(voice->voice(),QString("willow"));
         settings.setValue("assistant/voices/gpt-realtime-2.1-mini","willow");
         voice->setModel("gpt-realtime-2.1-mini");QCOMPARE(voice->voice(),QString("marin"));
-        voice->setModel("gpt-live-1.1");QCOMPARE(voice->voice(),QString("willow"));
+        voice->setModel("gpt-live-1.2");QCOMPARE(voice->voice(),QString("willow"));
     }
     void voicePreviewsAreLocalReplaceAndReleaseAudio(){
         qputenv("THINKSMART_SHARED_AUDIO","1");auto reset=qScopeGuard([](){qunsetenv("THINKSMART_SHARED_AUDIO");});auto voice=media->assistant();
@@ -1833,7 +1833,7 @@ exec sleep 20
         QVERIFY(!voice->active());QVERIFY(!voice->snapshot().value("microphoneOpen").toBool());
         QVERIFY(voice->snapshot().value("mediaDucked").toBool());QVERIFY(log().contains("--audio-device=alsa/thinksmart_voice"));
         // A rapid change replaces the pending sample; only the latest is played.
-        voice->setModel("gpt-live-1.1");voice->setVoice("willow");voice->previewVoice();voice->previewVoice();
+        voice->setModel("gpt-live-1.2");voice->setVoice("willow");voice->previewVoice();voice->previewVoice();
         QTRY_VERIFY(voice->previewPlaying()&&log().contains("willow.wav"));
         click("assistantVoicePreviewButton");QTRY_VERIFY(!voice->previewPlaying());QVERIFY(!voice->snapshot().value("mediaDucked").toBool());
         voice->previewVoice();QTRY_VERIFY(voice->previewPlaying());click("assistantSettingsButton");QTRY_VERIFY(!voice->previewPlaying());
@@ -1949,7 +1949,7 @@ exec sleep 20
         const bool expanded=scenario=="expanded"||scenario=="back";
         if(expanded)media->openAppRequested("weather");
         if(scenario=="manual"||scenario=="already-assistant")media->openAppRequested("assistant");
-        auto voice=media->assistant();voice->setModel(live?"gpt-live-1.1":"gpt-realtime-2.1-mini");voice->setEnabled(true);
+        auto voice=media->assistant();voice->setModel(live?"gpt-live-1.2":"gpt-realtime-2.1-mini");voice->setEnabled(true);
         QTRY_VERIFY(voice->wakeListening());QCOMPARE(connections,0);
         if(scenario=="manual")voice->start();else write("wake-trigger","Sheila");
         QTRY_VERIFY(peer&&voice->active()&&voice->inputLevel()>0);QCOMPARE(connections,1);
@@ -1988,7 +1988,7 @@ exec sleep 20
             });
             if(!live)peer->sendTextMessage("{\"type\":\"session.created\"}");
         });
-        prepareWakeAssets();screen->wake();auto voice=media->assistant();voice->setModel(live?"gpt-live-1.1":"gpt-realtime-2.1-mini");voice->setEnabled(true);QTRY_VERIFY(voice->wakeListening());
+        prepareWakeAssets();screen->wake();auto voice=media->assistant();voice->setModel(live?"gpt-live-1.2":"gpt-realtime-2.1-mini");voice->setEnabled(true);QTRY_VERIFY(voice->wakeListening());
         media->useBluetooth();QTRY_VERIFY(media->wakeWordAllowed());QVERIFY(voice->wakeListening());
         media->stop();QVERIFY(voice->wakeListening());
         for(int i=1;i<=2;i++){
@@ -2082,7 +2082,7 @@ exec sleep 20
         voice->setPersonality("../system");QCOMPARE(voice->personality(),QString("brief"));
     }
     void livePoliciesReloadValidateAndStaySeparate(){
-        auto voice=media->assistant();voice->setModel("gpt-live-1.1");QVERIFY(voice->promptsReady());
+        auto voice=media->assistant();voice->setModel("gpt-live-1.2");QVERIFY(voice->promptsReady());
         write("assistant/live.md","Custom Live policy edited over SSH.\n");
         write("assistant/backend.md","Custom backend procedure edited over SSH.\n");
         voice->reloadConfiguration();QVERIFY(voice->promptsReady());
@@ -2106,7 +2106,7 @@ exec sleep 20
         voice->setModel("gpt-realtime-2.1-mini");QVERIFY(voice->promptsReady());
         compiled.reload("brief");QVERIFY(compiled.ready());QVERIFY(compiled.instructions().contains("Use local tools for device data."));
         QVERIFY(!compiled.instructions().contains("Custom backend procedure"));
-        voice->setModel("gpt-live-1.1");QVERIFY(!voice->promptsReady());
+        voice->setModel("gpt-live-1.2");QVERIFY(!voice->promptsReady());
         write("assistant/live.md","Live policy\n");write("assistant/backend.md",QByteArray("bad\0policy",10));voice->reloadConfiguration();
         QVERIFY(!voice->promptsReady());QVERIFY(voice->promptProblem().contains("backend.md"));
         write("assistant/backend.md",QByteArray(32769,'x'));voice->reloadConfiguration();QVERIFY(!voice->promptsReady());
@@ -2187,20 +2187,46 @@ exec sleep 20
         QCOMPARE(std::count_if(requests.cbegin(),requests.cend(),[](auto r){return r.value("item").toObject().value("call_id")=="battery-call";}),count);
         screen->sleep();QVERIFY(!voice->active());QTRY_VERIFY(voice->released());QTRY_VERIFY(peer->state()==QAbstractSocket::UnconnectedState);
     }
-    void live11SelectionConfigurationAndVoice(){
+    void liveSelectionConfigurationAndVoice_data(){
+        QTest::addColumn<QString>("oldModel");
+        QTest::newRow("1")<<QString("gpt-live-1");
+        QTest::newRow("1.1")<<QString("gpt-live-1.1");
+    }
+    void liveSelectionConfigurationAndVoice(){
+        QFETCH(QString,oldModel);
         auto voice=media->assistant();QSettings settings;
-        const auto choices=voice->models();QVERIFY(std::any_of(choices.cbegin(),choices.cend(),[](auto v){return v.toMap().value("id")=="gpt-live-1.1";}));QVERIFY(!std::any_of(choices.cbegin(),choices.cend(),[](auto v){return v.toMap().value("id")=="gpt-live-1";}));
-        settings.setValue("assistant/model","gpt-live-1");settings.setValue("assistant/voices/gpt-live-1","willow");settings.sync();
-        voice->reloadConfiguration();QVERIFY(voice->isLive());QVERIFY(voice->promptsReady());QCOMPARE(voice->model(),QString("gpt-live-1.1"));QCOMPARE(voice->voice(),QString("willow"));QCOMPARE(settings.value("assistant/model").toString(),QString("gpt-live-1.1"));QCOMPARE(settings.value("assistant/voices/gpt-live-1.1").toString(),QString("willow"));
-        voice->setVoice("quartz");voice->setModel("gpt-realtime-2.1");voice->setVoice("cedar");voice->setModel("gpt-live-1.1");QCOMPARE(voice->voice(),QString("quartz"));voice->reloadConfiguration();QCOMPARE(voice->voice(),QString("quartz"));
-        voice->setModel("gpt-live-1");QCOMPARE(voice->model(),QString("gpt-live-1.1"));
-        // Old private config is interpreted as 1.1, preserving its Live-only voice,
-        // without changing the file that also contains the user's API key.
-        QFile file(directory.filePath("voice.json"));QVERIFY(file.open(QIODevice::ReadOnly));auto config=QJsonDocument::fromJson(file.readAll()).object();file.close();config.insert("model","gpt-live-1");config.insert("voice","quartz");const auto bytes=QJsonDocument(config).toJson();write("voice.json",bytes);QVERIFY(QFile::setPermissions(file.fileName(),QFile::ReadOwner|QFile::WriteOwner));
-        settings.remove("assistant/model");settings.remove("assistant/voices/gpt-live-1.1");settings.remove("assistant/voices/gpt-live-1");settings.sync();voice->reloadConfiguration();QVERIFY(voice->configured());QVERIFY(voice->isLive());QCOMPARE(voice->model(),QString("gpt-live-1.1"));QCOMPARE(voice->voice(),QString("quartz"));QVERIFY(file.open(QIODevice::ReadOnly));QCOMPARE(file.readAll(),bytes);
+        const auto choices=voice->models();
+        QVERIFY(std::any_of(choices.cbegin(),choices.cend(),[](auto v){
+            const auto choice=v.toMap();
+            return choice.value("id")=="gpt-live-1.2"&&choice.value("name")=="GPT Live 1.2";
+        }));
+        QVERIFY(std::none_of(choices.cbegin(),choices.cend(),[&](auto v){return v.toMap().value("id")==oldModel;}));
+        settings.setValue("assistant/model",oldModel);
+        settings.setValue("assistant/voices/gpt-live-1","stone");
+        settings.setValue("assistant/voices/"+oldModel,"willow");
+        settings.sync();voice->reloadConfiguration();
+        QVERIFY(voice->isLive());QVERIFY(voice->promptsReady());
+        QCOMPARE(voice->model(),QString("gpt-live-1.2"));QCOMPARE(voice->voice(),QString("willow"));
+        QCOMPARE(settings.value("assistant/model").toString(),QString("gpt-live-1.2"));
+        QCOMPARE(settings.value("assistant/voices/gpt-live-1.2").toString(),QString("willow"));
+        voice->setVoice("quartz");voice->setModel("gpt-realtime-2.1");voice->setVoice("cedar");
+        voice->setModel("gpt-live-1.2");QCOMPARE(voice->voice(),QString("quartz"));
+        voice->reloadConfiguration();QCOMPARE(voice->voice(),QString("quartz"));
+        voice->setModel(oldModel);QCOMPARE(voice->model(),QString("gpt-live-1.2"));
+
+        // Upgrade the private default in memory, preserving the credential file.
+        QFile file(directory.filePath("voice.json"));QVERIFY(file.open(QIODevice::ReadOnly));
+        auto config=QJsonDocument::fromJson(file.readAll()).object();file.close();
+        config.insert("model",oldModel);config.insert("voice","quartz");
+        const auto bytes=QJsonDocument(config).toJson();write("voice.json",bytes);
+        QVERIFY(QFile::setPermissions(file.fileName(),QFile::ReadOwner|QFile::WriteOwner));
+        settings.remove("assistant/voices");settings.remove("assistant/model");settings.sync();
+        voice->reloadConfiguration();QVERIFY(voice->configured());QVERIFY(voice->isLive());
+        QCOMPARE(voice->model(),QString("gpt-live-1.2"));QCOMPARE(voice->voice(),QString("quartz"));
+        QVERIFY(file.open(QIODevice::ReadOnly));QCOMPARE(file.readAll(),bytes);
     }
     void liveManagedToolsAndFullDuplex(){
-        const QString liveModel="gpt-live-1.1";
+        const QString liveModel="gpt-live-1.2";
         qputenv("THINKSMART_SHARED_AUDIO","1");auto reset=qScopeGuard([](){qunsetenv("THINKSMART_SHARED_AUDIO");});
         prepareWakeAssets();screen->wake();
         QWebSocketServer server("live-mock",QWebSocketServer::NonSecureMode);QVERIFY(server.listen(QHostAddress::LocalHost));
@@ -2279,7 +2305,7 @@ exec sleep 20
             if(type=="session.update")peer->sendTextMessage("{\"type\":\"session.updated\"}");
             if(type=="session.close")peer->sendTextMessage("{\"type\":\"session.closed\",\"usage\":{\"seconds\":20}}");
         });if(!live)peer->sendTextMessage("{\"type\":\"session.created\"}");});
-        auto voice=media->assistant();voice->setModel(live?"gpt-live-1.1":"gpt-realtime-2.1-mini");voice->setEnabled(true);voice->start();QTRY_VERIFY(peer&&voice->active());
+        auto voice=media->assistant();voice->setModel(live?"gpt-live-1.2":"gpt-realtime-2.1-mini");voice->setEnabled(true);voice->start();QTRY_VERIFY(peer&&voice->active());
         QTimer silence;silence.setInterval(50);connect(&silence,&QTimer::timeout,this,[&](){if(live&&peer&&peer->state()==QAbstractSocket::ConnectedState)peer->sendTextMessage(QString::fromUtf8(QJsonDocument(QJsonObject{{"type","session.output_audio.delta"},{"delta",QString::fromLatin1(QByteArray(2400,'\0').toBase64())}}).toJson(QJsonDocument::Compact)));});silence.start();
         QTRY_VERIFY_WITH_TIMEOUT(!voice->snapshot().value("mediaDucked").toBool(),2000);
         QTRY_VERIFY_WITH_TIMEOUT(!voice->active(),10000);silence.stop();
@@ -2301,7 +2327,7 @@ exec sleep 20
             if(o.value("type")=="session.start")send({{"type","session.started"}});
             if(o.value("type")=="session.close")send({{"type","session.closed"},{"usage",QJsonObject{{"seconds",1}}}});
         });if(!live)send({{"type","session.created"}});});
-        auto voice=media->assistant();voice->setModel(live?"gpt-live-1.1":"gpt-realtime-2.1-mini");voice->setEnabled(true);voice->start();QTRY_VERIFY(peer&&voice->inputLevel()>0);
+        auto voice=media->assistant();voice->setModel(live?"gpt-live-1.2":"gpt-realtime-2.1-mini");voice->setEnabled(true);voice->start();QTRY_VERIFY(peer&&voice->inputLevel()>0);
         auto call=[](const QString &id,const QJsonObject &args){return QJsonObject{{"type","function_call"},{"call_id",id},{"name","device_action"},{"arguments",QString::fromUtf8(QJsonDocument(args).toJson(QJsonDocument::Compact))}};};
         auto dispatch=[&](const QString &response,const QJsonArray &calls){
             if(live){
@@ -2352,7 +2378,7 @@ exec sleep 20
                 send({{"type","session.closed"},{"usage",QJsonObject{{"seconds",2.5}}}});
             }
         });if(!live)send({{"type","session.created"}});});
-        auto voice=media->assistant();voice->setModel(live?"gpt-live-1.1":"gpt-realtime-2.1-mini");voice->setEnabled(true);voice->start();
+        auto voice=media->assistant();voice->setModel(live?"gpt-live-1.2":"gpt-realtime-2.1-mini");voice->setEnabled(true);voice->start();
         QTRY_VERIFY(peer&&voice->active()&&voice->inputLevel()>0);
         const auto session=requests.first().value("session").toObject();
         const auto toolOwner=live?session.value("delegation").toObject().value("responses").toObject():session;
@@ -2462,7 +2488,7 @@ exec sleep 20
             if(event.value("type")=="session.start")send({{"type","session.started"}});
             if(event.value("type")=="session.close")send({{"type","session.closed"},{"usage",QJsonObject{{"seconds",1}}}});
         });if(!live)send({{"type","session.created"}});});
-        auto voice=media->assistant();voice->setModel(live?"gpt-live-1.1":"gpt-realtime-2.1-mini");voice->setEnabled(true);
+        auto voice=media->assistant();voice->setModel(live?"gpt-live-1.2":"gpt-realtime-2.1-mini");voice->setEnabled(true);
         QTRY_VERIFY(voice->wakeListening());click("dictateNoteButton");QTRY_VERIFY(peer&&voice->noteDictation()&&voice->inputLevel()>0);
         const auto session=requests.first().value("session").toObject();const auto toolOwner=live?session.value("delegation").toObject().value("responses").toObject():session;
         const auto tools=toolOwner.value("tools").toArray();QCOMPARE(tools.size(),1);QCOMPARE(tools.first().toObject().value("name").toString(),QString("personal_action"));
