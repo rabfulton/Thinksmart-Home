@@ -1,0 +1,225 @@
+#include "../cards/cardsclient.h"
+#include "../deviceconfig.h"
+#include <QtTest>
+using namespace Cards;
+class CardsTests : public QObject {
+    Q_OBJECT
+    QTemporaryDir dir;
+private slots:
+    void initTestCase() {
+        QVERIFY(dir.isValid());
+        QStandardPaths::setTestModeEnabled(true);
+        qputenv("THINKSMART_DEVICE_CONFIG", dir.filePath("device.json").toUtf8());
+        qputenv("THINKSMART_DASHBOARD_CONFIG", dir.filePath("dashboard.json").toUtf8());
+        qputenv("THINKSMART_CARDS_DIR", dir.filePath("cards").toUtf8());
+        DeviceConfig::reload();
+        CardsClient client;
+        client.setActive(true);
+        client.open("freecell");
+        QVERIFY(!client.active());
+        QVERIFY(!QFile::exists(dir.filePath("cards")));
+        QFile file(DeviceConfig::path());
+        QVERIFY(file.open(QIODevice::WriteOnly));
+        file.write(R"({"modules":{"cards":true}})");
+        file.close();
+        DeviceConfig::reload();
+        QVERIFY(DeviceConfig::enabled("cards"));
+    }
+    void deals() {
+        for (auto id : {"freecell", "klondike", "spider"}) {
+            Game g;
+            QVERIFY(g.start(id, 7, 1));
+            auto &s = g.solo;
+            for (int i = 0; i < 120; ++i) {
+                Hand all;
+                for (auto &p : s.piles)
+                    all += p;
+                std::sort(all.begin(), all.end());
+                auto expect = deck(7, s.columns == 10 ? 1 : 0);
+                std::sort(expect.begin(), expect.end());
+                QCOMPARE(all, expect);
+                auto hint = s.hint();
+                if (hint.isEmpty())
+                    break;
+                QVERIFY(g.play(hint));
+            }
+        }
+    }
+    void capacity() {
+        Solitaire s;
+        s.piles[0] = {4, 16, 2};
+        s.piles[1] = {18};
+        for (int i = 2; i < 12; ++i)
+            s.piles[i] = {30 + i};
+        QVERIFY(!s.legal(0, 0, 1));
+        s.piles[8].clear();
+        QVERIFY(!s.legal(0, 0, 1));
+        s.piles[2].clear();
+        QVERIFY(s.legal(0, 0, 1));
+        QVERIFY(!s.legal(0, 0, 2));
+        QVERIFY(!s.legal(0, 0, 8));
+        QVERIFY(s.legal(0, 2, 8));
+        QVERIFY(!s.legal(99, 0, 2));
+        QVERIFY(!s.legal(0, -1, 2));
+        s.piles[3] = {0};
+        QVERIFY(s.apply({3, 0, 12}));
+        QVERIFY(!s.legal(12, 0, 3));
+    }
+    void drawAndSpider() {
+        Solitaire s;
+        s.deal("klondike", 41, 3);
+        auto pack = s.piles[10];
+        for (int i = 0; i < 8; i++)
+            QVERIFY(s.apply({-1}));
+        QCOMPARE(s.piles[11].size(), 24);
+        QVERIFY(s.apply({-1}));
+        QCOMPARE(pack, s.piles[10]);
+        s.deal("spider", 21, 4);
+        s.piles[0].clear();
+        QVERIFY(!s.apply({-1}));
+        s = {};
+        s.columns = 10;
+        s.piles[1] = {7, 6};
+        s.piles[2] = {18, 4};
+        QVERIFY(!s.legal(2, 0, 1));
+        s.piles[0] = {0};
+        s.piles[1] = {22, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1};
+        s.covered[1] = 1;
+        QVERIFY(s.apply({0, 0, 1}));
+        QCOMPARE(s.progress(), 1);
+        QCOMPARE(s.covered[1], 0);
+    }
+    void scoring() {
+        QCOMPARE(countHand({4, 17, 30, 49}, 43), 29);
+        QCOMPARE(countHand({0, 13, 1, 2}, 35), 12);
+        QCOMPARE(countHand({0, 1, 2, 3}, 25) - countHand({0, 1, 2, 3}, 25, true), 4);
+        QCOMPARE(countPlay({4, 17}, 30), 8);
+        QCOMPARE(countPlay({6, 4}, 5), 3);
+        QCOMPARE(countPlay({9, 22, 8}, 1), 2);
+        QCOMPARE(blackjack({0, 13, 35}), 12);
+        QCOMPARE(blackjack({0, 13, 8}), 21);
+        Match m;
+        m.phase = "bet";
+        m.hands[0] = {7, 6};
+        m.hands[1] = {0, 5};
+        m.hands[2] = {12};
+        QVERIFY(m.twentyOne({0}));
+        QCOMPARE(m.points[0], -2);
+        QCOMPARE(m.hands[1].size(), 2);
+    }
+    void heartsRules() {
+        Match m;
+        m.hands[0] = {1, 9, 26, 50};
+        QCOMPARE(m.legalHearts(0), Hand{1});
+        m.hands[0].removeOne(1);
+        QVERIFY(!m.legalHearts(0).contains(26));
+        m.table = {3};
+        QCOMPARE(m.legalHearts(0), Hand{9});
+        m.phase = "collect";
+        m.table = {0, 50, 26, 27};
+        m.taken[0] = 11;
+        m.hands[0].clear();
+        QVERIFY(m.hearts({-1}, false));
+        QCOMPARE(m.points, Hand({0, 26, 26, 26}));
+    }
+    void matches() {
+        for (auto id : {"hearts", "cribbage", "blackjack"})
+            for (int seed = 1; seed <= 30; ++seed) {
+                Game g;
+                QVERIFY(g.start(id, seed, 1));
+                auto &m = g.match;
+                for (int i = 0; i < 2000 && !g.finished(); ++i) {
+                    Move a{-1};
+                    if (m.phase == "pass")
+                        a = m.hands[0].mid(0, 3);
+                    if (m.phase == "discard")
+                        a = m.hands[0].mid(0, 2);
+                    if (m.phase == "round")
+                        a = {-2};
+                    if (m.phase == "bet")
+                        a = {seed % 3};
+                    if (m.phase == "play" && !m.turn)
+                        a = {m.legalHearts(0).first()};
+                    if (m.phase == "peg" && !m.turn)
+                        a = {m.legalCrib(0).value(0, -1)};
+                    QVERIFY2(g.play(a), qPrintable(g.id + " " + m.phase));
+                }
+                QVERIFY(g.finished());
+            }
+    }
+    void resumeOpponents() {
+        for (auto id : {"hearts", "cribbage", "blackjack"}) {
+            CardsClient client;
+            client.setActive(true);
+            client.open(id);
+            client.start(9, 1);
+            auto hand = client.state()["hand"].toList();
+            if (QString(id) == "blackjack") {
+                QCOMPARE(client.state()["house"].toList().last().toInt(), -1);
+                QVERIFY(client.act({2}));
+            } else {
+                QVERIFY(!client.act({hand[0], hand[0]}));
+                QVERIFY(client.act(hand.mid(0, QString(id) == "hearts" ? 3 : 2)));
+                if (client.state()["autoTurn"].toBool())
+                    QVERIFY(client.act({-1}));
+            }
+            auto saved = client.state();
+            client.setActive(false);
+            CardsClient restored;
+            restored.setActive(true);
+            restored.open(id);
+            QCOMPARE(restored.state(), saved);
+        }
+    }
+    void finishAndRecord() {
+        Solitaire s;
+        for (int i = 0; i < 4; i++) {
+            for (int c = 0; c < 12; ++c)
+                s.piles[12 + i].append(i * 13 + c);
+            s.piles[i].append(i * 13 + 12);
+        }
+        for (int n = 0; n < 4; n++)
+            QVERIFY(s.apply(s.hint(true)));
+        QVERIFY(s.won());
+        QVERIFY(!s.apply({0, 0, 12}));
+        Match m;
+        m.phase = "peg";
+        m.hands[0] = {4};
+        m.hands[1] = {8};
+        m.points[0] = 120;
+        m.table = {9};
+        QVERIFY(m.cribbage({4}, false));
+        QCOMPARE(m.phase, QString("over"));
+    }
+    void resume() {
+        CardsClient client;
+        client.setActive(true);
+        client.open("klondike");
+        client.start(42, 3);
+        QVERIFY(client.act({-1}));
+        auto state = client.state();
+        client.undo();
+        client.redo();
+        QCOMPARE(client.state(), state);
+        client.menu();
+        QVERIFY(!client.act({-1}));
+        client.open("klondike");
+        QCOMPARE(client.state(), state);
+        client.setActive(false);
+        QVERIFY(!client.act({-1}));
+        client.setActive(true);
+        client.menu();
+        QFile f(dir.filePath("cards/klondike.json"));
+        QVERIFY(f.open(QIODevice::WriteOnly));
+        f.write("bad");
+        f.close();
+        client.open("klondike");
+        QVERIFY(!client.problem().isEmpty());
+        client.start(1, 1);
+        client.menu();
+        QVERIFY(f.open(QIODevice::ReadOnly));
+        QCOMPARE(f.readAll(), QByteArray("bad"));
+    }
+};
+QTEST_GUILESS_MAIN(CardsTests)
+#include "cards-tests.moc"

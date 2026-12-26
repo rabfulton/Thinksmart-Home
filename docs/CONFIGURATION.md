@@ -18,7 +18,7 @@ This copies `config/device.example.json` to `device.json` in the selected privat
 Edit the copy to select modules and set your weather name, latitude, longitude
 and IANA timezone. `true`/`false` values are JSON booleans. Missing module flags
 default to enabled for compatibility, except IPTV, Markets, Audiobooks, TV Archive,
-Recipes, Calls, Screen Cast, Games and Puzzles which default to disabled. The example explicitly lists every module.
+Recipes, Calls, Screen Cast, Games, Cards and Puzzles which default to disabled. The example explicitly lists every module.
 
 ```sh
 python3 tools/configure-device.py --config "$(python3 tools/local_paths.py)/device.json" --check

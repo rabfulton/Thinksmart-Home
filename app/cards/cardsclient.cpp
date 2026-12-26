@@ -1,0 +1,296 @@
+#include "cardsclient.h"
+#include "../deviceconfig.h"
+#include <QRandomGenerator>
+#include <QSettings>
+
+namespace {
+QVariantList list(const Cards::Hand &h) {
+    QVariantList out;
+    for (int c : h)
+        out.append(c);
+    return out;
+}
+constexpr int maxMoves = 8192;
+const QMap<QString, int> limits{{"felt", 2}, {"back", 2}, {"four", 1}, {"awake", 1}};
+} // namespace
+CardsClient::CardsClient() {
+    timer.setSingleShot(true);
+    timer.setInterval(350);
+    connect(&timer, &QTimer::timeout, this, &CardsClient::save);
+}
+CardsClient::~CardsClient() { save(); }
+bool CardsClient::usable() const { return m_active && DeviceConfig::enabled("cards"); }
+void CardsClient::setActive(bool value) {
+    value = value && DeviceConfig::enabled("cards");
+    if (value == m_active)
+        return;
+    if (value) {
+        QSettings settings;
+        for (auto it = limits.begin(); it != limits.end(); ++it)
+            m_prefs[it.key()] = qBound(0, settings.value("cards/" + it.key(), 0).toInt(), it.value());
+    } else
+        save();
+    m_active = value;
+    emit changed();
+}
+void CardsClient::preference(const QString &key, int value) {
+    if (!usable() || value < 0 || value > limits.value(key, -1))
+        return;
+    m_prefs[key] = value;
+    QSettings().setValue("cards/" + key, value);
+    emit changed();
+}
+QString CardsClient::path(const QString &id) const {
+    return qEnvironmentVariable("THINKSMART_CARDS_DIR",
+                                QStandardPaths::writableLocation(QStandardPaths::AppDataLocation) +
+                                    "/cards") +
+           "/" + id + ".json";
+}
+void CardsClient::dirty() {
+    // A completed game is immutable. An initial blackjack can settle on the deal.
+    if (game.finished()) {
+        ++played;
+        if (game.won()) {
+            ++wins;
+            ++streak;
+        } else
+            streak = 0;
+    }
+    m_dirty = true;
+    timer.start();
+    emit changed();
+}
+void CardsClient::save() {
+    timer.stop();
+    if (!m_dirty || game.id.isEmpty())
+        return;
+    QJsonArray history;
+    for (const auto &m : moves)
+        history.append(QJsonArray::fromVariantList(list(m)));
+    QJsonObject data{{"version", 1},     {"game", game.id},  {"seed", game.seed}, {"variant", game.variant},
+                     {"moves", history}, {"played", played}, {"wins", wins},      {"streak", streak}};
+    auto bytes = QJsonDocument(data).toJson(QJsonDocument::Compact);
+    QSaveFile file(path(game.id));
+    if (!QDir().mkpath(QFileInfo(file.fileName()).absolutePath()) || !file.open(QIODevice::WriteOnly) ||
+        !file.setPermissions(QFile::ReadOwner | QFile::WriteOwner) || file.write(bytes) != bytes.size() ||
+        !file.commit()) {
+        m_problem = "Cannot save this game. Check storage and try again.";
+        emit changed();
+        return;
+    }
+    m_dirty = false;
+    if (!m_problem.isEmpty()) {
+        m_problem.clear();
+        emit changed();
+    }
+}
+// Replay only validated moves. Saves cannot inject arbitrary piles, scores or bot turns.
+bool CardsClient::restore(const QByteArray &data, const QString &id) {
+    auto o = QJsonDocument::fromJson(data).object();
+    Cards::Game restored;
+    if (o["version"].toInt() != 1 || o["game"] != id || !o["moves"].isArray() ||
+        o["moves"].toArray().size() > maxMoves || !restored.start(id, o["seed"].toInt(), o["variant"].toInt()))
+        return false;
+    played = o["played"].toInt(-1);
+    wins = o["wins"].toInt(-1);
+    streak = o["streak"].toInt(-1);
+    if (streak < 0 || wins < streak || played < wins || played > 100000000)
+        return false;
+    QList<Cards::Move> history;
+    for (auto entry : o["moves"].toArray()) {
+        Cards::Move m;
+        if (!entry.isArray() || entry.toArray().size() > 3)
+            return false;
+        for (auto v : entry.toArray()) {
+            int n = v.toInt(-3);
+            if (n < -2 || n > 103)
+                return false;
+            m.append(n);
+        }
+        if (!restored.play(m))
+            return false;
+        history.append(m);
+    }
+    game = restored;
+    moves = history;
+    return true;
+}
+void CardsClient::open(const QString &id) {
+    if (!usable() || !game.id.isEmpty() || !Cards::ids.contains(id))
+        return;
+    m_problem.clear();
+    played = wins = streak = 0;
+    QFile file(path(id));
+    if (file.exists()) {
+        if (!file.open(QIODevice::ReadOnly) || file.size() > 160000 || !restore(file.readAll(), id))
+            m_problem = "Unreadable save for " + id + ". The file has been preserved.";
+        emit changed();
+    } else {
+        game.id = id;
+        start(0, 1);
+    }
+}
+void CardsClient::menu() {
+    if (!usable())
+        return;
+    save();
+    if (m_dirty)
+        return;
+    game = {};
+    moves.clear();
+    undone.clear();
+    m_problem.clear();
+    emit changed();
+}
+void CardsClient::start(int seed, int variant) {
+    if (!usable() || game.id.isEmpty())
+        return;
+    auto id = game.id;
+    if (!seed)
+        seed = QRandomGenerator::global()->bounded(1, 1000000);
+    if (!game.start(id, seed, variant))
+        return;
+    moves.clear();
+    undone.clear();
+    dirty();
+}
+bool CardsClient::act(const QVariantList &input) {
+    if (!usable() || input.isEmpty() || input.size() > 3 || game.id.isEmpty())
+        return false;
+    if (moves.size() >= maxMoves) {
+        m_problem = "Move limit reached. Undo a move or start a new deal.";
+        emit changed();
+        return false;
+    }
+    Cards::Move m;
+    for (auto v : input) {
+        bool ok = false;
+        int c = v.toInt(&ok);
+        if (!ok || c < -2 || c > 103)
+            return false;
+        m.append(c);
+    }
+    if (!game.play(m))
+        return false;
+    moves.append(m);
+    undone.clear();
+    dirty();
+    return true;
+}
+void CardsClient::undo() {
+    if (!usable() || !game.patience() || game.finished() || moves.isEmpty())
+        return;
+    undone.append(moves.takeLast());
+    game.solo.deal(game.id, game.seed, game.variant);
+    for (const auto &m : moves)
+        game.solo.apply(m);
+    dirty();
+}
+void CardsClient::redo() {
+    if (!usable() || !game.patience() || undone.isEmpty())
+        return;
+    auto m = undone.takeLast();
+    if (game.play(m)) {
+        moves.append(m);
+        dirty();
+    }
+}
+QVariantList CardsClient::targets(int from, int at) const {
+    QVariantList result;
+    if (usable() && game.patience() && !game.finished())
+        for (int i = 0; i < 16; ++i)
+            if (game.solo.legal(from, at, i))
+                result.append(i);
+    return result;
+}
+QVariantList CardsClient::hint() const {
+    return usable() && game.patience() ? list(game.solo.hint()) : QVariantList{};
+}
+void CardsClient::finish() {
+    if (!usable() || !game.patience() || game.id == "spider")
+        return;
+    const auto before = moves.size();
+    while (!game.finished() && moves.size() < maxMoves) {
+        const auto m = game.solo.hint(true);
+        if (m.isEmpty() || !game.play(m))
+            break;
+        moves.append(m);
+    }
+    // Keep individual undo steps but redraw and save once for the entire run.
+    if (moves.size() != before) {
+        undone.clear();
+        dirty();
+    }
+}
+QJsonObject CardsClient::snapshot() const {
+    return {{"enabled", DeviceConfig::enabled("cards")},
+            {"active", m_active},
+            {"game", game.id},
+            {"error", m_problem}};
+}
+QVariantMap CardsClient::state() const {
+    QVariantMap s{{"id", game.id},
+                  {"seed", game.seed},
+                  {"variant", game.variant},
+                  {"solo", game.patience()},
+                  {"moves", moves.size()},
+                  {"redo", !undone.isEmpty()},
+                  {"finished", game.finished()},
+                  {"won", game.won()},
+                  {"wins", wins},
+                  {"played", played},
+                  {"streak", streak}};
+    if (game.id.isEmpty())
+        return s;
+    if (game.patience()) {
+        QVariantList piles, covered;
+        for (auto &p : game.solo.piles)
+            piles.append(QVariant(list(p)));
+        for (int n : game.solo.covered)
+            covered.append(n);
+        s["piles"] = piles;
+        s["covered"] = covered;
+        s["columns"] = game.solo.columns;
+        s["progress"] = game.solo.progress();
+    } else {
+        const auto &g = game.match;
+        s["phase"] = g.phase;
+        s["autoTurn"] = g.automatic();
+        s["turn"] = g.turn;
+        s["leader"] = g.leader;
+        s["round"] = g.round;
+        s["message"] = g.message;
+        s["points"] = list(g.points);
+        s["hand"] = list(g.hands[0]);
+        s["table"] = list(g.table);
+        s["taken"] = list(g.taken);
+        s["dealer"] = g.dealer;
+        if (game.id == "hearts") {
+            s["legal"] = list(g.phase == "pass"              ? g.hands[0]
+                              : g.phase == "play" && !g.turn ? g.legalHearts(0)
+                                                             : Cards::Hand{});
+            s["winner"] = g.winner();
+            s["broken"] = g.broken;
+        } else if (game.id == "cribbage") {
+            s["cut"] = g.phase == "discard" ? -1 : g.cut;
+            s["previous"] = list(g.previous);
+            s["legal"] = list(g.phase == "discard"          ? g.hands[0]
+                              : g.phase == "peg" && !g.turn ? g.legalCrib(0)
+                                                            : Cards::Hand{});
+            s["opponent"] = g.hands[1].size();
+            s["owners"] = list(g.playedBy);
+            int n = 0;
+            for (auto c : g.table)
+                n += Cards::pip(c);
+            s["count"] = n;
+        } else {
+            auto dealer = g.hands[1];
+            if (!game.finished())
+                dealer[1] = -1;
+            s["house"] = list(dealer);
+            s["total"] = Cards::blackjack(g.hands[0]);
+            s["houseTotal"] = game.finished() ? Cards::blackjack(dealer) : Cards::blackjack({dealer.first()});
+        }
+    }
+    return s;
+}

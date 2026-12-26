@@ -33,6 +33,7 @@ Do not flash firmware or start paid voice/microphone tests without my approval.
 | [Audiobooks](docs/AUDIOBOOKS.md) | Discover LibriVox books and resume listening |
 | [Bluetooth speaker](docs/MUSIC.md#bluetooth-speaker) | Play audio from a paired phone |
 | [Calls](docs/CALLS.md) | Make private audio and video calls |
+| [Cards](docs/CARDS.md) | Play six offline card games, including FreeCell, Hearts and Cribbage |
 | [Chess](docs/CHESS.md) | Play on a touch chessboard against a local engine |
 | [Energy / Victron VRM](docs/ENERGY.md) | View battery, solar and power readings |
 | [Games](docs/GAMES.md) | Launch games with a Bluetooth or USB controller |

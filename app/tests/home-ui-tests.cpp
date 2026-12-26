@@ -18,6 +18,7 @@
 #include <QFont>
 #include <QQuickItem>
 #include <QQmlApplicationEngine>
+#include "../cards/cardart.h"
 #include <QQmlContext>
 #include <QTemporaryDir>
 #include <QProcess>
@@ -246,6 +247,11 @@ exec sleep 20
         QJsonObject modules;
         if(publicScreenshots)
             for(const auto &id:{"bluetooth","calls","cast","jellyfin","vrm"})modules.insert(id,true);
+        if(QByteArray(QTest::currentTestFunction()).startsWith("cards")){
+            modules.insert("cards",true);
+            qputenv("THINKSMART_CARDS_DIR",directory.filePath("cards").toUtf8());
+            QDir(directory.filePath("cards")).removeRecursively();
+        }
         if(QByteArray(QTest::currentTestFunction()).startsWith("puzzles"))modules.insert("puzzles",true);
         qputenv("THINKSMART_PUZZLES_DIR",directory.filePath("puzzles").toUtf8());
         QDir(directory.filePath("puzzles")).removeRecursively();
@@ -311,6 +317,12 @@ exec sleep 20
             auto config=DashboardConfig::defaults(DeviceConfig::modules());auto pages=config.value("pages").toArray();
             pages.append(QJsonObject{{"id","games"},{"title","Games"},{"kind","widgets"},{"widgets",QJsonArray{"games"}}});config.insert("pages",pages);
             QString error;QVERIFY(DashboardConfig::write(config,error));DeviceConfig::reload();
+        }
+        if(QByteArray(QTest::currentTestFunction()).startsWith("cards")){
+            QJsonArray pages{QJsonObject{{"id","home"},{"title","Home"},{"kind","widgets"},{"widgets",QJsonArray{"chess","cards"}}}};
+            if(QByteArray(QTest::currentTestFunction())=="cardsFullPage")
+                pages.append(QJsonObject{{"id","table"},{"title","Cards"},{"kind","module"},{"module","cards"}});
+            QString error;QVERIFY(DashboardConfig::write({{"version",1},{"modules",QJsonObject{}},{"pages",pages}},error));DeviceConfig::reload();
         }
         if(QByteArray(QTest::currentTestFunction()).startsWith("application")){
             const QJsonArray pages{QJsonObject{{"id","home"},{"title","Home"},{"kind","widgets"},{"widgets",QJsonArray{"news","notes","chess"}}}};
@@ -386,6 +398,7 @@ exec sleep 20
         music=std::make_unique<MediaLibrary>("navidrome");video=std::make_unique<MediaLibrary>("jellyfin");media->setVideoLibrary(video.get());media->setMusicLibrary(music.get());
         for(auto library:{music.get(),video.get()})connect(library,&MediaLibrary::connectionSaved,media.get(),&Controller::restartDashboard);
         engine=std::make_unique<QQmlApplicationEngine>();
+        engine->addImageProvider("cards",new CardArt);
         engine->addImageProvider("jellyfin",new JellyfinImages(video->imageSettings()));
         connect(engine.get(),&QQmlApplicationEngine::warnings,this,[this](const QList<QQmlError> &errors){for(const auto &error:errors)warnings<<error.toString();});
         engine->rootContext()->setContextProperty("home",media.get());
@@ -469,6 +482,76 @@ exec sleep 20
             auto video=window->findChild<QObject*>("callVideo");QVERIFY(video);QVERIFY(!video->property("active").toBool());
         }
         QVERIFY(!media->calls()->busy());QVERIFY(!media->assistant()->active());click("callsBack");QTRY_COMPARE(window->property("selectedApp").toString(),QString(""));
+    }
+    void cardsFullPage(){
+        screen->wake();auto client=media->cards();QVERIFY(!client->active());
+        click("cardsTile");QTRY_VERIFY(client->active());QVERIFY(object("cardsFullPage"));
+        click("cardsChoice_hearts");client->start(42,1);
+        QVERIFY(client->act(client->state()["hand"].toList().mid(0,3)));
+        QVERIFY(client->state()["autoTurn"].toBool());screen->sleep();
+        QTRY_VERIFY(!client->active());QTest::qWait(900);
+        QCOMPARE(client->state()["moves"].toInt(),1);screen->wake();
+        QTRY_VERIFY(client->state()["moves"].toInt()>1);
+        click("homePageButton");QTRY_VERIFY(!client->active());
+    }
+    void cardsTouchAndLayout(){
+        screen->wake();click("cardsTile");
+        auto client=media->cards();QTRY_VERIFY(client->active());
+        const auto capture=qEnvironmentVariable("THINKSMART_CAPTURE_DIR");
+        for(const auto &size:{QSize(1280,800),QSize(800,1280)}){
+            window->resize(size);media->setTheme(size.width()==1280?"spring":"dusk");QTest::qWait(100);
+            auto shot=[&](QString name){
+                if(capture.isEmpty())return;
+                QDir().mkpath(capture);
+                QVERIFY(window->grabWindow().save(capture+QString("/cards-%1-%2.png").arg(name).arg(size.width())));
+            };
+            shot("picker");
+            for(const auto &id:Cards::ids){
+                click(("cardsChoice_"+id).toUtf8());QTRY_COMPARE(client->state()["id"].toString(),id);
+                client->start(id=="blackjack"?9:42,1);QTest::qWait(440);shot(id);
+                if(id=="cribbage"){
+                    QVERIFY(object("pegScore_0"));QCOMPARE(object("pegScore_0")->property("text").toString(),QString("You   0"));
+                }
+                if(id=="freecell"){
+                    click("cardsAwake");QTRY_VERIFY(screen->idleInhibited());
+                    click("playingCard_0_6");
+                    auto board=qobject_cast<QQuickItem*>(object("solitaireBoard"));QVERIFY(board);
+                    auto first=qobject_cast<QQuickItem*>(object("playingCard_0_6"));QVERIFY(first);
+                    auto cell=board->mapToScene(QPointF(first->x()+first->width()/2,45)).toPoint();
+                    QTest::mouseClick(window,Qt::LeftButton,Qt::NoModifier,cell);
+                    QTRY_COMPARE(client->state()["moves"].toInt(),1);
+                    click("cardsUndo");QCOMPARE(client->state()["moves"].toInt(),0);
+                    click("cardsHint");click("cardsAwake");QTRY_VERIFY(!screen->idleInhibited());
+                    click("cardsNew");QTest::qWait(100);shot("deal");click("cardsDeal");
+                    QTRY_COMPARE(client->state()["moves"].toInt(),0);
+                    client->start(42,1);QTest::qWait(80);
+                    QTest::mousePress(window,Qt::LeftButton,Qt::NoModifier,first->mapToScene(QPointF(20,40)).toPoint());
+                    QTest::mouseMove(window,cell,30);
+                    QTest::mouseRelease(window,Qt::LeftButton,Qt::NoModifier,cell);
+                    QTRY_COMPARE(client->state()["moves"].toInt(),1);
+                }
+                if(id=="hearts" || id=="cribbage"){
+                    for(int i=0;i<(id=="hearts"?3:2);++i){
+                        auto card=qobject_cast<QQuickItem*>(object(("handCard_"+QString::number(i)).toUtf8()));
+                        QVERIFY(card);QTest::mouseClick(window,Qt::LeftButton,Qt::NoModifier,card->mapToScene(QPointF(22,42)).toPoint());
+                    }
+                    click("cardsPass");QTRY_COMPARE(client->state()["moves"].toInt(),1);
+                    QTRY_VERIFY_WITH_TIMEOUT(!client->state()["autoTurn"].toBool(),6000);
+                    QTest::qWait(240);shot(id+"-play");
+                    const auto hand=client->state()["hand"].toList(),legal=client->state()["legal"].toList();
+                    QVERIFY(!legal.isEmpty());int index=hand.indexOf(legal.first());QVERIFY(index>=0);
+                    auto card=qobject_cast<QQuickItem*>(object(("handCard_"+QString::number(index)).toUtf8()));
+                    QVERIFY(card);auto previous=client->state()["moves"].toInt();
+                    QTest::mouseClick(window,Qt::LeftButton,Qt::NoModifier,card->mapToScene(QPointF(20,50)).toPoint());
+                    QTRY_COMPARE(client->state()["moves"].toInt(),previous+1);
+                }
+                if(id=="blackjack"&&!client->state()["finished"].toBool()){
+                    click("blackjack_0");QVERIFY(client->state()["finished"].toBool());
+                }
+                click("cardsBack");QTRY_VERIFY(client->state()["id"].toString().isEmpty());QTest::qWait(70);
+            }
+        }
+        click("cardsBack");QTRY_VERIFY(!client->active());
     }
     void puzzlesTouchAndLayout(){
         screen->wake();media->openApplication("puzzles");QTRY_COMPARE(window->property("selectedApp").toString(),QString("puzzles"));
@@ -937,7 +1020,7 @@ exec sleep 20
         const auto tools=(live?session.value("delegation").toObject().value("responses").toObject():session).value("tools").toArray();QJsonObject opener;
         for(const auto &t:tools)if(t.toObject().value("name")=="open_application")opener=t.toObject();
         const auto applications=opener.value("parameters").toObject().value("properties").toObject().value("application").toObject().value("enum").toArray();
-        QVERIFY(applications.contains("chess"));QVERIFY(!applications.contains("recipes"));
+        QVERIFY(applications.contains("chess"));QVERIFY(!applications.contains("recipes"));QVERIFY(!applications.contains("cards"));
         const QJsonObject item{{"type","function_call"},{"name","open_application"},{"call_id","open-chess"},{"arguments","{\"application\":\"chess\"}"}};
         if(live){
             auto nested=[&](QJsonObject e){send({{"type","response.event"},{"delegation_id","app"},{"event",e}});};
@@ -1323,6 +1406,7 @@ exec sleep 20
         for(const auto &name:DeviceConfig::names())QCOMPARE(media->modules().value(name).toBool(),enabledModules.contains(name));
         const auto actions=media->toolRequest({{"action","system.capabilities"}}).value("actions").toArray();
         for(const auto &action:actions)QVERIFY(DeviceConfig::actionEnabled(action.toObject().value("action").toString()));
+        if(!enabledModules.contains("cards"))QVERIFY(!media->openApplication("cards"));
         if(!enabledModules.contains("radio"))QVERIFY(!media->toolRequest({{"action","radio.play"},{"id","radio4"}}).value("ok").toBool());
         if(!enabledModules.contains("weather"))QVERIFY(!media->toolRequest({{"action","weather.refresh"}}).value("ok").toBool());
         if(!enabledModules.contains("assistant")){media->assistant()->setEnabled(true);QVERIFY(!media->assistant()->enabled());QVERIFY(!media->assistant()->configured());}

@@ -8,7 +8,7 @@ from pathlib import Path
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 from local_paths import private_dir
 
-MODULES = ('assistant', 'radio', 'weather', 'news', 'chess', 'notes', 'bluetooth', 'vrm', 'navidrome', 'jellyfin', 'iptv', 'markets', 'audiobooks', 'tvarchive', 'recipes', 'calls', 'cast', 'games', 'puzzles')
+MODULES = ('assistant', 'radio', 'weather', 'news', 'chess', 'notes', 'bluetooth', 'vrm', 'navidrome', 'jellyfin', 'iptv', 'markets', 'audiobooks', 'tvarchive', 'recipes', 'calls', 'cast', 'games', 'cards', 'puzzles')
 
 
 def validate(config):
@@ -60,7 +60,7 @@ def main():
             json.dump(config, output, indent=2)
             output.write('\n')
         os.chmod(args.output, 0o600)
-    print('Validated device configuration. Enabled modules: ' + ', '.join(name for name in MODULES if modules.get(name, name not in {"iptv", "markets", "audiobooks", "tvarchive", "recipes", "calls", "cast", "games", "puzzles"})))
+    print('Validated device configuration. Enabled modules: ' + ', '.join(name for name in MODULES if modules.get(name, name not in {"iptv", "markets", "audiobooks", "tvarchive", "recipes", "calls", "cast", "games", "cards", "puzzles"})))
 
 
 if __name__ == '__main__':

@@ -10,7 +10,7 @@ Saved credentials and data are preserved. **Apply & restart** commits the draft;
 **Cancel changes** discards it. See [the guided flow](PAGES-AND-MODULES.md).
 
 Widget pages hold up to six cards (three columns in landscape, two in portrait).
-Cards retain their size on sparse pages. News, Notes, Chess, Puzzles, Markets, Recipes and
+Widgets retain their size on sparse pages. Cards, News, Notes, Chess, Puzzles, Markets, Recipes and
 IPTV offer widgets and full-page views; other media widgets open full browsers.
 Home always remains editable. Removing just a card/page leaves its integration
 active; removing the application disables it. Bluetooth and Navidrome share the
@@ -32,6 +32,7 @@ module registrations.
 | --- | --- | --- |
 | `assistant` | Voice settings/conversations, local wake word and orb | OpenAI credentials; optional audio/wake setup in [VOICE.md](VOICE.md) |
 | `calls` | Private audio/video calls, local camera preview, compact contacts, fullscreen controls and ringing/video settings | [Calling guide](CALLS.md); Baresip, Tailscale peer configuration and optional upstream camera stack; off by default |
+| `cards` | Touch card games with local opponents and saved progress | [Cards guide](CARDS.md) · offline, off by default |
 | `puzzles` | Native number, word and logic games, with independent saved progress | [Puzzles guide](PUZZLES.md); offline, no keyboard/controller or additional packages; off by default |
 | `games` | Controller game launcher, recently played, Bluetooth pairing and input testing | [Games guide](GAMES.md); optional SDL2 game packages; off by default |
 | `cast` | Phone screen mirroring, fullscreen video and automatic Wi-Fi restoration | [Miracast guide](MIRACAST.md); optional MiracleCast receiver and P2P Wi-Fi; off by default |

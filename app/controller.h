@@ -20,6 +20,7 @@
 #include "cast.h"
 #include "games.h"
 #include "puzzles.h"
+#include "cards/cardsclient.h"
 #include <QObject>
 #include <QProcess>
 #include <QLocalSocket>
@@ -42,6 +43,7 @@ class Controller:public QObject {
     Q_PROPERTY(CallsClient *calls READ calls CONSTANT)
     Q_PROPERTY(ScreenCast *cast READ cast CONSTANT)
     Q_PROPERTY(GamesClient *games READ games CONSTANT)
+    Q_PROPERTY(CardsClient *cards READ cards CONSTANT)
     Q_PROPERTY(PuzzlesClient *puzzles READ puzzles CONSTANT)
     Q_PROPERTY(SystemStats *systemStats READ systemStats CONSTANT)
     Q_PROPERTY(QString themeName READ themeName NOTIFY themeChanged)
@@ -120,6 +122,7 @@ public:
     CallsClient *calls(){return &m_calls;}
     ScreenCast *cast(){return &m_cast;}
     GamesClient *games(){return &m_games;}
+    CardsClient *cards(){return &m_cards;}
     PuzzlesClient *puzzles(){return &m_puzzles;}
     SystemStats *systemStats(){return &m_systemStats;}
     AudioLab *audioLab(){return &m_audioLab;}
@@ -182,6 +185,7 @@ private:
     CallsClient m_calls;
     ScreenCast m_cast;
     GamesClient m_games;
+    CardsClient m_cards;
     PuzzlesClient m_puzzles;
     QTimer m_gamesHandoff,m_gamesActivity,m_gameExitHold;
     QSet<int> m_gameVolumeKeys;

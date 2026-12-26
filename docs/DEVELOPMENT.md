@@ -51,6 +51,7 @@ names to that executable. Use the same offscreen/software environment.
 | IPTV and chess | `iptv-tests`, `chess-tests` and relevant UI cases |
 | Calls | `calls-tests`, `layout-tests`, Calls UI cases and `python3 tools/test-calls-firewall.py` |
 | Screen Cast | `cast-tests`, `layout-tests`, Cast UI cases and `python3 tools/test-cast.py` |
+| Cards | `cards-tests`, `layout-tests` and `cards*` in `home-ui-tests` |
 | Games | `games-tests`, Games UI cases and `python3 tools/test-games.py` in the Games builder |
 | Puzzles | Tests in the section below, plus relevant touch UI cases |
 | Wi-Fi and keyboard | `network-tests`, Wi-Fi UI cases; `thinksmart-keyboard-check` for a device probe |

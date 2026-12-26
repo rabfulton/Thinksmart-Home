@@ -13,6 +13,7 @@ public:
         {"radio","Radio","Favourites and worldwide internet stations","radio",{},"radio."},
         {"weather","Weather","Local weather and forecasts","weather",{},"weather."},
         {"news","News","World, finance and Hacker News","news","news",{}},
+        {"cards","Cards","Six offline card games with touch controls","cards","cards",{},false},
         {"puzzles","Puzzles","Offline number, word and logic games with saved progress","puzzles","puzzles",{},false},
         {"chess","Chess","Local chess game and engine","chess","chess",{}},
         {"notes","Notes","Notes, dictation and personal actions","notes","notes","notes."},

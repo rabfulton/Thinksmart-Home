@@ -14,6 +14,7 @@
 #include <QGuiApplication>
 #include <QCoreApplication>
 #include <QQmlApplicationEngine>
+#include "cards/cardart.h"
 #include <QQmlContext>
 #include <QLockFile>
 #include <QDir>
@@ -78,6 +79,7 @@ int main(int argc,char **argv) {
     QObject::connect(&controller,&Controller::advanceRequested,&music,&MediaLibrary::advance);
     QObject::connect(&controller,&Controller::replayRequested,&video,[&video](const QString &source){if(source=="jellyfin")video.replay();});
     QQmlApplicationEngine engine;
+    engine.addImageProvider("cards",new CardArt);
     engine.addImageProvider("jellyfin",new JellyfinImages(video.imageSettings()));
     engine.rootContext()->setContextProperty("home",&controller);
     engine.rootContext()->setContextProperty("weather",&weather);

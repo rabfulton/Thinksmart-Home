@@ -1,0 +1,61 @@
+#pragma once
+#include <QList>
+#include <QStringList>
+#include <array>
+
+namespace Cards {
+using Hand = QList<int>;
+using Move = QList<int>;
+inline int suit(int c) { return c / 13; } // Clubs, diamonds, hearts, spades
+inline int rank(int c) { return c % 13 + 1; }
+inline int pip(int c) { return qMin(rank(c), 10); }
+inline bool red(int c) { return suit(c) == 1 || suit(c) == 2; }
+inline const QStringList ids{"freecell", "hearts", "klondike", "spider", "blackjack", "cribbage"};
+Hand deck(quint32 seed, int spiderSuits = 0);
+int countHand(Hand hand, int cut, bool crib = false);
+int countPlay(const Hand &run, int next);
+int blackjack(const Hand &cards);
+
+struct Solitaire {
+    // Tableau 0–9, stock and waste 10–11 (FreeCell reserves 8–11), foundations 12–15.
+    std::array<Hand, 16> piles;
+    std::array<int, 10> covered{};
+    int columns = 8, draw = 1;
+    void deal(const QString &id, quint32 seed, int variant);
+    bool legal(int from, int at, int to) const;
+    bool apply(const Move &move);
+    Move hint(bool finish = false) const;
+    bool won() const;
+    int progress() const;
+};
+
+struct Match {
+    Hand hands[4], table, points{0, 0, 0, 0}, taken{0, 0, 0, 0};
+    Hand kept[2], crib, previous{0, 0}, playedBy;
+    QString phase, message;
+    int turn = 0, round = 0, leader = 0, cut = -1, dealer = 1, last = -1, go = -1, stake = 1;
+    bool broken = false;
+    void deal(const QString &id, quint32 seed);
+    bool hearts(const Move &move, bool easy);
+    Hand legalHearts(int player) const;
+    int winner() const;
+    bool cribbage(const Move &move, bool easy);
+    Hand legalCrib(int player) const;
+    void award(int player, int value);
+    bool twentyOne(const Move &move);
+    void settle();
+    bool automatic() const;
+};
+
+struct Game {
+    QString id;
+    int seed = 0, variant = 1;
+    Solitaire solo;
+    Match match;
+    bool patience() const { return id == "freecell" || id == "klondike" || id == "spider"; }
+    bool finished() const { return patience() ? solo.won() : match.phase == "over"; }
+    bool won() const;
+    bool start(const QString &game, int number, int option);
+    bool play(const Move &move);
+};
+} // namespace Cards
