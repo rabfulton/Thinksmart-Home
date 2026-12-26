@@ -33,7 +33,7 @@ Do not flash firmware or start paid voice/microphone tests without my approval.
 | [Audiobooks](docs/AUDIOBOOKS.md) | Discover LibriVox books and resume listening |
 | [Bluetooth speaker](docs/MUSIC.md#bluetooth-speaker) | Play audio from a paired phone |
 | [Calls](docs/CALLS.md) | Make private audio and video calls |
-| [Cards](docs/CARDS.md) | Play six offline card games, including FreeCell, Hearts and Cribbage |
+| [Cards](docs/CARDS.md) | Play six offline touchscreen games including FreeCell, Hearts and Cribbage |
 | [Chess](docs/CHESS.md) | Play on a touch chessboard against a local engine |
 | [Energy / Victron VRM](docs/ENERGY.md) | View battery, solar and power readings |
 | [Games](docs/GAMES.md) | Launch games with a Bluetooth or USB controller |
@@ -74,6 +74,10 @@ modularity, low dependency and resource use, and user privacy. Read
 | Chess | Net puzzle |
 | --- | --- |
 | ![Chess](docs/screenshots/chess.png) | ![Net logic puzzle](docs/screenshots/puzzles-net.png) |
+
+| [Cards](docs/CARDS.md) | [FreeCell](docs/CARDS.md#try-freecell-deal-42) |
+| --- | --- |
+| ![Choose one of six card games](docs/screenshots/cards.png) | ![FreeCell in full screen](docs/screenshots/cards-freecell.png) |
 
 | Recipes | Markets |
 | --- | --- |

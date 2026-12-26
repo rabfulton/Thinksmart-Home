@@ -1,19 +1,33 @@
 # Cards
 
-In **Settings → Pages & modules → Add application**, select **Cards** and
-choose an existing widget page with a free slot or a full page. Apply and
-restart. All six games use the touchscreen and run offline. They need no
-controller, account or additional packages.
+All six games run offline in portrait or landscape. You only need the touchscreen.
+
+Cards is off by default. Go to **Settings → Pages & modules → Add application**
+and select **Cards**. Choose a widget on a page with a free slot or give Cards
+its own page. Tap **Apply & restart**.
 
 | Game picker | FreeCell |
 | --- | --- |
 | ![Six card games](screenshots/cards.png) | ![FreeCell deal 42](screenshots/cards-freecell.png) |
 
-Choose a game to start or resume in full screen. **Back** returns to the
-picker and brings back the dashboard tabs. Tap **?**
-for the rules and your results, the lock to keep the display awake during
-play, or the gear to change the table, card backs and four-colour suits.
-**New…** lets you change the rules before replacing a game.
+Choose a game to play in full screen. Tap **Back** to save, return to the
+picker and bring back the dashboard tabs. Each game has its own save on this
+device. Choose the same game again to pick up where you left off.
+
+Tap **?** for the rules and your results, the lock to keep the display awake
+during play, or the gear to change the table, card backs and four-colour suits.
+
+## Try FreeCell deal 42
+
+1. Open **FreeCell**, tap **New…**, enter **42** and tap **Deal**. This
+   replaces your current FreeCell game with the layout shown above.
+2. Tap the **6♠** at the bottom of the first column. The green outlines show
+   legal destinations. Tap anywhere in the fourth column to put it on the **7♦**.
+3. Tap **Undo** and try the same move by dragging the **6♠**. Lift your
+   finger when the fourth column turns gold. If you miss and the card stays
+   selected, tap the highlighted column to finish the move.
+
+## Choose a game
 
 | Game | How to play |
 | --- | --- |
@@ -24,20 +38,24 @@ play, or the gear to change the table, card backs and four-colour suits.
 | Blackjack | Hit, stand or double down against a dealer who stands on soft 17. Each hand uses practice points. |
 | Cribbage | Choose two discards, peg up to 31 and count hands and crib. Race one local opponent to 121. |
 
-In solitaire, drag a card or run, or tap the source and then a highlighted
-destination. While dragging, the gold outline shows where the card will land.
-If you miss, tap a highlighted pile to complete the move. Tap a selected
-card again to send it home when possible.
+### Solitaire controls
 
-**Hint** suggests a legal move. **Auto** moves safe cards home
-in FreeCell and Klondike. Undo and redo are available during play. Under
-**New…**, enter a deal number from 1 to 999999 or use ↻ to replay the current
-deal. Use the same game and rule settings on another device to play the same
-deal. Deal numbers are specific to ThinkSmart Home.
+In FreeCell, Klondike and Spider, tap a card and then a highlighted pile,
+or drag the card until the destination turns gold. To move a run, start
+with its highest card. Use **Hint** to see a suggested move, or **Undo** and
+**Redo** to revisit moves. In FreeCell and Klondike, tap a selected card
+again to send it home when possible. **Auto** sends safe cards home.
 
-Hearts and Cribbage offer Easy and Standard opponents under **New…**.
-Only legal cards can be played. Opponents pause when you leave the game
-or turn off the screen.
+To replay a deal, choose **New… → ↻ → Deal**. To play the same layout on
+another ThinkSmart, use the same game, rules and deal number (1–999999).
+The number reproduces the starting layout. Your moves stay on this device.
+
+### Hearts and Cribbage
+
+Choose **Easy** or **Standard** under **New…**. When passing or discarding,
+tap a raised card to deselect it before choosing **Pass cards** or **To crib**.
+During play, tap a legal card to play it immediately. Opponents pause when
+you leave the game or turn off the screen.
 
 ## Backup and recovery
 
