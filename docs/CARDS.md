@@ -14,8 +14,13 @@ Choose a game to play in full screen. Tap **Back** to save, return to the
 picker and bring back the dashboard tabs. Each game has its own save on this
 device. Choose the same game again to pick up where you left off.
 
-Tap **?** for the rules and your results, the lock to keep the display awake
-during play, or the gear to change the table, card backs and four-colour suits.
+Tap **?** during a game to open its full-screen guide. Pick a topic or use
+**Next** to work through the rules. Try the example in each chapter and
+tap an answer for an explanation. Practice leaves your hand and scores
+alone. **Back to game** resumes play, including any waiting opponents.
+
+The lock keeps the display awake during play. The gear lets you change
+the table, card backs and four-colour suits.
 
 ## Try FreeCell deal 42
 

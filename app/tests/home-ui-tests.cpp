@@ -496,6 +496,76 @@ exec sleep 20
         click("cardsBack");QTRY_VERIFY(object("systemTopBar")->property("visible").toBool());
         click("homePageButton");QTRY_VERIFY(!client->active());
     }
+    void cardsTutorials(){
+        screen->wake();click("cardsTile");
+        auto client=media->cards();QTRY_VERIFY(client->active());
+        const auto capture=qEnvironmentVariable("THINKSMART_CAPTURE_DIR");
+        auto item=[&](const char *name){return qobject_cast<QQuickItem*>(object(name));};
+        for(const QSize size:{QSize(1280,800),QSize(800,1280)}){
+            window->resize(size);media->setTheme(size.width()==1280?"spring":"dusk");QTest::qWait(100);
+            for(const auto &id:Cards::ids){
+                click(("cardsChoice_"+id).toUtf8());
+                client->start(id=="blackjack"?9:42,id=="klondike"?3:id=="spider"?4:1);
+                QTest::qWait(120);
+                if(id=="hearts"){
+                    QVERIFY(client->act(client->state()["hand"].toList().mid(0,3)));
+                    QVERIFY(client->state()["autoTurn"].toBool());
+                }
+                if(id=="freecell")click("playingCard_0_6");
+                const auto before=client->state();
+                click("cardsHelp");
+                auto guide=object("cardsRules");QVERIFY(guide);
+                QTRY_VERIFY(guide->property("visible").toBool());
+                QTRY_VERIFY(item("guidePractice"));
+                QCOMPARE(guide->property("width").toInt(),size.width());
+                QCOMPARE(guide->property("height").toInt(),size.height());
+                const int steps=guide->property("stepCount").toInt();
+                QVERIFY(steps>=4);
+                if(id=="hearts")QTest::qWait(950);
+                for(int i=0;i<steps;++i){
+                    QTest::qWait(60);
+                    QCOMPARE(guide->property("step").toInt(),i);
+                    QCOMPARE(guide->property("answer").toInt(),-1);
+                    const auto context=QString("%1 %2 chapter %3").arg(id).arg(size.width()).arg(i+1).toUtf8();
+                    auto body=item("guideBody");QVERIFY(body);
+                    QVERIFY2(body->property("contentHeight").toReal()<=body->height()+1,context);
+                    for(auto name:{"guideHeading","guideNext","guideResume","guideAnswer_0","guideAnswer_1","guidePractice"}){
+                        auto control=item(name);QVERIFY2(control && control->isVisible(),name);
+                        auto rect=control->mapRectToScene(control->boundingRect());
+                        QVERIFY2(QRectF(QPointF(),size).contains(rect),context);
+                        if(control->inherits("QQuickAbstractButton"))QVERIFY2(control->height()>=48,context);
+                    }
+                    auto shot=[&](QString suffix){
+                        if(capture.isEmpty())return;
+                        QDir().mkpath(capture);
+                        QVERIFY(window->grabWindow().save(capture+QString("/guide-%1-%2-%3%4.png").arg(id).arg(size.width()).arg(i).arg(suffix)));
+                    };
+                    if(i==0)shot("");
+                    click("guideAnswer_0");QCOMPARE(guide->property("answer").toInt(),0);
+                    auto feedback=item("guideFeedback");QVERIFY(feedback);
+                    auto first=feedback->property("text").toString();QVERIFY(!first.isEmpty());
+                    click("guideAnswer_1");QCOMPARE(guide->property("answer").toInt(),1);
+                    QTest::qWait(40);
+                    QVERIFY(first!=feedback->property("text").toString());
+                    QVERIFY2(feedback->property("contentHeight").toReal()<=feedback->height()+1,context);
+                    shot("-answer");
+                    QCOMPARE(client->state(),before);
+                    if(i+1<steps)click("guideNext");
+                }
+                click("guidePrev");QCOMPARE(guide->property("step").toInt(),steps-2);
+                click("guideChapter_0");QCOMPARE(guide->property("step").toInt(),0);
+                click(("guideChapter_"+QString::number(steps-1)).toUtf8());
+                click("guideNext");QTRY_VERIFY(!guide->property("visible").toBool());
+                QCOMPARE(client->state(),before);
+                if(id=="freecell"){
+                    QVERIFY(item("playingCard_0_6")->property("selected").toBool());
+                    click("cardsHelp");QTRY_COMPARE(guide->property("step").toInt(),0);
+                    click("guideResume");QTRY_VERIFY(!guide->property("visible").toBool());
+                }
+                click("cardsBack");QTRY_VERIFY(client->state()["id"].toString().isEmpty());
+            }
+        }
+    }
     void cardsFoundationRefresh(){
         screen->wake();click("cardsTile");
         auto client=media->cards();QTRY_VERIFY(client->active());click("cardsChoice_freecell");

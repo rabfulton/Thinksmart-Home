@@ -13,12 +13,12 @@ Rectangle {
     readonly property string game: stateData.id
     readonly property bool wide: width > height
     readonly property var choices: [
-        ["freecell","FreeCell","Four free cells", [25, 11, 39], "Build each suit from ace to king in the four foundations. Stack alternating colours in descending order. Any card can fill a gap. Each free cell holds one card. A stack can move only if the spare cells and columns would let you move its cards one by one."],
-        ["hearts","Hearts","Three local rivals", [50, 37, 26], "Pass three cards left, right, then across. Keep the fourth hand. The two of clubs leads. Follow suit if possible. Avoid points on the first trick and lead hearts only after one has been played, unless forced. Each heart costs 1 and the queen of spades costs 13. Take all 26 to give them to everyone else. Lowest score wins when anyone reaches 100."],
-        ["klondike","Klondike","Draw one or three", [12, 24, 10], "Build up from aces by suit. Stack alternating colours down the columns, moving kings into gaps. Tap the deck to draw, or tap the empty deck to turn the waste over. Only the top waste card can move."],
-        ["spider","Spider","One, two or four suits", [49, 50, 51], "Stack down in rank regardless of suit. Move a run together only when it is all one suit. A complete king-to-ace suit clears automatically. Fill every column before dealing another row. Clear eight runs to win."],
-        ["blackjack","Blackjack","Play the dealer", [23, -1, 39], "Get closer to 21 than the dealer without going over. Aces count as 1 or 11, pictures as 10. Hit draws a card. Stand finishes your turn. Double takes one card for twice the stake. The dealer stands on all 17s. A natural pays 3 to 2. Ties push. Scores use practice points."],
-        ["cribbage","Cribbage","Race to 121", [4, 43, 36], "Give two cards to the dealer’s crib. A jack cut gives the dealer 2. Take turns playing up to 31, saying Go when stuck. Score 2 for 15 or 31, 2, 6 or 12 for matching ranks, the length of a run, and 1 for last card below 31. Then count non-dealer, dealer and crib with the starter. Fifteens and pairs score 2, runs score their length, flushes score 4 or 5 (crib needs 5), and a jack matching the cut suit scores 1. First to 121 wins."]
+        ["freecell","FreeCell","Four free cells", [25, 11, 39]],
+        ["hearts","Hearts","Three local rivals", [50, 37, 26]],
+        ["klondike","Klondike","Draw one or three", [12, 24, 10]],
+        ["spider","Spider","One, two or four suits", [49, 50, 51]],
+        ["blackjack","Blackjack","Play the dealer", [23, -1, 39]],
+        ["cribbage","Cribbage","Race to 121", [4, 43, 36]]
     ]
     readonly property var info: choices.find(v => v[0] === game) || []
     readonly property var greens: ["#125c49","#224e70","#763448"]
@@ -57,7 +57,7 @@ Rectangle {
                 onClicked: page.client.preference("awake",selected ? 0 : 1)
             }
             UiButton {
-                visible: !!page.game; objectName: "cardsHelp"; text: "?"; description: "Rules"; implicitHeight: 56
+                visible: !!page.game; objectName: "cardsHelp"; text: "?"; description: "Rules and examples"; implicitHeight: 56
                 onClicked: help.open()
             }
             UiButton {
@@ -136,16 +136,11 @@ Rectangle {
         background: Rectangle { color: Theme.surface; border.color: Theme.border; radius: 22 }
     }
     component LabelText: Text { font.pixelSize: 20; color: Theme.ink; wrapMode: Text.WordWrap; Layout.fillWidth: true }
-    Sheet {
-        id: help; objectName: "cardsRules"
-        contentItem: ColumnLayout {
-            spacing: 18
-            LabelText { text: page.info[1] || ""; font.pixelSize: 28; font.bold: true }
-            LabelText { text: page.info[4] || ""; lineHeight: 1.18 }
-            LabelText { visible: page.stateData.solo; text: "Tap a card and a highlighted pile, or drag until the pile turns gold. Tap a selected card again to send it home if possible. Hint shows a legal move." }
-            LabelText { color: Theme.accent; text: page.stateData.played+" completed    ·    "+page.stateData.wins+" won    ·    "+page.stateData.streak+" win streak" }
-            UiButton { text: "Close"; onClicked: help.close(); Layout.alignment: Qt.AlignRight }
-        }
+    CardGuide {
+        id: help
+        gameTitle: page.info[1] || ""
+        gameState: page.stateData
+        felt: page.felt
     }
     Sheet {
         id: settings
