@@ -4,7 +4,7 @@ A native Debian/Qt dashboard for the **Lenovo ThinkSmart View**: voice assistant
 radio, music, video, calls, weather, news, energy monitoring and games. Choose
 which modules run and arrange their widgets or full-page views in either orientation.
 
-![ThinkSmart Home on a ThinkSmart View](docs/screenshots/thinksmart-home-hero.png)
+![ThinkSmart View displaying the Sheila voice assistant on a kitchen counter, with icons for voice, media, news, weather and games](docs/screenshots/thinksmart-home-hero.png)
 
 *AI-generated product illustration with a demo screen. Screenshots below use demonstration data.*
 
@@ -67,21 +67,21 @@ modularity, low dependency and resource use, and user privacy. Read
 
 ## Screenshots
 
-| Voice assistant | News |
+| [Home screen](docs/PAGES-AND-MODULES.md) | [Voice assistant](docs/VOICE.md) |
 | --- | --- |
-| ![Voice assistant](docs/screenshots/assistant.png) | ![News feeds](docs/screenshots/news.png) |
+| ![Home screen with tiles for Sheila, weather, energy, radio, music and video](docs/screenshots/home-landscape.png) | ![Sheila voice assistant](docs/screenshots/assistant.png) |
 
-| Chess | Net puzzle |
+| [News](docs/NEWS.md) | [Markets](docs/MARKETS.md) |
 | --- | --- |
-| ![Chess](docs/screenshots/chess.png) | ![Net logic puzzle](docs/screenshots/puzzles-net.png) |
+| ![News feeds](docs/screenshots/news.png) | ![Markets](docs/screenshots/markets.png) |
 
-| [Cards](docs/CARDS.md) | [FreeCell](docs/CARDS.md#try-freecell-deal-42) |
+| [Recipes](docs/RECIPES.md) | [Chess](docs/CHESS.md) |
 | --- | --- |
-| ![Choose one of six card games](docs/screenshots/cards.png) | ![FreeCell in full screen](docs/screenshots/cards-freecell.png) |
+| ![Recipes](docs/screenshots/recipes.png) | ![Chess](docs/screenshots/chess.png) |
 
-| Recipes | Markets |
+| [Net puzzle](docs/PUZZLES.md) | [FreeCell](docs/CARDS.md#try-freecell-deal-42) |
 | --- | --- |
-| ![Recipes](docs/screenshots/recipes.png) | ![Markets](docs/screenshots/markets.png) |
+| ![Net logic puzzle](docs/screenshots/puzzles-net.png) | ![FreeCell in full screen](docs/screenshots/cards-freecell.png) |
 
 Original code is [MIT](LICENSE). Imported material and linked dependencies retain
 their own terms; see [Third-party notices](THIRD_PARTY.md). Firmware, credentials,
