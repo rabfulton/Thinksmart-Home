@@ -24,8 +24,19 @@ Popup {
     readonly property bool ready: row !== null
     readonly property int actionCount: row?.scores.length ?? 0
     readonly property var actions: ["Stand", "Hit", "Double"]
-    readonly property bool review: !!game.finished
-    readonly property bool multiple: review && game.moves>1
+    property string mode: "hint"
+    readonly property bool review: mode !== "hint"
+    readonly property bool multiple: mode === "review" && game.moves>1
+    readonly property bool revealed: ready && (mode !== "retry" || row.choice >= 0)
+
+    function show(kind) {
+        mode = kind
+        open()
+    }
+    function correct(result) {
+        row = result
+        show("correction")
+    }
 
     function load(i) {
         row = null
@@ -37,6 +48,7 @@ Popup {
     }
     function explain() {
         if (!row)return "Comparing the available plays…"
+        if (!revealed)return "Try the same decision again. The cards and your score stay unchanged."
         const best = row.best
         const value = row.scores[best]
         const choice = row.choice
@@ -62,7 +74,10 @@ Popup {
         const edge = gain<0.05 ? "under 0.1" : gain.toFixed(1)
         return context+" "+actions[best]+" beats "+actions[other]+" by "+edge+" points per 100 hands."
     }
-    onAboutToShow: load(review ? 0 : game.moves)
+    onAboutToShow: {
+        if (mode === "retry")client.retryMistake()
+        else if (mode !== "correction")load(review ? 0 : game.moves)
+    }
     onClosed: row = null
     Connections {
         target: coach.client
@@ -107,13 +122,16 @@ Popup {
             Layout.fillWidth: true
             Text {
                 Layout.fillWidth: true
-                text: coach.review ? "Hand review" : "Blackjack hint"
+                text: coach.mode==="retry" ? "Retry last miss" : coach.mode==="correction" ? "Better play"
+                      : coach.review ? "Hand review" : "Blackjack hint"
                 font.pixelSize: 30
                 font.bold: true
                 color: Theme.ink
             }
             Text {
-                text: coach.review ? "Decision "+(coach.decision+1)+" of "+coach.game.moves : "Practice points"
+                text: coach.mode==="review" ? "Decision "+(coach.decision+1)+" of "+coach.game.moves
+                      : coach.mode==="correction" ? (coach.game.training?.lastAssisted ? "Hint used" : "Streak reset")
+                      : "Unscored practice"
                 font.pixelSize: 19
                 color: Theme.muted
             }
@@ -134,11 +152,12 @@ Popup {
             font.pixelSize: 25
             font.bold: true
             color: Theme.accent
-            text: !coach.ready ? "Thinking…" : "Best play   ·   "+coach.actions[coach.row.best]
+            text: !coach.ready ? "Thinking…" : !coach.revealed ? "What would you play?"
+                : "Best play   ·   "+coach.actions[coach.row.best]
                 +(coach.review ? "      You chose   ·   "+coach.actions[coach.row.choice] : "")
         }
         LabelText {
-            text: "Average net points per 100 hands from here"
+            text: coach.revealed ? "Average net points per 100 hands from here" : "Choose a play to see the comparison"
             font.pixelSize: 18
             color: Theme.muted
         }
@@ -148,6 +167,18 @@ Popup {
             spacing: 10
             Repeater {
                 model: coach.actionCount
+                UiButton {
+                    required property int index
+                    objectName: "retryChoice_"+index
+                    visible: !coach.revealed
+                    Layout.fillWidth: true
+                    Layout.preferredWidth: 1
+                    text: coach.actions[index]
+                    onClicked: coach.row = Object.assign({},coach.row,{choice:index})
+                }
+            }
+            Repeater {
+                model: coach.revealed ? coach.actionCount : 0
                 Rectangle {
                     required property int index
                     readonly property bool best: index===coach.row?.best

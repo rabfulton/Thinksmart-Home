@@ -167,7 +167,13 @@ QtObject {
                 "The coach considers every possible draw in a fresh single deck, accounting for visible cards and the initial blackjack check. After a hit it assumes you keep making the best choices.",
                 "After the hand, tap Review to revisit each decision. Your result may differ from the average. If the deal settled instantly there were no decisions to review."
             ], "5♠ 6♥", "You have 11 against a dealer 6. Which play earns more on average?", ["Hit", "Double"], 1,
-                "No single card can bust 11. Against a 6 the dealer often busts. Doubling earns more from this strong starting hand.")
+                "No single card can bust 11. Against a 6 the dealer often busts. Doubling earns more from this strong starting hand."),
+            chapter("Accuracy", "Train for nine out of ten", [
+                "Accuracy is the share of your unaided decisions that chose the highest average score. A correct choice counts even if you lose the hand. A miss breaks your streak even if you win.",
+                "Aim for nine correct plays in your last ten. Your accuracy and best streak carry over to the next deal. A hint skips just that decision and leaves your streak alone.",
+                "After a miss, compare your choice with the best play. Tap Retry last miss to practise that exact decision again. Practice leaves your score and current hand alone."
+            ], "7♠ A♥ 6♥", "You stand on this 14 against a queen and win. Was Stand the best play?", ["Yes", "No"], 1,
+                "Hit averages 2.1 more points per 100 hands here. The dealer happened to bust this time, but Hit was the better choice.")
         ]
     }
 

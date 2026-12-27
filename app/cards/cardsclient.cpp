@@ -1,5 +1,4 @@
 #include "cardsclient.h"
-#include "blackjackcoach.h"
 #include "../deviceconfig.h"
 #include <QFutureWatcher>
 #include <QPromise>
@@ -35,6 +34,7 @@ void CardsClient::setActive(bool value) {
             m_prefs[it.key()] = qBound(0, settings.value("cards/" + it.key(), 0).toInt(), it.value());
     } else
         save();
+    cancelAdvice();
     m_active = value;
     emit changed();
 }
@@ -61,6 +61,9 @@ void CardsClient::dirty() {
         } else
             streak = 0;
     }
+    scheduleSave();
+}
+void CardsClient::scheduleSave() {
     m_dirty = true;
     timer.start();
     emit changed();
@@ -74,6 +77,8 @@ void CardsClient::save() {
         history.append(QJsonArray::fromVariantList(list(m)));
     QJsonObject data{{"version", 1},     {"game", game.id},  {"seed", game.seed}, {"variant", game.variant},
                      {"moves", history}, {"played", played}, {"wins", wins},      {"streak", streak}};
+    if (game.id == "blackjack")
+        data["training"] = training.save();
     auto bytes = QJsonDocument(data).toJson(QJsonDocument::Compact);
     QSaveFile file(path(game.id));
     if (!QDir().mkpath(QFileInfo(file.fileName()).absolutePath()) || !file.open(QIODevice::WriteOnly) ||
@@ -116,6 +121,9 @@ bool CardsClient::restore(const QByteArray &data, const QString &id) {
             return false;
         history.append(m);
     }
+    if (id == "blackjack" && o.contains("training") &&
+        (!training.restore(o["training"].toObject()) || (training.assisted && restored.finished())))
+        return false;
     game = restored;
     moves = history;
     return true;
@@ -125,6 +133,7 @@ void CardsClient::open(const QString &id) {
         return;
     m_problem.clear();
     played = wins = streak = 0;
+    training = {};
     QFile file(path(id));
     if (file.exists()) {
         if (!file.open(QIODevice::ReadOnly) || file.size() > 160000 || !restore(file.readAll(), id))
@@ -141,6 +150,7 @@ void CardsClient::menu() {
     save();
     if (m_dirty)
         return;
+    cancelAdvice();
     game = {};
     moves.clear();
     undone.clear();
@@ -155,6 +165,8 @@ void CardsClient::start(int seed, int variant) {
         seed = QRandomGenerator::global()->bounded(1, 1000000);
     if (!game.start(id, seed, variant))
         return;
+    cancelAdvice();
+    training.assisted = training.lastAssisted = false;
     moves.clear();
     undone.clear();
     dirty();
@@ -175,6 +187,13 @@ bool CardsClient::act(const QVariantList &input) {
             return false;
         m.append(c);
     }
+    if (game.id == "blackjack") {
+        if (grading || game.finished() || m.size() != 1 || m.first() < 0 || m.first() > 2 ||
+            (m.first() == 2 && !moves.isEmpty()))
+            return false;
+        evaluate(game, moves.size(), m.first());
+        return true;
+    }
     if (!game.play(m))
         return false;
     moves.append(m);
@@ -182,38 +201,71 @@ bool CardsClient::act(const QVariantList &input) {
     dirty();
     return true;
 }
+void CardsClient::cancelAdvice() {
+    ++adviceRequest;
+    grading = false;
+}
 void CardsClient::requestAdvice(int decision) {
-    if (!usable() || game.id != "blackjack" || decision < 0 ||
+    if (!usable() || grading || game.id != "blackjack" || decision < 0 ||
         decision >= moves.size() + (game.finished() ? 0 : 1))
         return;
-
-    // Each prior nonterminal action added one card. Reconstruct only what
-    // the player could see at this decision, even when reviewing a bust.
-    const auto visible = game.match.hands[0].mid(0, 2 + decision);
-    const int up = game.match.hands[1].first();
-    const int choice = decision < moves.size() ? moves[decision].first() : -1;
+    evaluate(game, decision, -1);
+}
+void CardsClient::retryMistake() {
+    Cards::Game sample;
+    if (usable() && !grading && game.id == "blackjack" && training.replay(sample))
+        evaluate(sample, training.missDecision, -1, true);
+}
+void CardsClient::evaluate(const Cards::Game &source, int decision, int action, bool retry) {
+    // Grade the visible position before playing. A review likewise omits all later draws.
+    const auto visible = source.match.hands[0].mid(0, 2 + decision);
+    const int up = source.match.hands[1].first();
+    const bool hint = !retry && action < 0 && decision == moves.size();
+    const int choice = retry || decision == moves.size() ? action : moves[decision].first();
     const auto request = ++adviceRequest;
     auto *watcher = new QFutureWatcher<Cards::BlackjackAdvice>(this);
     auto promise = std::make_shared<QPromise<Cards::BlackjackAdvice>>();
     promise->start();
     connect(watcher, &QFutureWatcher<Cards::BlackjackAdvice>::finished, this,
-            [this, watcher, request, visible, up, choice, seed = game.seed, count = moves.size()] {
+            [this, watcher, request, visible, up, choice, action, hint, decision] {
         watcher->deleteLater();
-        if (request != adviceRequest || !usable() || game.id != "blackjack" || game.seed != seed ||
-            moves.size() != count)
+        if (request != adviceRequest || !usable() || game.id != "blackjack")
             return;
         const auto advice = watcher->result();
         QVariantList scores{advice.values[0], advice.values[1]};
         if (visible.size() == 2)
             scores.append(advice.values[2]);
-        emit adviceReady({{"hand", list(visible)}, {"up", up}, {"total", Cards::blackjack(visible)},
-                          {"scores", scores}, {"best", advice.best}, {"choice", choice}, {"bust", advice.bust}});
+        const QVariantMap row{{"hand", list(visible)}, {"up", up}, {"total", Cards::blackjack(visible)},
+                              {"scores", scores}, {"best", advice.best}, {"choice", choice}, {"bust", advice.bust}};
+        if (action < 0) {
+            if (hint && !training.assisted) {
+                training.assisted = true;
+                scheduleSave();
+            }
+            emit adviceReady(row);
+            return;
+        }
+        grading = false;
+        if (!game.play({action})) {
+            emit changed();
+            return;
+        }
+        moves.append(Cards::Move{action});
+        const bool right = advice.values[advice.best] - advice.values[action] <= 1e-9;
+        training.record(right, game.seed, decision);
+        dirty();
+        if (!right && request == adviceRequest)
+            emit correctionReady(row);
     });
     watcher->setFuture(promise->future());
     QThreadPool::globalInstance()->start([promise, visible, up] {
         promise->addResult(Cards::adviseBlackjack(visible, up));
         promise->finish();
     });
+    if (action >= 0) {
+        grading = true;
+        emit changed();
+    }
 }
 void CardsClient::undo() {
     if (!usable() || !game.patience() || game.finished() || moves.isEmpty())
@@ -322,6 +374,11 @@ QVariantMap CardsClient::state() const {
                 n += Cards::pip(c);
             s["count"] = n;
         } else {
+            s["training"] = QVariantMap{{"attempts", training.attempts}, {"correct", training.correct},
+                                         {"streak", training.streak}, {"best", training.best},
+                                         {"recent", training.recent}, {"retry", training.missSeed != 0},
+                                         {"assisted", training.assisted}, {"grading", grading},
+                                         {"lastAssisted", training.lastAssisted}};
             auto dealer = g.hands[1];
             if (!game.finished())
                 dealer[1] = -1;

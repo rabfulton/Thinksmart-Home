@@ -17,7 +17,7 @@ Rectangle {
         ["hearts","Hearts","Three local rivals", [50, 37, 26]],
         ["klondike","Klondike","Draw one or three", [12, 24, 10]],
         ["spider","Spider","One, two or four suits", [49, 50, 51]],
-        ["blackjack","Blackjack","Play the dealer", [23, -1, 39]],
+        ["blackjack","Blackjack","Train your decisions", [23, -1, 39]],
         ["cribbage","Cribbage","Race to 121", [4, 43, 36]]
     ]
     readonly property var info: choices.find(v => v[0] === game) || []
@@ -41,7 +41,7 @@ Rectangle {
                 onClicked: if (page.game) page.client.menu(); else page.back()
             }
             Text {
-                text: page.info[1] || "Cards"; font.pixelSize: 29; font.bold: true; color: Theme.ink
+                text: page.game==="blackjack" ? "Blackjack trainer" : page.info[1] || "Cards"; font.pixelSize: 29; font.bold: true; color: Theme.ink
             }
             Text {
                 Layout.fillWidth: true; elide: Text.ElideRight; color: Theme.muted; font.pixelSize: 18

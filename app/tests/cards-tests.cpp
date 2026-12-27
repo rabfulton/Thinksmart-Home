@@ -143,10 +143,12 @@ private slots:
         QCOMPARE(hint["hand"], initial["hand"]);
         QCOMPARE(hint["choice"].toInt(), -1);
         QCOMPARE(hint["scores"].toList().size(), 3);
-        QCOMPARE(client.state(), initial);
+        QVERIFY(client.state()["training"].toMap()["assisted"].toBool());
+        QCOMPARE(client.state()["hand"], initial["hand"]);
+        QCOMPARE(client.state()["moves"], initial["moves"]);
         client.requestAdvice(0);
         QVERIFY(client.act({2}));
-        QVERIFY(client.state()["finished"].toBool());
+        QTRY_VERIFY(client.state()["finished"].toBool());
         client.requestAdvice(0);
         QTRY_COMPARE(advice.size(), 1);
         auto review = advice.takeFirst().first().toMap();
@@ -160,6 +162,108 @@ private slots:
         client.requestAdvice(0);
         QTest::qWait(40);
         QVERIFY(advice.isEmpty());
+    }
+    void blackjackTraining() {
+        BlackjackTraining session;
+        for (int i = 0; i < 12; ++i)
+            session.record(i != 8, 9, 0);
+        QCOMPARE(session.attempts, 12);
+        QCOMPARE(session.correct, 11);
+        QCOMPARE(session.best, 8);
+        QCOMPARE(session.streak, 3);
+        QCOMPARE(session.recent, "1111110111");
+        session.assisted = true;
+        session.record(false, 2, 0);
+        QCOMPARE(session.attempts, 12);
+        QCOMPARE(session.streak, 3);
+        QCOMPARE(session.missSeed, 9);
+        auto invalid = session.save();
+        invalid["missDecision"] = 200;
+        QVERIFY(!session.restore(invalid));
+
+        CardsClient client;
+        client.setActive(true);
+        client.open("blackjack");
+        auto stats = [&]() { return client.state()["training"].toMap(); };
+        int baseline = stats()["attempts"].toInt();
+        int hits = stats()["correct"].toInt();
+        QSignalSpy mistakes(&client, &CardsClient::correctionReady);
+        QSignalSpy advice(&client, &CardsClient::adviceReady);
+        client.start(1, 1);
+        // Soft 18 against a queen. The best play is Hit.
+        const auto hand = client.state()["hand"];
+        QVERIFY(client.act({0}));
+        QVERIFY(!client.act({0}));
+        QTRY_COMPARE(mistakes.size(), 1);
+        auto miss = mistakes.first().first().toMap();
+        QCOMPARE(miss["hand"], hand);
+        QCOMPARE(miss["best"].toInt(), 1);
+        QCOMPARE(miss["choice"].toInt(), 0);
+        QCOMPARE(stats()["attempts"].toInt(), baseline + 1);
+        QCOMPARE(stats()["correct"].toInt(), hits);
+        QCOMPARE(stats()["streak"].toInt(), 0);
+        client.start(1, 1);
+        QVERIFY(client.act({1}));
+        QTRY_COMPARE(client.state()["moves"].toInt(), 1);
+        QCOMPARE(stats()["correct"].toInt(), hits + 1);
+        QCOMPARE(stats()["streak"].toInt(), 1);
+        QVERIFY(!client.act({2}));
+        auto current = client.state();
+        client.retryMistake();
+        QTRY_COMPARE(advice.size(), 1);
+        QCOMPARE(advice.first().first().toMap()["hand"], hand);
+        QCOMPARE(client.state(), current);
+        client.requestAdvice(1);
+        QTRY_COMPARE(advice.size(), 2);
+        QVERIFY(stats()["assisted"].toBool());
+        const auto saved = client.state();
+        client.menu();
+        client.open("blackjack");
+        QCOMPARE(client.state(), saved);
+        QVERIFY(client.act({0}));
+        QTRY_VERIFY(client.state()["finished"].toBool());
+        QCOMPARE(stats()["attempts"].toInt(), baseline + 2);
+        QCOMPARE(stats()["streak"].toInt(), 1);
+        QVERIFY(!stats()["assisted"].toBool());
+        // The dealer busts, but standing on 14 is still a miss. This one was hinted.
+        QVERIFY(client.state()["won"].toBool());
+        client.start(1, 1);
+        QVERIFY(client.act({0}));
+        client.start(9, 1);
+        QTest::qWait(80);
+        QCOMPARE(stats()["attempts"].toInt(), baseline + 2);
+        QCOMPARE(client.state()["moves"].toInt(), 0);
+    }
+    void legacyBlackjack() {
+        const auto path = dir.filePath("cards/blackjack.json");
+        QDir().mkpath(QFileInfo(path).path());
+        QFile save(path);
+        QVERIFY(save.open(QIODevice::WriteOnly));
+        save.write(R"({"version":1,"game":"blackjack","seed":1,"variant":1,"moves":[[1]],"played":4,"wins":2,"streak":1})");
+        save.close();
+        CardsClient client;
+        client.setActive(true);
+        client.open("blackjack");
+        QCOMPARE(client.state()["moves"].toInt(), 1);
+        QCOMPARE(client.state()["total"].toInt(), 14);
+        QCOMPARE(client.state()["training"].toMap()["attempts"].toInt(), 0);
+        QVERIFY(client.act({0}));
+        QTRY_VERIFY(client.state()["finished"].toBool());
+        QVERIFY(client.state()["won"].toBool());
+        QCOMPARE(client.state()["wins"].toInt(), 3);
+        const auto training = client.state()["training"].toMap();
+        QCOMPARE(training["attempts"].toInt(), 1);
+        QCOMPARE(training["correct"].toInt(), 0);
+        client.menu();
+        client.open("blackjack");
+        QCOMPARE(client.state()["training"].toMap(), training);
+        QSignalSpy advice(&client, &CardsClient::adviceReady);
+        client.retryMistake();
+        QTRY_COMPARE(advice.size(), 1);
+        auto sample = advice.first().first().toMap();
+        QCOMPARE(sample["total"].toInt(), 14);
+        QCOMPARE(sample["best"].toInt(), 1);
+        QCOMPARE(sample["scores"].toList().size(), 2);
     }
     void heartsRules() {
         Match m;
@@ -211,6 +315,7 @@ private slots:
             if (QString(id) == "blackjack") {
                 QCOMPARE(client.state()["house"].toList().last().toInt(), -1);
                 QVERIFY(client.act({2}));
+                QTRY_VERIFY(client.state()["finished"].toBool());
             } else {
                 QVERIFY(!client.act({hand[0], hand[0]}));
                 QVERIFY(client.act(hand.mid(0, QString(id) == "hearts" ? 3 : 2)));

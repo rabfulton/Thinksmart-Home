@@ -1,5 +1,5 @@
 #pragma once
-#include "rules.h"
+#include "blackjackcoach.h"
 #include <QObject>
 #include <QTimer>
 #include <QVariantMap>
@@ -26,6 +26,7 @@ public:
     Q_INVOKABLE QVariantList targets(int from, int at) const;
     Q_INVOKABLE QVariantList hint() const;
     Q_INVOKABLE void requestAdvice(int decision);
+    Q_INVOKABLE void retryMistake();
     Q_INVOKABLE void undo();
     Q_INVOKABLE void redo();
     Q_INVOKABLE void finish();
@@ -33,12 +34,16 @@ public:
 signals:
     void changed();
     void adviceReady(const QVariantMap &row);
+    void correctionReady(const QVariantMap &row);
 
 private:
     bool usable() const;
     bool restore(const QByteArray &data, const QString &id);
     void save();
     void dirty();
+    void scheduleSave();
+    void evaluate(const Cards::Game &source, int decision, int action, bool retry = false);
+    void cancelAdvice();
     QString path(const QString &id) const;
     bool m_active = false, m_dirty = false;
     QString m_problem;
@@ -47,5 +52,7 @@ private:
     QList<Cards::Move> moves, undone;
     int wins = 0, played = 0, streak = 0;
     quint64 adviceRequest = 0;
+    Cards::BlackjackTraining training;
+    bool grading = false;
     QTimer timer;
 };

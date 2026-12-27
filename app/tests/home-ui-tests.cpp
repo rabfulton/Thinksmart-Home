@@ -496,6 +496,42 @@ exec sleep 20
         click("cardsBack");QTRY_VERIFY(object("systemTopBar")->property("visible").toBool());
         click("homePageButton");QTRY_VERIFY(!client->active());
     }
+    void cardsBlackjackTrainer(){
+        screen->wake();click("cardsTile");
+        auto client=media->cards();QTRY_VERIFY(client->active());click("cardsChoice_blackjack");
+        auto stats=[&](){return client->state()["training"].toMap();};
+        const auto capture=qEnvironmentVariable("THINKSMART_CAPTURE_DIR");
+        auto guide=object("blackjackAdvice");QVERIFY(guide);
+        for(const QSize size:{QSize(1280,800),QSize(800,1280)}){
+            window->resize(size);media->setTheme(size.width()==1280?"spring":"dusk");
+            auto shot=[&](QString name){
+                QTest::qWait(230);
+                if(!capture.isEmpty())QVERIFY(window->grabWindow().save(capture+QString("/trainer-%1-%2.png").arg(name).arg(size.width())));
+            };
+            int baseline=stats()["attempts"].toInt();
+            client->start(1,1);QTest::qWait(300);
+            click("blackjack_1");
+            QTRY_COMPARE(stats()["attempts"].toInt(),baseline+1);
+            QVERIFY(!guide->property("visible").toBool());
+            QCOMPARE(stats()["streak"].toInt(),1);
+            shot("correct");
+            click("blackjack_0");
+            QTRY_VERIFY(guide->property("visible").toBool());
+            QCOMPARE(guide->property("mode").toString(),QString("correction"));
+            QCOMPARE(stats()["attempts"].toInt(),baseline+2);
+            QCOMPARE(stats()["streak"].toInt(),0);
+            shot("correction");click("coachBack");shot("score");
+            const auto before=client->state();
+            click("trainerRetry");
+            QTRY_VERIFY(guide->property("ready").toBool());
+            QCOMPARE(guide->property("mode").toString(),QString("retry"));
+            QVERIFY(!guide->property("revealed").toBool());
+            shot("retry");
+            click("retryChoice_1");QVERIFY(guide->property("revealed").toBool());
+            shot("answer");click("coachBack");
+            QCOMPARE(client->state(),before);
+        }
+    }
     void cardsBlackjackCoach(){
         screen->wake();click("cardsTile");
         auto client=media->cards();QTRY_VERIFY(client->active());click("cardsChoice_blackjack");
@@ -523,10 +559,12 @@ exec sleep 20
                 if(!capture.isEmpty())QVERIFY(window->grabWindow().save(capture+QString("/coach-%1-%2.png").arg(name).arg(size.width())));
             };
             const auto initial=client->state();
-            show("hint",3);click("coachBack");QCOMPARE(client->state(),initial);
-            click("blackjack_1");QVERIFY(!client->state()["finished"].toBool());
+            show("hint",3);click("coachBack");QCOMPARE(client->state()["hand"],initial["hand"]);
+            QVERIFY(client->state()["training"].toMap()["assisted"].toBool());
+            click("blackjack_1");QTRY_COMPARE(client->state()["moves"].toInt(),1);QVERIFY(!client->state()["finished"].toBool());
             show("hit",2);click("coachBack");click("blackjack_0");
-            QVERIFY(client->state()["finished"].toBool());
+            QTRY_VERIFY(client->state()["finished"].toBool());
+            if(object("blackjackAdvice")->property("visible").toBool())click("coachBack");
             const auto result=client->state();
             show("review",3);
             auto popup=object("blackjackAdvice");
@@ -752,7 +790,8 @@ exec sleep 20
                     QTRY_COMPARE(client->state()["moves"].toInt(),previous+1);
                 }
                 if(id=="blackjack"&&!client->state()["finished"].toBool()){
-                    click("blackjack_0");QVERIFY(client->state()["finished"].toBool());
+                    click("blackjack_0");QTRY_VERIFY(client->state()["finished"].toBool());
+                    if(object("blackjackAdvice")->property("visible").toBool())click("coachBack");
                 }
                 click("cardsBack");QTRY_VERIFY(client->state()["id"].toString().isEmpty());QTest::qWait(70);
                 QVERIFY(object("systemTopBar")->property("visible").toBool());

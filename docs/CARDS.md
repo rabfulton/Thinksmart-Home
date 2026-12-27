@@ -22,7 +22,7 @@ alone. **Back to game** resumes play, including any waiting opponents.
 The lock keeps the display awake during play. The gear lets you change
 the table, card backs and four-colour suits.
 
-| FreeCell tutorial | Blackjack hint |
+| FreeCell tutorial | Blackjack correction |
 | --- | --- |
 | ![How spare cells affect the length of a run](screenshots/cards-guide.png) | ![Comparing Hit and Stand on 14](screenshots/cards-coach.png) |
 
@@ -66,7 +66,16 @@ tap a raised card to deselect it before choosing **Pass cards** or **To crib**.
 During play, tap a legal card to play it immediately. Opponents pause when
 you leave the game or turn off the screen.
 
-### Blackjack coach
+### Blackjack trainer
+
+**Accuracy** measures how often you choose the best play without a hint.
+Aim for nine correct decisions in the last ten. A miss breaks your streak
+and shows the better play, even if you won the hand. A correct play builds
+your streak even if you lost. Your score carries across deals and restarts.
+
+Use **Retry last miss** to try the same decision with the original cards.
+Retries and hinted decisions leave your accuracy and streak unchanged.
+The next decision after a hit counts again.
 
 Tap **Hint** before playing to compare **Stand**, **Hit** and, on your
 first two cards, **Double**. The coach shows average net practice points

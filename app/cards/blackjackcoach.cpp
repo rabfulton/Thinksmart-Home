@@ -89,4 +89,55 @@ BlackjackAdvice adviseBlackjack(const Hand &visibleHand, int dealerUp) {
     }
     return table.play(total, 51 - int(visibleHand.size()), visibleHand.size() == 2);
 }
+
+void BlackjackTraining::record(bool right, int seed, int decision) {
+    lastAssisted = assisted;
+    if (assisted) {
+        assisted = false;
+        return;
+    }
+    ++attempts;
+    if (right) {
+        ++correct;
+        best = std::max(best, ++streak);
+    } else {
+        streak = 0;
+        missSeed = seed;
+        missDecision = decision;
+    }
+    recent = (recent + (right ? '1' : '0')).right(10);
+}
+
+bool BlackjackTraining::replay(Game &sample) const {
+    if (!sample.start("blackjack", missSeed, 1) || missDecision < 0 || missDecision > 10)
+        return false;
+    // The only play that can lead to another decision is Hit.
+    for (int i = 0; i < missDecision; ++i)
+        if (!sample.play({1}))
+            return false;
+    return !sample.finished();
+}
+
+QJsonObject BlackjackTraining::save() const {
+    return {{"attempts", attempts}, {"correct", correct}, {"streak", streak}, {"best", best},
+            {"recent", recent}, {"assisted", assisted}, {"lastAssisted", lastAssisted},
+            {"missSeed", missSeed}, {"missDecision", missDecision}};
+}
+
+bool BlackjackTraining::restore(const QJsonObject &data) {
+    attempts = data["attempts"].toInt(-1);
+    correct = data["correct"].toInt(-1);
+    streak = data["streak"].toInt(-1);
+    best = data["best"].toInt(-1);
+    recent = data["recent"].toString();
+    assisted = data["assisted"].toBool();
+    lastAssisted = data["lastAssisted"].toBool();
+    missSeed = data["missSeed"].toInt(-1);
+    missDecision = data["missDecision"].toInt(-1);
+    Game sample;
+    return data["recent"].isString() && data["lastAssisted"].isBool() &&
+           attempts <= 100000000 && correct <= attempts && best <= correct && streak <= best && streak >= 0 &&
+           recent.size() == std::min(attempts, 10) && recent.count('1') + recent.count('0') == recent.size() &&
+           data["assisted"].isBool() && (correct == attempts ? missSeed == 0 && missDecision == 0 : replay(sample));
+}
 } // namespace Cards

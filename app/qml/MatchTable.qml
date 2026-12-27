@@ -9,16 +9,23 @@ Item {
     readonly property bool hearts: game.id==="hearts"
     readonly property bool crib: game.id==="cribbage"
     readonly property bool black: game.id==="blackjack"
+    readonly property var training: game.training || ({})
     readonly property bool wide: width>height
     readonly property var seats: ["You","Iris","Theo","Rose"]
     readonly property int selecting: game.phase==="pass" ? 3 : game.phase==="discard" ? 2 : 0
     readonly property var points: game.points || [0,0,0,0]
     readonly property var legal: game.legal || []
     property var picked: []
-    readonly property real cardWidth: Math.min(black?175:126,height*(black ? .24 : .22),width/(hearts?7.6:black?4:5.8))
+    readonly property real cardWidth: black ? Math.min(175,(height-trainer.height)*.235,width/4) : Math.min(126,height*.22,width/(hearts?7.6:5.8))
     onGameChanged: picked=[]
     onPlayingChanged: if(!playing)coach.close()
     BlackjackCoach { id: coach; client: table.client; game: table.game }
+    Connections {
+        target: table.client
+        function onCorrectionReady(row) {
+            if (table.playing && table.black)coach.correct(row)
+        }
+    }
     function tap(c){
         if (!legal.includes(c))return
         if (!selecting){client.act([c]);return}
@@ -176,28 +183,44 @@ Item {
             }
         }
     }
+    BlackjackTraining {
+        id: trainer
+        visible: table.black
+        width: table.width
+        stats: table.training
+        wide: table.wide
+        onRetry: coach.show("retry")
+    }
     Caption {
-        id: dealerLabel; anchors.horizontalCenter: parent.horizontalCenter; y: 8
+        anchors.horizontalCenter: parent.horizontalCenter
+        y: trainer.height+10
         visible: table.black; text: "Dealer   ·   "+table.game.houseTotal
     }
     Spread {
+        id: dealerHand
         visible: table.black; cards: table.game.house || []; width: parent.width
-        y: table.height*.09
+        y: trainer.height+48
     }
-    Column {
-        visible: table.black && !table.wide
-        anchors.horizontalCenter: parent.horizontalCenter; y: table.height*.45; spacing: 12
-        Caption {
-            anchors.horizontalCenter: parent.horizontalCenter
-            text: "♣    ♦    ♥    ♠"; color: "#9df3d39a"; font.pixelSize: 32
-        }
-        Caption {
-            text: "BLACKJACK PAYS 3 TO 2"; font.letterSpacing: 3; font.bold: true
-            color: "#ccffdfab"; anchors.horizontalCenter: parent.horizontalCenter
-        }
-        Caption {
-            text: "Dealer stands on 17"; color: "#b6fff7e8"
-            anchors.horizontalCenter: parent.horizontalCenter
+    Caption {
+        id: feedback
+        objectName: "trainerFeedback"
+        visible: table.black
+        anchors { top: dealerHand.bottom; bottom: bar.top; left: parent.left; right: parent.right }
+        verticalAlignment: Text.AlignVCenter
+        font.pixelSize: table.wide ? 21 : 24
+        font.bold: true
+        wrapMode: Text.WordWrap
+        readonly property bool missed: table.training.recent?.endsWith("0") ?? false
+        color: table.training.assisted || table.training.grading || !table.game.moves || table.training.lastAssisted
+               ? "#fff1c8" : missed ? "#ffcab8" : "#9fffe2"
+        text: {
+            if(!table.black)return ""
+            if(table.training.grading)return "Checking your play…"
+            if(table.training.assisted)return "Hint used   ·   This decision is unscored"
+            if(!table.game.moves && table.game.finished)return "Instant blackjack   ·   No decision to score"
+            if(table.game.moves && table.training.lastAssisted)return "Assisted play   ·   Accuracy unchanged"
+            if(!table.game.moves || !table.training.recent)return "Choose the best play   ·   Hints are unscored"
+            return missed ? "Missed play   ·   Tap Retry last miss to practise" : "Correct play   ·   "+table.training.streak+" in a row"
         }
     }
     Item {
@@ -261,14 +284,15 @@ Item {
             visible: table.black && (!table.game.finished || table.game.moves>0)
             text: table.game.finished ? "Review" : "Hint"
             implicitHeight: 56
-            onClicked: coach.open()
+            enabled: !table.training.grading
+            onClicked: coach.show(table.game.finished ? "review" : "hint")
         }
         Repeater {
             model: table.black && !table.game.finished ? ["Stand","Hit","Double"] : []
             UiButton {
                 required property int index; required property string modelData
-                objectName: "blackjack_"+index; text: modelData; implicitHeight: 56; primary: index===1
-                enabled: index!==2 || hand.cards.length===2; onClicked: table.client.act([index])
+                objectName: "blackjack_"+index; text: modelData; implicitHeight: 56
+                enabled: !table.training.grading && (index!==2 || hand.cards.length===2); onClicked: table.client.act([index])
             }
         }
         UiButton {
