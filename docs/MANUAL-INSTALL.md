@@ -82,6 +82,13 @@ On a first installation, record the current boot target and tty1 setting with
 `./tools/thinksmart-ssh 'systemctl get-default; systemctl is-enabled getty@tty1.service'`.
 ThinkSmart Home takes over tty1 for the display and starts automatically on boot.
 
+First installs use an 8 MiB warning/error journal in RAM and disable Tailscale
+diagnostics. Use `--persistent-logs` to retain base logging. Upgrades preserve
+the existing logging policy. A connected WARP loopback proxy can be switched
+to on-demand use for enabled Archive modules. Pass `--no-auto-warp` to skip
+that step. Review [appliance settings and rollback](APPLIANCE.md) before
+installing. SSH may briefly reconnect.
+
 ```sh
 ./tools/install-home.sh
 ./tools/thinksmart-ssh 'systemctl status thinksmart-home.service --no-pager'

@@ -2,6 +2,24 @@
 set -euo pipefail
 cd -- "$(dirname -- "$0")/.."
 source tools/local-paths.sh
+logging=auto
+auto_warp=yes
+for option in "$@"; do
+    case "$option" in
+        --persistent-logs) logging=keep ;;
+        --no-auto-warp) auto_warp=no ;;
+        *) echo "Usage: $0 [--persistent-logs] [--no-auto-warp]" >&2; exit 2 ;;
+    esac
+done
+job=thinksmart-provision-$(python3 -c 'import uuid; print(uuid.uuid4())')
+adapters=()
+if [[ $auto_warp == yes && -f build/home-arm64/CMakeCache.txt ]]; then
+    for module in audiobooks tvarchive; do
+        if grep -Eiq "^THINKSMART_ENABLE_${module^^}_PROXY:BOOL=(ON|TRUE|YES|1)$" build/home-arm64/CMakeCache.txt; then
+            adapters+=(--adapter "$module")
+        fi
+    done
+fi
 test -x build/home-arm64/thinksmart-home
 test -x build/home-arm64/thinksmart-power
 test -x build/home-arm64/thinksmart-actions
@@ -10,6 +28,8 @@ python3 tools/configure-device.py --config "$THINKSMART_PRIVATE_DIR/device.json"
 # Transfer only the application and its public configuration.
 tar -C build/home-arm64 -cf - thinksmart-home thinksmart-power thinksmart-actions thinksmart-network | ./tools/thinksmart-ssh 'install -d -m 755 /opt/thinksmart/staging; tar -xf - -C /opt/thinksmart/staging'
 tar -C app/deploy -cf - . | ./tools/thinksmart-ssh 'tar -xf - -C /opt/thinksmart/staging'
+tar -cf - tools/install-appliance.py tools/thinksmart-warp-ready.py app/deploy/appliance |
+    ./tools/thinksmart-ssh 'umask 077; install -d -m700 /opt/thinksmart/staging/appliance-setup; tar -xf - -C /opt/thinksmart/staging/appliance-setup'
 if [[ -d $THINKSMART_PRIVATE_DIR/voice-previews ]]; then
     tar -C "$THINKSMART_PRIVATE_DIR" -cf - voice-previews | ./tools/thinksmart-ssh 'tar -xf - -C /opt/thinksmart/staging'
 fi
@@ -17,8 +37,13 @@ cat "$THINKSMART_PRIVATE_DIR/device.json" | ./tools/thinksmart-ssh 'cat > /opt/t
 cat tools/thinksmartctl | ./tools/thinksmart-ssh 'cat > /opt/thinksmart/staging/thinksmartctl'
 cat app/radio-catalog.json | ./tools/thinksmart-ssh 'cat > /opt/thinksmart/staging/radio-catalog.json'
 tar -C app -cf - themes | ./tools/thinksmart-ssh 'tar -xf - -C /opt/thinksmart/staging'
-./tools/thinksmart-ssh 'sh -s' <<'REMOTE' 
+deploy_status=0
+./tools/thinksmart-ssh "sh -s -- $job $logging ${adapters[*]}" <<'REMOTE' || deploy_status=$?
 set -eu
+job=$1
+logging=$2
+shift 2
+if systemctl cat thinksmart-home.service >/dev/null 2>&1; then logging=keep; fi
 test -r /usr/lib/aarch64-linux-gnu/qt6/qml/QtQuick/VirtualKeyboard/qmldir || { echo 'Install Qt Virtual Keyboard runtime packages first (docs/MANUAL-INSTALL.md).'; exit 1; }
 for binary in thinksmart-home thinksmart-power thinksmart-actions thinksmart-network; do
     libraries=$(LC_ALL=C ldd "/opt/thinksmart/staging/$binary" 2>&1) || {
@@ -99,7 +124,31 @@ fi
 systemctl enable seatd.service thinksmart-power.service thinksmart-home.service thinksmart-actions.service thinksmart-network.service
 systemctl set-default graphical.target
 systemctl disable --now getty@tty1.service
-systemctl start thinksmart-home.service
 systemctl start thinksmart-actions.service
 systemctl restart thinksmart-network.service
+# Run independently of SSH. Reloading Tailscale can briefly interrupt access.
+if [ "$logging" = auto ]; then set -- "$@" --logging; fi
+if ! systemd-run --unit="$job" --expand-environment=no --no-block --remain-after-exit --property=Type=oneshot \
+    /bin/sh -ec 'trap "systemctl start thinksmart-home.service" EXIT
+        /usr/bin/python3 /opt/thinksmart/staging/appliance-setup/tools/install-appliance.py "$@"' \
+    provision --provision "$job" "$@"; then
+    systemctl start thinksmart-home.service
+    exit 1
+fi
 REMOTE
+if (( deploy_status != 0 && deploy_status != 255 )); then exit "$deploy_status"; fi
+
+# Only a fresh connection can confirm the job and cancel its rollback timer.
+deadline=$((SECONDS + 120))
+while (( SECONDS < deadline )); do
+    state=$(./tools/thinksmart-ssh "systemctl show '$job.service' -p ActiveState --value" || true)
+    case "$state" in
+        active)
+            ./tools/thinksmart-ssh "python3 /opt/thinksmart/staging/appliance-setup/tools/install-appliance.py --confirm '$job' && systemctl stop '$job.service'"
+            exit 0 ;;
+        failed) break ;;
+    esac
+    sleep 2
+done
+echo "Provisioning unconfirmed. Check journalctl -u $job.service and any appliance rollback timer." >&2
+exit 1

@@ -52,14 +52,9 @@ Some ISPs filter Internet Archive. A separately installed WARP proxy, as describ
 in [Audiobooks](AUDIOBOOKS.md), can also serve this module. WARP itself, its
 registration and vendor software are not part of this repository.
 
-TV Archive's own adapter is compiled out by default. To include adapters for both
-modules:
-
-```sh
-./tools/build-home.sh -DTHINKSMART_ENABLE_AUDIOBOOKS_PROXY=ON -DTHINKSMART_ENABLE_TVARCHIVE_PROXY=ON
-```
-
-After installing the build, add a service drop-in with your local proxy endpoint:
+The standard ARM64 build includes TV Archive's adapter. The
+[dashboard installer](APPLIANCE.md) configures a compatible WARP proxy
+automatically. For a manual endpoint, add a service drop-in.
 
 ```ini
 [Service]

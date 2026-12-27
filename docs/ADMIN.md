@@ -56,10 +56,9 @@ Additional services are `thinksmart-power`, `thinksmart-actions` (local scheduli
 `thinksmart-network` (Wi-Fi settings), and optionally `thinksmart-pipewire`,
 `thinksmart-wireplumber` and `thinksmart-audio-routing`.
 
-For a mostly static device, [optional appliance settings](APPLIANCE.md) put a
-small warning/error journal in RAM, disable Tailscale diagnostic disk buffers,
-and start the Archive-only WARP proxy on demand. These are separate opt-in
-settings; saved user data and registrations remain persistent.
+New dashboard installations use a small warning/error journal in RAM and
+disable Tailscale diagnostic disk buffers. See [appliance settings](APPLIANCE.md)
+for persistent logging, existing devices and automatic Archive proxy setup.
 
 ## Wi-Fi and remote access
 
@@ -130,10 +129,8 @@ Cache: `~thinksmart/.cache/ThinkSmart/Home/audiobooks/`. Module rules:
 `/etc/thinksmart/assistant/modules/audiobooks/{realtime,live,backend}.md`.
 [Audiobook guide](AUDIOBOOKS.md). No credentials or separate audio service needed.
 
-Optional local-proxy support is compiled out by default. Build with
-`-DTHINKSMART_ENABLE_AUDIOBOOKS_PROXY=ON`, then supply the module-only
-`THINKSMART_AUDIOBOOKS_PROXY` setting through a launcher service drop-in if
-needed. The [proxy guide](AUDIOBOOKS.md#optional-proxy-for-audiobooks-only)
+The standard ARM64 build includes the module-only proxy adapter.
+The [proxy guide](AUDIOBOOKS.md#optional-proxy-for-audiobooks-only)
 covers WARP as one possible ISP-filtering workaround, installation scope and
 removal. Any proxy service and its registration state are managed separately.
 

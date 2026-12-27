@@ -12,11 +12,14 @@ Build the ARM64 application:
 ./tools/build-home.sh
 ```
 
-Audiobooks and TV Archive proxy support default to OFF. Preserve the installed
-choice on upgrades; pass `-DTHINKSMART_ENABLE_AUDIOBOOKS_PROXY=ON` and/or
-`-DTHINKSMART_ENABLE_TVARCHIVE_PROXY=ON` when required. The script resets defaults
-even when reusing a build cache. Test both ON/OFF configurations when changing
-these adapters. Optional audio, camera, chess and game builders are documented
+The ARM64 script includes the Audiobooks and TV Archive local proxy adapters.
+Pass `-DTHINKSMART_ENABLE_AUDIOBOOKS_PROXY=OFF` or
+`-DTHINKSMART_ENABLE_TVARCHIVE_PROXY=OFF` to omit either one. The script
+resets both flags on every build. Direct CMake builds default to OFF.
+Only a configured module endpoint enables proxy traffic. Keep the matching
+CMake cache alongside the ARM64 binary for [automatic setup](APPLIANCE.md).
+Test both ON/OFF configurations when changing these adapters.
+Optional audio, camera, chess and game builders are documented
 in their module guides.
 
 Build and run native tests in the same Qt builder:

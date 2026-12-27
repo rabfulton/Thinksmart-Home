@@ -62,18 +62,10 @@ hardcoded numeric URLs are not a reliable workaround.
 
 ### Optional proxy for Audiobooks only
 
-Local-proxy integration is **compiled out by default**. To include our optional
-adapter, build with:
-
-```sh
-./tools/build-home.sh -DTHINKSMART_ENABLE_AUDIOBOOKS_PROXY=ON
-```
-
-For a manual CMake build, pass the same `-DTHINKSMART_ENABLE_AUDIOBOOKS_PROXY=ON`
-option when configuring. This defines `THINKSMART_ENABLE_AUDIOBOOKS_PROXY` for
-the app and its tests. The default OFF build ignores the proxy environment
-setting and uses direct connections. Cover caching and HTTPS verification work
-in both builds. Enabling the option does not install or start any VPN/proxy.
+The standard ARM64 build includes the local proxy adapter. Connections stay
+direct until a module endpoint is configured. See [appliance setup](APPLIANCE.md)
+for automatic configuration and [Development](DEVELOPMENT.md#builders) for
+build options.
 
 `THINKSMART_AUDIOBOOKS_PROXY=http://127.0.0.1:40000` sends this module's
 Internet Archive cover downloads and audio player through a local HTTP proxy.
@@ -117,7 +109,9 @@ First test an Archive HTTPS download through the loopback proxy with `curl`;
 do not disable TLS verification. Keep registration keys in WARP's private state,
 outside the repository.
 
-Pass the setting only to the launcher with a systemd drop-in, for example
+The [dashboard installer](APPLIANCE.md) can now configure on-demand WARP.
+For manual configuration, pass the setting only to the launcher in a drop-in
+such as
 `/etc/systemd/system/thinksmart-home.service.d/audiobooks-proxy.conf`:
 
 ```ini
@@ -129,10 +123,8 @@ Then reload systemd and restart `thinksmart-home.service`. The audiobook player
 receives its proxy only when an audiobook starts; switching to other media starts
 an ordinary player. Cover images are cached locally through the module's own
 network manager, avoiding QML's shared image downloader. Remove the drop-in and
-restart to return Audiobooks to direct connections. The independent WARP proxy
-service remains connected by default. The optional [appliance setup](APPLIANCE.md)
-starts it on demand and stops it after two minutes without client connections,
-with its routine diagnostic files held in RAM.
+restart to return Audiobooks to direct connections. Use `--no-auto-warp` on
+subsequent installs to keep that choice.
 
 ## Listening positions
 

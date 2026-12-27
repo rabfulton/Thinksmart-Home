@@ -1,7 +1,21 @@
-# Optional appliance logging and on-demand Archive proxy
+# Appliance logging and on-demand Archive proxy
 
-These settings suit a mostly static installation. They are opt-in and do not
-change the app, graphics/audio drivers, Wi-Fi profiles or system default route.
+On the first dashboard install, `tools/install-home.sh` applies low-write
+logging. Use `--persistent-logs` to keep the base image's logging policy.
+If the dashboard service already exists, upgrades leave logging alone.
+For an existing device, use the [manual procedure](#manual-installation)
+to apply low-write logging.
+
+On each install, the script also checks for a compatible local WARP proxy.
+It considers only enabled Audiobooks and TV Archive modules with adapters
+in the ARM64 build, including saved dashboard overrides. To leave proxy
+settings alone, pass `--no-auto-warp`. Neither switch removes settings
+installed previously.
+
+The installer runs changes independently of SSH, reconnects and checks the
+dashboard and affected services before cancelling a five-minute rollback
+timer. It prints the backup directory for later rollback. Save that path in
+your private admin notes. The rollback covers appliance settings only.
 Saved configuration, credentials, prompts, notes, schedules, listening progress
 and device registrations remain on disk.
 
@@ -29,11 +43,20 @@ review it instead of silently leaving another disk logger running.
 
 First install and register Cloudflare's client separately, in **proxy mode** as
 described in [Audiobooks](AUDIOBOOKS.md). This project bundles no WARP software,
-account data or registration. The app must be built with the desired module's
-proxy flag, and its existing module-specific proxy setting must point to
-`http://127.0.0.1:40000`. Other modules retain their direct connections.
+account data or registration. Connect and verify WARP on port 40000 before
+installing the dashboard. If you add WARP later, rerun the dashboard install
+with the correct private configuration or follow the manual procedure below.
 
-`tools/install-appliance.py --archive-proxy` then:
+Automatic setup requires a connected WARP proxy on port 40000 or an active
+project socket. It skips full-device VPNs, incomplete first-boot registration,
+custom configuration paths and service environment files. It preserves explicit
+module endpoints and adds missing ones in the dashboard service's drop-in
+directory as `50-thinksmart_audiobooks_proxy.conf` or
+`50-thinksmart_tvarchive_proxy.conf`. Only the selected modules use
+`http://127.0.0.1:40000`. If you configure WARP manually, set those module
+endpoints yourself before running `tools/install-appliance.py --archive-proxy`.
+
+On-demand setup works as follows.
 
 1. Moves WARP's backend proxy to `127.0.0.1:40001`, preserving its registration.
 2. Enables `thinksmart-archive-proxy.socket` on `127.0.0.1:40000`. A connection
@@ -57,7 +80,7 @@ listening socket. Covers/catalogue requests to Archive can also wake it. A
 loopback port probe counts as a connection, so use `systemctl` to inspect idle
 state instead of repeatedly probing port 40000. The proxy has no LAN listener.
 
-## Install from the host
+## Manual installation
 
 Inspect the actual device, current WARP mode, service drop-ins and credentials
 first. Wait until playback/conversations are stopped. Configure your own SSH
@@ -71,10 +94,10 @@ tar -cf - tools/install-appliance.py tools/thinksmart-warp-ready.py \
 ./tools/thinksmart-ssh 'systemd-run --unit=thinksmart-appliance-install --collect --property=Type=oneshot /usr/bin/python3 /opt/thinksmart/staging/appliance/tools/install-appliance.py --logging --archive-proxy'
 ```
 
-Omit either optional flag if unwanted. No package installation or app rebuild is
-performed. Requires Debian's Python 3 and systemd with socket-proxyd idle-exit
-support (systemd 246+, tested on 257). An existing custom on-demand setup must
-be rolled back/reviewed before installing again.
+Use only `--logging` for an existing dashboard that needs low-write logging.
+Use only `--archive-proxy` to convert an existing proxy. These explicit commands
+require Python 3 and systemd with socket-proxyd idle exit. Review any custom
+on-demand installation before replacing it.
 
 The Tailscale restart can briefly disconnect SSH. The installation is detached
 from SSH and saves a root-only backup under `/opt/thinksmart/backups/`. A
@@ -89,11 +112,16 @@ systemd-analyze cat-config systemd/journald.conf
 
 After confirming access and health, stop the **exact** `rollbackTimer` named in
 the JSON report with `systemctl stop TIMER_NAME`. If access fails, allow five
-minutes for automatic restoration. For a later manual rollback, run:
+minutes for automatic restoration.
+
+## Rollback and verification
+
+To restore an installation's appliance settings, use its saved backup.
+Run the rollback detached so that a Tailscale restart can finish if SSH drops.
 
 ```sh
-python3 /opt/thinksmart/backups/YOUR-BACKUP/install-appliance.py \
-  --rollback /opt/thinksmart/backups/YOUR-BACKUP
+backup=/opt/thinksmart/backups/YOUR-BACKUP
+systemd-run --collect /usr/bin/python3 "$backup/install-appliance.py" --rollback "$backup"
 ```
 
 Verify an HTTPS Archive request through port 40000 without disabling TLS
@@ -121,6 +149,5 @@ will otherwise be sparse and limited to the current boot. Local checks:
 python3 tools/test-appliance.py
 ```
 
-These tests use fake WARP responses and a loopback echo backend. They exercise
-bounded readiness failure, socket activation, forwarding, connection retention,
-idle exit and repeated activation without paid APIs or microphones.
+These tests use simulated WARP responses and a loopback echo backend.
+They need no paid APIs or microphones.
