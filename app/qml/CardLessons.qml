@@ -161,7 +161,13 @@ QtObject {
                 "A lone player blackjack wins 1½ points. A lone dealer blackjack costs you 1 point. If both have blackjack, the result is a push.",
                 "A 21 made by hitting is an ordinary 21. It pays the normal stake if it wins. Tap Deal again for a new hand. Only practice points are used."
             ], "7♦ 4♣ Q♠", "Is this 21 a natural blackjack?", ["No", "Yes"], 0,
-                "Seven plus four plus ten makes 21. It took three cards, so the blackjack bonus does not apply.")
+                "Seven plus four plus ten makes 21. It took three cards, so the blackjack bonus does not apply."),
+            chapter("Coach", "Learn from each decision", [
+                "Tap Hint before choosing. Compare Stand, Hit and, on two cards, Double. The highest number earns the most practice points on average, even when every number is negative.",
+                "The coach considers every possible draw in a fresh single deck, accounting for visible cards and the initial blackjack check. After a hit it assumes you keep making the best choices.",
+                "After the hand, tap Review to revisit each decision. Your result may differ from the average. If the deal settled instantly there were no decisions to review."
+            ], "5♠ 6♥", "You have 11 against a dealer 6. Which play earns more on average?", ["Hit", "Double"], 1,
+                "No single card can bust 11. Against a 6 the dealer often busts. Doubling earns more from this strong starting hand.")
         ]
     }
 

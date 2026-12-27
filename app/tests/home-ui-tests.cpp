@@ -496,6 +496,53 @@ exec sleep 20
         click("cardsBack");QTRY_VERIFY(object("systemTopBar")->property("visible").toBool());
         click("homePageButton");QTRY_VERIFY(!client->active());
     }
+    void cardsBlackjackCoach(){
+        screen->wake();click("cardsTile");
+        auto client=media->cards();QTRY_VERIFY(client->active());click("cardsChoice_blackjack");
+        const auto capture=qEnvironmentVariable("THINKSMART_CAPTURE_DIR");
+        for(const QSize size:{QSize(1280,800),QSize(800,1280)}){
+            window->resize(size);media->setTheme(size.width()==1280?"spring":"dusk");
+            // A two-decision hand exercises the before/after view without revealing the next draw.
+            Cards::Game sample;
+            int seed=1;
+            while(seed<500){
+                QVERIFY(sample.start("blackjack",seed,1));
+                if(!sample.finished() && sample.play({1}) && !sample.finished())break;
+                ++seed;
+            }
+            QVERIFY(seed<500);
+            client->start(seed,1);QTest::qWait(300);
+            auto show=[&](QString name,int actions){
+                click("blackjackCoach");
+                auto popup=object("blackjackAdvice");QVERIFY(popup);
+                QTRY_VERIFY(popup->property("ready").toBool());
+                QTRY_COMPARE(popup->property("actionCount").toInt(),actions);
+                QTest::qWait(70);
+                auto close=qobject_cast<QQuickItem*>(object("coachBack"));QVERIFY(close);
+                QVERIFY(QRectF(QPointF(),size).contains(close->mapRectToScene(close->boundingRect())));
+                if(!capture.isEmpty())QVERIFY(window->grabWindow().save(capture+QString("/coach-%1-%2.png").arg(name).arg(size.width())));
+            };
+            const auto initial=client->state();
+            show("hint",3);click("coachBack");QCOMPARE(client->state(),initial);
+            click("blackjack_1");QVERIFY(!client->state()["finished"].toBool());
+            show("hit",2);click("coachBack");click("blackjack_0");
+            QVERIFY(client->state()["finished"].toBool());
+            const auto result=client->state();
+            show("review",3);
+            auto popup=object("blackjackAdvice");
+            click("coachNext");QTRY_VERIFY(popup->property("ready").toBool());
+            QCOMPARE(popup->property("actionCount").toInt(),2);
+            click("coachPrev");QTRY_VERIFY(popup->property("ready").toBool());
+            QCOMPARE(popup->property("actionCount").toInt(),3);
+            click("coachBack");QCOMPARE(client->state(),result);
+            for(int n=1;n<500;++n){
+                QVERIFY(sample.start("blackjack",n,1));
+                if(sample.finished()){client->start(n,1);break;}
+            }
+            QVERIFY(client->state()["finished"].toBool());
+            QVERIFY(!object("blackjackCoach")->property("visible").toBool());
+        }
+    }
     void cardsTutorials(){
         screen->wake();click("cardsTile");
         auto client=media->cards();QTRY_VERIFY(client->active());

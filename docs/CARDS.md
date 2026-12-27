@@ -22,6 +22,10 @@ alone. **Back to game** resumes play, including any waiting opponents.
 The lock keeps the display awake during play. The gear lets you change
 the table, card backs and four-colour suits.
 
+| FreeCell tutorial | Blackjack hint |
+| --- | --- |
+| ![How spare cells affect the length of a run](screenshots/cards-guide.png) | ![Comparing Hit and Stand on 14](screenshots/cards-coach.png) |
+
 ## Try FreeCell deal 42
 
 1. Open **FreeCell**, tap **New…**, enter **42** and tap **Deal**. This
@@ -61,6 +65,20 @@ Choose **Easy** or **Standard** under **New…**. When passing or discarding,
 tap a raised card to deselect it before choosing **Pass cards** or **To crib**.
 During play, tap a legal card to play it immediately. Opponents pause when
 you leave the game or turn off the screen.
+
+### Blackjack coach
+
+Tap **Hint** before playing to compare **Stand**, **Hit** and, on your
+first two cards, **Double**. The coach shows average net practice points
+per 100 hands from the same position. Pick the highest value, even if all
+three are negative. In the example above, you have 14 against
+a queen. Hit averages −50.8 points and Stand averages −52.9. Hitting
+loses less on average even though you can bust.
+
+Tap **Review** before dealing again to step through your choices. Each
+comparison uses only the cards visible at the time and the initial check
+for blackjack. It assumes optimal play after a hit. An instant blackjack
+leaves no decisions to review. Hints and reviews never play a card for you.
 
 ## Backup and recovery
 

@@ -25,12 +25,14 @@ public:
     Q_INVOKABLE bool act(const QVariantList &move);
     Q_INVOKABLE QVariantList targets(int from, int at) const;
     Q_INVOKABLE QVariantList hint() const;
+    Q_INVOKABLE void requestAdvice(int decision);
     Q_INVOKABLE void undo();
     Q_INVOKABLE void redo();
     Q_INVOKABLE void finish();
     QJsonObject snapshot() const;
 signals:
     void changed();
+    void adviceReady(const QVariantMap &row);
 
 private:
     bool usable() const;
@@ -44,5 +46,6 @@ private:
     Cards::Game game;
     QList<Cards::Move> moves, undone;
     int wins = 0, played = 0, streak = 0;
+    quint64 adviceRequest = 0;
     QTimer timer;
 };

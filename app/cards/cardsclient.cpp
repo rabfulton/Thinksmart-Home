@@ -1,7 +1,12 @@
 #include "cardsclient.h"
+#include "blackjackcoach.h"
 #include "../deviceconfig.h"
+#include <QFutureWatcher>
+#include <QPromise>
+#include <QThreadPool>
 #include <QRandomGenerator>
 #include <QSettings>
+#include <memory>
 
 namespace {
 QVariantList list(const Cards::Hand &h) {
@@ -176,6 +181,39 @@ bool CardsClient::act(const QVariantList &input) {
     undone.clear();
     dirty();
     return true;
+}
+void CardsClient::requestAdvice(int decision) {
+    if (!usable() || game.id != "blackjack" || decision < 0 ||
+        decision >= moves.size() + (game.finished() ? 0 : 1))
+        return;
+
+    // Each prior nonterminal action added one card. Reconstruct only what
+    // the player could see at this decision, even when reviewing a bust.
+    const auto visible = game.match.hands[0].mid(0, 2 + decision);
+    const int up = game.match.hands[1].first();
+    const int choice = decision < moves.size() ? moves[decision].first() : -1;
+    const auto request = ++adviceRequest;
+    auto *watcher = new QFutureWatcher<Cards::BlackjackAdvice>(this);
+    auto promise = std::make_shared<QPromise<Cards::BlackjackAdvice>>();
+    promise->start();
+    connect(watcher, &QFutureWatcher<Cards::BlackjackAdvice>::finished, this,
+            [this, watcher, request, visible, up, choice, seed = game.seed, count = moves.size()] {
+        watcher->deleteLater();
+        if (request != adviceRequest || !usable() || game.id != "blackjack" || game.seed != seed ||
+            moves.size() != count)
+            return;
+        const auto advice = watcher->result();
+        QVariantList scores{advice.values[0], advice.values[1]};
+        if (visible.size() == 2)
+            scores.append(advice.values[2]);
+        emit adviceReady({{"hand", list(visible)}, {"up", up}, {"total", Cards::blackjack(visible)},
+                          {"scores", scores}, {"best", advice.best}, {"choice", choice}, {"bust", advice.bust}});
+    });
+    watcher->setFuture(promise->future());
+    QThreadPool::globalInstance()->start([promise, visible, up] {
+        promise->addResult(Cards::adviseBlackjack(visible, up));
+        promise->finish();
+    });
 }
 void CardsClient::undo() {
     if (!usable() || !game.patience() || game.finished() || moves.isEmpty())

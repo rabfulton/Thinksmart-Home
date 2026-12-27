@@ -1,3 +1,4 @@
+#include "../cards/blackjackcoach.h"
 #include "../cards/cardsclient.h"
 #include "../deviceconfig.h"
 #include <QtTest>
@@ -106,6 +107,59 @@ private slots:
         QVERIFY(m.twentyOne({0}));
         QCOMPARE(m.points[0], -2);
         QCOMPARE(m.hands[1].size(), 2);
+    }
+    void blackjackStrategy() {
+        // Independent enumeration over each possible hole card, then each draw.
+        auto sixteen = adviseBlackjack({9, 5}, 22);
+        QCOMPARE(sixteen.best, 1);
+        QCOMPARE(sixteen.values[0], -0.5429518538245026);
+        QCOMPARE(sixteen.values[1], -0.5069292425788110);
+        QCOMPARE(sixteen.bust, 0.5907407407407408);
+        auto eleven = adviseBlackjack({4, 5}, 18);
+        QCOMPARE(eleven.best, 2);
+        QCOMPARE(eleven.values[2], 0.7613917040465323);
+        QCOMPARE(eleven.bust, 0.);
+        auto soft = adviseBlackjack({0, 6}, 13);
+        QCOMPARE(soft.best, 0);
+        QCOMPARE(soft.values[0], -0.10101460164780805);
+        QCOMPARE(soft.values[1], -0.1083856045218006);
+        auto drawn = adviseBlackjack({2, 3, 4}, 16);
+        QCOMPARE(drawn.best, 0);
+        QCOMPARE(drawn.values[1], -0.18170984582325497);
+        QCOMPARE(adviseBlackjack({9, 5}, 18).best, 0);
+        QVERIFY(adviseBlackjack({0, 13}, 14).best != 0);
+    }
+    void blackjackReview() {
+        CardsClient client;
+        QSignalSpy advice(&client, &CardsClient::adviceReady);
+        client.setActive(true);
+        client.open("blackjack");
+        client.start(9, 1);
+        auto initial = client.state();
+        QVERIFY(!initial["finished"].toBool());
+        client.requestAdvice(0);
+        QTRY_COMPARE(advice.size(), 1);
+        auto hint = advice.takeFirst().first().toMap();
+        QCOMPARE(hint["hand"], initial["hand"]);
+        QCOMPARE(hint["choice"].toInt(), -1);
+        QCOMPARE(hint["scores"].toList().size(), 3);
+        QCOMPARE(client.state(), initial);
+        client.requestAdvice(0);
+        QVERIFY(client.act({2}));
+        QVERIFY(client.state()["finished"].toBool());
+        client.requestAdvice(0);
+        QTRY_COMPARE(advice.size(), 1);
+        auto review = advice.takeFirst().first().toMap();
+        QCOMPARE(review["choice"].toInt(), 2);
+        QCOMPARE(review["hand"], hint["hand"]);
+        QCOMPARE(review["up"], hint["up"]);
+        QCOMPARE(review["scores"], hint["scores"]);
+        client.requestAdvice(-1);
+        client.requestAdvice(1);
+        client.setActive(false);
+        client.requestAdvice(0);
+        QTest::qWait(40);
+        QVERIFY(advice.isEmpty());
     }
     void heartsRules() {
         Match m;

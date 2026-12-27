@@ -17,6 +17,8 @@ Item {
     property var picked: []
     readonly property real cardWidth: Math.min(black?175:126,height*(black ? .24 : .22),width/(hearts?7.6:black?4:5.8))
     onGameChanged: picked=[]
+    onPlayingChanged: if(!playing)coach.close()
+    BlackjackCoach { id: coach; client: table.client; game: table.game }
     function tap(c){
         if (!legal.includes(c))return
         if (!selecting){client.act([c]);return}
@@ -253,6 +255,13 @@ Item {
             visible: table.game.phase==="count" || table.game.phase==="round"
             text: table.game.phase==="round"?"Next hand":table.game.turn===2?"Count crib":"Count hand"
             primary: true; implicitHeight: 56; onClicked: table.client.act([table.game.phase==="round"?-2:-1])
+        }
+        UiButton {
+            objectName: "blackjackCoach"
+            visible: table.black && (!table.game.finished || table.game.moves>0)
+            text: table.game.finished ? "Review" : "Hint"
+            implicitHeight: 56
+            onClicked: coach.open()
         }
         Repeater {
             model: table.black && !table.game.finished ? ["Stand","Hit","Double"] : []
