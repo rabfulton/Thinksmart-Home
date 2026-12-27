@@ -38,7 +38,7 @@ if args.action=='prepare':
     if not source.exists():source.write_text('Types: deb\nURIs: http://deb.debian.org/debian\nSuites: trixie-backports\nComponents: main\nSigned-By: /usr/share/keyrings/debian-archive-keyring.gpg\n')
     # Refuse transactions changing any installed package, particularly Mesa/kernel.
     subprocess.run(['apt-get','update','-o','Acquire::Retries=1','-o','Acquire::http::Timeout=25'],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,check=True)
-    packages=['libcamera0.7/trixie-backports','libcamera-ipa/trixie-backports','gstreamer1.0-libcamera/trixie-backports','gstreamer1.0-tools']
+    packages=['libcamera0.8/trixie-backports','libcamera-ipa/trixie-backports','gstreamer1.0-libcamera/trixie-backports','gstreamer1.0-tools']
     command=['apt-get','--no-remove','--no-install-recommends','install']+packages
     plan=subprocess.check_output(command[:1]+['-s']+command[1:],text=True)
     for line in plan.splitlines():

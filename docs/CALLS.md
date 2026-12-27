@@ -117,6 +117,10 @@ userspace [compatibility patch](../app/calls/patches/baresip-venus.patch). The
 verified default is 1024×768 at 15 fps. Sustained 30 fps is unverified. Working
 graphics, playback and audio drivers must be preserved.
 
+If the base image already provides a working camera (such as upstream v0.6
+with `CAMERA=1`), skip preparation, trial and commit. Check the sensor,
+DMA heap permissions and unprivileged capture before enabling video.
+
 Preparation is restricted to the inspected **Himax CD-18781Y**, kernel
 **7.1.3-msm8953**, and the exact original DTB checksum. Other variants need their
 own validation. Read the pinned [upstream camera research and licensing](https://github.com/m0s4ik/thinksmart-view-debian/tree/0b481a39d1fd0c223efa1851bc79f3df48782450/driver/s5kc505a).
@@ -129,7 +133,8 @@ Do not change sensor power rails.
 ```
 
 The builder checks original and camera DTB hashes. Prepare installs the verified
-module, camera DTB and libcamera packages, refusing upgrades/removals of existing
+module, camera DTB and libcamera 0.8 with its matching IPA and GStreamer
+packages from trixie-backports, refusing upgrades/removals of existing
 packages. It preserves the current boot selection and blacklists sensor autoload.
 Trial selects the camera DTB and `cma=128M` for the next boot and enables automatic
 boot-configuration restoration. It does not reboot or alter raw partitions or
