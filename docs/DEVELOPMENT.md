@@ -89,6 +89,34 @@ Run `games-tests` and the Games UI cases after changing launcher integration.
 Check widescreen rendering, soundtrack playback, frame pacing, saves, controller
 input and the shared exit shortcuts on hardware with the user's own disc.
 
+## Ext4 recovery
+
+Use this only for the matching postmarketOS 3.7.2 initramfs with ext4 root
+at `/dev/mapper/system2`. The tool refuses other input hashes. Current generic
+images have [their own recovery mechanism](INSTALL.md#power-loss-recovery).
+Keep an untouched copy of the device's original `/boot/initramfs` and a
+verified USB recovery path. Place a working copy at `build/resilience/initramfs`.
+
+```sh
+python3 tools/test-ext4-recovery.py
+docker run --rm --network none --user "$(id -u):$(id -g)" \
+  --mount type=bind,src="$PWD/tools",dst=/tools,readonly \
+  --mount type=bind,src="$PWD/build/resilience",dst=/out --workdir /out \
+  thinksmart-camera-builder:debian13 \
+  python3 /tools/prepare-ext4-recovery.py initramfs initramfs.recovery
+```
+
+The host tests require e2fsprogs. The [camera builder](CALLS.md#optional-cd-18781y-camera-stack)
+provides Python and Bash. This produces a local boot file only. Compare the
+archives and verify only `init_functions.sh` changed. Check the original
+hash again on the target, keep the old file and replace the initramfs
+atomically on the mounted boot filesystem. Sync and verify the installed
+hash before reboot. Leave the kernel, DTB and boot selection unchanged.
+Check `dmesg | grep 'thinksmart: checking ext4 root'` and confirm SSH and the
+dashboard work before repeating on another unit. To roll back, restore the
+saved initramfs and original mount options, sync and reboot. Failure before
+SSH starts may require physical recovery.
+
 ## Puzzles and question data
 
 Run `puzzles-tests`, `game2048-tests`, `wordguess-tests`, `wordgames-tests`,

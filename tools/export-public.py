@@ -23,6 +23,7 @@ TOOLS = (
     'clean-host.py', 'test-clean-host.py',
     'git-hooks/pre-commit', 'git-hooks/pre-push',
     'thinksmart-warp-ready.py', 'test-appliance.py', 'install-appliance.py',
+    'prepare-ext4-recovery.py', 'test-ext4-recovery.py',
     'Dockerfile.calls', 'Dockerfile.camera', 'fetch-calls.py', 'build-calls.sh',
     'build-calls-camera.sh', 'install-calls.py', 'install-calls-camera.py', 'test-calls-firewall.py',
     'Dockerfile.games', 'build-mame.py', 'build-neverball.py', 'test-games.py', 'build-games.py', 'install-games.py',

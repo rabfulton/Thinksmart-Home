@@ -62,6 +62,27 @@ identity and Tailscale enrolment.
 Once Debian boots with working SSH, graphics and audio, continue with
 [manual installation](MANUAL-INSTALL.md).
 
+### Power loss recovery
+
+For new installations, the [upstream v0.6 generic image](https://github.com/m0s4ik/thinksmart-view-debian/releases/tag/v0.6)
+already includes automatic ext4 recovery and the camera stack. Deselect the
+optional Alfred application during setup. Verify the camera as described in
+[Calls](CALLS.md#optional-cd-18781y-camera-stack). Keep a separate recovery
+copy for each device.
+
+Older installations can stop before SSH starts if the normal boot check
+cannot repair the root filesystem. For the specific 3.7.2 boot archive used
+during development, see [preparing an offline recovery image](DEVELOPMENT.md#ext4-recovery).
+Automatic repair prioritises returning to service and can discard damaged
+files or move them to `lost+found`. It cannot recover failed storage or an
+unreadable boot partition. Back up important data separately.
+
+To reduce writes to an ext2 `/boot`, add `ro` to its existing mount options in
+`/etc/fstab` after all boot and camera trials have been committed. Preserve
+the original file and verify with `findmnt --verify` before rebooting. Check
+`findmnt /boot` after reboot. Remount it read-write before any planned boot
+file update or rollback, then return it to read-only.
+
 ## Optional components
 
 Use the [module list](MODULES.md) to choose what to enable and place each module

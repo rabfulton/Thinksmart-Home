@@ -117,6 +117,11 @@ implementation is original project code.
   FFmpeg's system build includes H.264 support through libx264; a combined
   backend binary must follow the applicable FFmpeg/libx264 GPL terms as well
   as its other dependencies. Do not label the combined binary MIT-only.
+- **Optional ext4 recovery:** the recovery shell fragment in
+  `tools/prepare-ext4-recovery.py` adapts Andrea Mattera's
+  [v0.6 repair logic](https://github.com/m0s4ik/thinksmart-view-debian/blob/v0.6/image/initramfs/10-thinksmart-fsck.sh)
+  under [GPL-3.0-or-later](https://github.com/m0s4ik/thinksmart-view-debian/blob/v0.6/LICENSE).
+  Boot archives are supplied locally and retain their components' licences.
 - **Optional camera driver/device tree:** built from the pinned
   `m0s4ik/thinksmart-view-debian` and `msm8953-mainline/linux` sources, not
   vendored in this release. The S5KC505A driver retains Jetha Chan's and
