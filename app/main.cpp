@@ -12,6 +12,7 @@
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QGuiApplication>
+#include <QScreen>
 #include <QCoreApplication>
 #include <QQmlApplicationEngine>
 #include "cards/cardart.h"
@@ -55,6 +56,8 @@ int main(int argc,char **argv) {
     QLockFile lock(Controller::socketPath()+".lock");
     if(!lock.tryLock()) return 1;
     Rotation rotation;
+    // Receive Wayland's new output geometry before creating any Qt Quick surface.
+    if(!rotation.orientation().isEmpty())QGuiApplication::sync();
     ScreenController display;
     Controller controller(&display);
     VrmClient energy;
@@ -95,6 +98,11 @@ int main(int argc,char **argv) {
     engine.rootContext()->setContextProperty("energy",&energy);
     engine.rootContext()->setContextProperty("screenControl",&display);
     QObject::connect(&engine,&QQmlApplicationEngine::objectCreationFailed,&app,[](){QCoreApplication::exit(1);},Qt::QueuedConnection);
+    if(!rotation.orientation().isEmpty()&&app.primaryScreen()) {
+        const auto size=app.primaryScreen()->size();
+        engine.setInitialProperties({{"width",size.width()},{"height",size.height()}});
+        qInfo()<<"Initial display transform and geometry:"<<rotation.orientation()<<size;
+    }
     engine.load(QUrl("qrc:/qml/Main.qml"));
     if(QFile::exists(Controller::socketPath()+".wake")){QFile::remove(Controller::socketPath()+".wake");QTimer::singleShot(0,&display,&ScreenController::wake);}
     return app.exec();

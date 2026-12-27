@@ -28,7 +28,7 @@ if [ "$(id -u)" != 0 ] || [ "$(dpkg --print-architecture)" != arm64 ] ||
 fi
 
 mode=$1
-set -- labwc seatd alsa-utils mpv libmpv2 qt6-wayland qt6-svg-plugins \
+set -- labwc seatd wlr-randr alsa-utils mpv libmpv2 qt6-wayland qt6-svg-plugins \
     libqt6websockets6 qml6-module-qtquick qml6-module-qtquick-controls \
     qml6-module-qtquick-templates qml6-module-qtquick-layouts \
     qml6-module-qtquick-window qml6-module-qtqml-workerscript \

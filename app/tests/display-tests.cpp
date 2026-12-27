@@ -1,4 +1,5 @@
 #include "../display.h"
+#include "../rotation.h"
 #include <QtTest>
 #include <QGuiApplication>
 #include <QWindow>
@@ -52,6 +53,37 @@ private slots:
         QTRY_VERIFY(QFile::exists(directory.filePath("control.sock")));
     }
     void init() { QSettings settings;settings.clear();settings.sync(); }
+    void startupTransformAndLiveRotation() {
+        const QString sensor="iio:device0/";
+        QVERIFY(QDir(directory.path()).mkpath(sensor));
+        write(sensor+"name","bma253\n");
+        write(sensor+"in_accel_scale","0.01");
+        const QString command=directory.filePath("rotate");
+        write("rotate","#!/bin/sh\necho \"$*\" >> \"$0.log\"\n");
+        QVERIFY(QFile::setPermissions(command,QFile::ReadOwner|QFile::ExeOwner));
+        auto position=[&](int x,int y,int z) {
+            write(sensor+"in_accel_x_raw",QByteArray::number(x));
+            write(sensor+"in_accel_y_raw",QByteArray::number(y));
+            write(sensor+"in_accel_z_raw",QByteArray::number(z));
+        };
+        position(0,0,980);
+        QVERIFY(Rotation(nullptr,directory.path(),command).orientation().isEmpty());
+        position(0,-980,0);
+        QCOMPARE(Rotation(nullptr,directory.path(),command).orientation(),"normal");
+        position(0,980,0);
+        QCOMPARE(Rotation(nullptr,directory.path(),command).orientation(),"180");
+        position(980,0,0);
+        QVERIFY(Rotation(nullptr,directory.path(),"/bin/false").orientation().isEmpty());
+        Rotation rotation(nullptr,directory.path(),command);
+        QCOMPARE(rotation.orientation(),"90");
+        QTest::qWait(1750);
+        position(-980,0,0);
+        QTRY_COMPARE_WITH_TIMEOUT(rotation.orientation(),"270",3000);
+        QFile log(command+".log");
+        QVERIFY(log.open(QIODevice::ReadOnly));
+        QCOMPARE(log.readAll(),QByteArray("--output DSI-1 --transform normal\n--output DSI-1 --transform 180\n"
+                                         "--output DSI-1 --transform 90\n--output DSI-1 --transform 270\n"));
+    }
     void helperRejectsInvalidCommands() {
         QVERIFY(request("status\n").value("test").toBool());
         for(const auto &input:{"brightness -1\n","brightness 101\n","brightness 50x\n","brightness \n","halt; reboot\n","status\nhalt\n"})

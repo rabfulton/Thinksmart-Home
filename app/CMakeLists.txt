@@ -169,7 +169,7 @@ if(BUILD_TESTING AND NOT CMAKE_CROSSCOMPILING)
     qt_add_resources(personal-tests personal-themes PREFIX / FILES themes/ember.json themes/tide.json themes/autumn.json themes/spring.json themes/dusk.json)
     add_test(NAME personal-tests COMMAND personal-tests)
 
-    qt_add_executable(display-tests tests/display-tests.cpp display.cpp display.h)
+    qt_add_executable(display-tests tests/display-tests.cpp display.cpp display.h rotation.cpp rotation.h)
     target_link_libraries(display-tests PRIVATE Qt6::Core Qt6::Gui Qt6::Network Qt6::Test)
     add_test(NAME display-tests COMMAND display-tests)
     qt_add_executable(home-ui-tests tests/home-ui-tests.cpp controller.cpp controller.h layouteditor.cpp layouteditor.h modulecatalog.h dashboardconfig.h personal.cpp personal.h memory.cpp memory.h recentcontext.cpp recentcontext.h wifi.cpp wifi.h chessgame.cpp chessgame.h videoplayer.cpp videoplayer.h jellyfinimages.cpp jellyfinimages.h assistant.cpp assistant.h assistantlive.cpp assistantprompts.cpp assistantprompts.h wakeword.cpp wakeword.h audiolab.cpp audiolab.h systemstats.cpp systemstats.h weather.cpp weather.h news.cpp news.h radio.cpp radio.h radiodirectory.cpp radiodirectory.h display.cpp display.h vrm.cpp vrm.h bluetooth.cpp bluetooth.h library.cpp library.h)
