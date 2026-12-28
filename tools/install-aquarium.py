@@ -42,49 +42,52 @@ def main() -> int:
     data = payload.getvalue()
     digest = hashlib.sha256(data).hexdigest()
 
-    remote = r"""import hashlib, io, os, pathlib, shutil, subprocess, sys, tarfile, time
+    remote = r"""import hashlib, io, os, pathlib, shutil, subprocess, sys, tarfile
 os.umask(0o022)
 raw = sys.stdin.buffer.read()
 assert hashlib.sha256(raw).hexdigest() == DIGEST, "Payload digest mismatch"
-stage = pathlib.Path("/opt/thinksmart/staging/aquarium")
+# Stage and validate in /tmp (tmpfs) to avoid unnecessary eMMC flash writes.
+stage = pathlib.Path("/tmp/thinksmart-aquarium-stage")
 if stage.exists():
     shutil.rmtree(stage)
 stage.mkdir(parents=True, mode=0o755)
-with tarfile.open(fileobj=io.BytesIO(raw)) as tar:
-    tar.extractall(stage, filter="data")
+try:
+    with tarfile.open(fileobj=io.BytesIO(raw)) as tar:
+        tar.extractall(stage, filter="data")
 
-bin_path = stage / "thinksmart-aquarium"
-bin_path.chmod(0o755)
-ldd = subprocess.run(["ldd", str(bin_path)], capture_output=True, text=True, check=True)
-missing = [line.strip() for line in ldd.stdout.splitlines() if "not found" in line]
-if missing:
-    raise SystemExit("Missing runtime libraries on device:\n" + "\n".join(missing))
+    bin_path = stage / "thinksmart-aquarium"
+    bin_path.chmod(0o755)
+    ldd = subprocess.run(["ldd", str(bin_path)], capture_output=True, text=True, check=True)
+    missing = [line.strip() for line in ldd.stdout.splitlines() if "not found" in line]
+    if missing:
+        raise SystemExit("Missing runtime libraries on device:\n" + "\n".join(missing))
 
-target = pathlib.Path("/usr/local/share/thinksmart/aquarium")
-backup = None
-prev_bin = target / "thinksmart-aquarium"
-if prev_bin.is_file():
-    backup = pathlib.Path("/opt/thinksmart/backups/aquarium-previous")
-    backup.parent.mkdir(parents=True, exist_ok=True)
-    tmp_bak = backup.with_suffix(".tmp")
-    shutil.copy2(prev_bin, tmp_bak)
-    os.replace(tmp_bak, backup)
+    def install_if_changed(src: pathlib.Path, dst: pathlib.Path, mode: int) -> bool:
+        src_bytes = src.read_bytes()
+        if dst.is_file() and dst.read_bytes() == src_bytes:
+            return False
+        tmp = dst.with_name(dst.name + ".new")
+        tmp.write_bytes(src_bytes)
+        tmp.chmod(mode)
+        os.replace(tmp, dst)
+        return True
 
-target.mkdir(parents=True, exist_ok=True)
-(target / "data").mkdir(parents=True, exist_ok=True)
-tmp_bin = target / "thinksmart-aquarium.new"
-shutil.copy2(bin_path, tmp_bin)
-tmp_bin.chmod(0o755)
-os.replace(tmp_bin, target / "thinksmart-aquarium")
-for asset in (stage / "data").glob("*") if (stage / "data").is_dir() else []:
-    tmp_asset = target / "data" / (asset.name + ".new")
-    shutil.copy2(asset, tmp_asset)
-    tmp_asset.chmod(0o644)
-    os.replace(tmp_asset, target / "data" / asset.name)
-shutil.rmtree(stage)
-print(f"Installed ThinkSmart Aquarium to {target}")
-if backup:
-    print(f"Previous installation backed up at {backup}")
+    target = pathlib.Path("/usr/local/share/thinksmart/aquarium")
+    target.mkdir(parents=True, exist_ok=True)
+    (target / "data").mkdir(parents=True, exist_ok=True)
+    updated = []
+    if install_if_changed(bin_path, target / "thinksmart-aquarium", 0o755):
+        updated.append("thinksmart-aquarium")
+    for asset in (stage / "data").glob("*") if (stage / "data").is_dir() else []:
+        if install_if_changed(asset, target / "data" / asset.name, 0o644):
+            updated.append(f"data/{asset.name}")
+    if updated:
+        print(f"Installed ThinkSmart Aquarium to {target} (updated: {', '.join(updated)})")
+    else:
+        print(f"ThinkSmart Aquarium in {target} is already up to date (no flash writes)")
+finally:
+    if stage.exists():
+        shutil.rmtree(stage)
 """.replace("DIGEST", repr(digest))
 
     proc = subprocess.run([args.ssh_wrapper, "python3 -c " + shlex.quote(remote)],
