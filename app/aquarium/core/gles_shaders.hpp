@@ -45,8 +45,9 @@ void main() {
     vec4 s = texture(uLayer, luv);
     vec3 fg = s.rgb;
     if (biomeId == 4 && s.a > 0.002) {
-        float caust = texture(uCausticTex, vUV * vec2(3.6, 2.3) + vec2(uScreen.z * 0.028, -uScreen.z * 0.020)).r;
-        fg *= (0.88 + 0.22 * caust);
+        // Gentle underwater sunlight drift on the distant hazy reef wall (no flat Voronoi web).
+        float shimmer = 0.5 + 0.5 * sin(vUV.x * 11.0 - vUV.y * 4.0 + uScreen.z * 0.55);
+        fg *= (0.93 + 0.11 * shimmer);
     }
     outColor = vec4(fg + bg * (1.0 - s.a), 1.0);
 }
@@ -75,9 +76,9 @@ void main() {
     }
     vec3 rgb = s.rgb;
     if (biomeId == 4) {
-        float caust = texture(uCausticTex, vUV * vec2(3.6, 2.3) + vec2(uScreen.z * 0.028, -uScreen.z * 0.020)).r;
-        float strength = uScreen.w > 0.5 ? 0.34 : 0.22;
-        rgb *= (0.88 + strength * caust);
+        float caust = texture(uCausticTex, vUV * vec2(5.4, 3.8) + vec2(uScreen.z * 0.028, -uScreen.z * 0.020)).r;
+        float strength = uScreen.w > 0.5 ? 0.18 : 0.08;
+        rgb *= (0.92 + strength * caust);
     }
     outColor = vec4(rgb, s.a);
 }

@@ -62,10 +62,13 @@ if missing:
 
 target = pathlib.Path("/usr/local/share/thinksmart/aquarium")
 backup = None
-if target.exists():
-    backup = pathlib.Path(f"/opt/thinksmart/backups/aquarium-{int(time.time())}")
+prev_bin = target / "thinksmart-aquarium"
+if prev_bin.is_file():
+    backup = pathlib.Path("/opt/thinksmart/backups/aquarium-previous")
     backup.parent.mkdir(parents=True, exist_ok=True)
-    shutil.copytree(target, backup)
+    tmp_bak = backup.with_suffix(".tmp")
+    shutil.copy2(prev_bin, tmp_bak)
+    os.replace(tmp_bak, backup)
 
 target.mkdir(parents=True, exist_ok=True)
 (target / "data").mkdir(parents=True, exist_ok=True)
