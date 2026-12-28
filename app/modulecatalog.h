@@ -28,6 +28,7 @@ public:
         {"iptv","IPTV","Live internet television and saved channels","iptv","iptv","iptv.",false},
         {"calls","Calls","Private device-to-device calls over Tailscale","calls",{},{},false},
         {"games","Games","Local games and Bluetooth controllers; needs optional game packages","games",{},"games.",false},
+        {"aquarium","Aquarium","Living fish tanks and ambient soundscapes; needs optional aquarium package","aquarium",{},{},false},
         {"cast","Screen Cast","Mirror a phone using Miracast; Wi-Fi reconnects afterwards","cast",{},{},false}
     };}
     static QStringList names(){QStringList r;for(const auto &e:entries())r<<e.id;return r;}

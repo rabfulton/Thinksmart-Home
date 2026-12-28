@@ -19,6 +19,7 @@
     "calls": false,
     "cast": false,
     "games": false,
+    "aquarium": false,
     "cards": false,
     "puzzles": false
   },

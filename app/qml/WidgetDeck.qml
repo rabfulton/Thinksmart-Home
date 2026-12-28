@@ -18,7 +18,7 @@ GridLayout {
         delegate: Loader {
             required property string modelData
             Layout.fillWidth: true; Layout.fillHeight: true; Layout.preferredWidth: 1; Layout.preferredHeight: 1; Layout.minimumHeight: 180
-            sourceComponent: modelData === "cards" ? cardsWidget : modelData === "puzzles" ? puzzlesWidget : modelData === "games" ? gamesWidget : modelData === "cast" ? castWidget : modelData === "calls" ? callsWidget : modelData === "news" ? newsWidget : modelData === "notes" ? notesWidget : modelData === "chess" ? chessWidget : modelData === "assistant" ? assistantWidget : modelData === "weather" ? weatherWidget : modelData === "energy" ? energyWidget : modelData === "radio" ? radioWidget : modelData === "music" ? musicWidget : modelData === "video" ? videoWidget : modelData === "iptv" ? iptvWidget : modelData === "markets" ? marketsWidget : modelData === "audiobooks" ? audiobooksWidget : modelData === "tvarchive" ? tvArchiveWidget : modelData === "recipes" ? recipesWidget : null
+            sourceComponent: modelData === "cards" ? cardsWidget : modelData === "puzzles" ? puzzlesWidget : modelData === "games" ? gamesWidget : modelData === "aquarium" ? aquariumWidget : modelData === "cast" ? castWidget : modelData === "calls" ? callsWidget : modelData === "news" ? newsWidget : modelData === "notes" ? notesWidget : modelData === "chess" ? chessWidget : modelData === "assistant" ? assistantWidget : modelData === "weather" ? weatherWidget : modelData === "energy" ? energyWidget : modelData === "radio" ? radioWidget : modelData === "music" ? musicWidget : modelData === "video" ? videoWidget : modelData === "iptv" ? iptvWidget : modelData === "markets" ? marketsWidget : modelData === "audiobooks" ? audiobooksWidget : modelData === "tvarchive" ? tvArchiveWidget : modelData === "recipes" ? recipesWidget : null
         }
     }
     // Retain six grid slots so a single launcher remains a card, rather than
@@ -39,6 +39,10 @@ GridLayout {
     Component {
         id: gamesWidget
         ApplicationWidget { objectName: "gamesTile"; heading: "Games"; iconName: "gamepad"; mainText: "Pick up and play"; detailText: home.games.games.length ? "Local games · Bluetooth controllers" : "Install games from your build computer"; indexLabel: "PLAY"; onClicked: home.openApplication("games") }
+    }
+    Component {
+        id: aquariumWidget
+        ApplicationWidget { objectName: "aquariumTile"; heading: "Aquarium"; iconName: "aquarium"; mainText: home.aquarium.busy ? "Running" : (home.aquarium.installed ? "Open aquarium" : "Not installed"); detailText: home.aquarium.status; indexLabel: "LIVING TANKS"; onClicked: home.aquarium.launch() }
     }
     Component {
         id: callsWidget

@@ -194,3 +194,9 @@ Archive collection at runtime. No programmes, artwork or remote catalogue are
 bundled or relicensed as our code. See [TV Archive](docs/TV-ARCHIVE.md).
 
 Weather location search uses the [Open-Meteo Geocoding API](https://open-meteo.com/en/docs/geocoding-api), which credits GeoNames location data. No geocoding database is bundled; users select their own per-device location.
+
+ThinkSmart Aquarium (`app/aquarium/`) adapts simulation, shader and procedural
+soundscape code from [Digital Fish Tank](https://github.com/rabfulton/digital-fish-tank)
+(MIT licence) for OpenGL ES 3.0 on ThinkSmart View hardware. Optional mesh assets
+(`turtle.mesh`, `voyage_turtle.vmesh`) are prepared separately on the build host
+and are not committed to this repository. See [Aquarium](docs/AQUARIUM.md).

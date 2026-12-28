@@ -281,16 +281,16 @@ ApplicationWindow {
                         color: home.state === "error" ? Theme.danger : Theme.muted; font.pixelSize: 15; Layout.fillWidth: true; elide: Text.ElideRight
                     }
                 }
-                UiButton { objectName: "mediaPreviousButton"; visible: window.musicQueueControls || home.source === "bluetooth" || home.source === "navidrome" || home.source === "audiobooks"; enabled: !home.calls.busy && !home.cast.busy && !home.games.busy && (home.source!=="navidrome" || musicLibrary.queueCanPrevious); iconName: "previous"; description: "Previous track"; onClicked: if(window.musicQueueControls)musicLibrary.advance(-1);else home.previous() }
+                UiButton { objectName: "mediaPreviousButton"; visible: window.musicQueueControls || home.source === "bluetooth" || home.source === "navidrome" || home.source === "audiobooks"; enabled: !home.calls.busy && !home.cast.busy && !home.games.busy && !home.aquarium.busy && (home.source!=="navidrome" || musicLibrary.queueCanPrevious); iconName: "previous"; description: "Previous track"; onClicked: if(window.musicQueueControls)musicLibrary.advance(-1);else home.previous() }
                 UiButton {
-                    objectName: "radioPlayButton"; enabled: !home.calls.busy && !home.cast.busy && !home.games.busy
+                    objectName: "radioPlayButton"; enabled: !home.calls.busy && !home.cast.busy && !home.games.busy && !home.aquarium.busy
                     readonly property bool stopping: home.state === "playing" || home.state === "connecting"
                     implicitWidth: 128; primary: home.state === "connecting"
                     iconName: stopping ? "stop" : "play"
                     description: stopping ? "Stop playback" : "Play"
                     onClicked: if(stopping)home.stop();else if(window.musicQueueControls)musicLibrary.playQueue();else home.play()
                 }
-                UiButton { objectName: "mediaNextButton"; visible: window.musicQueueControls || home.source === "bluetooth" || home.source === "navidrome" || home.source === "audiobooks"; enabled: !home.calls.busy && !home.cast.busy && !home.games.busy && (home.source!=="navidrome" || musicLibrary.queueCanNext); iconName: "next"; description: "Next track"; onClicked: if(window.musicQueueControls)musicLibrary.advance(1);else home.next() }
+                UiButton { objectName: "mediaNextButton"; visible: window.musicQueueControls || home.source === "bluetooth" || home.source === "navidrome" || home.source === "audiobooks"; enabled: !home.calls.busy && !home.cast.busy && !home.games.busy && !home.aquarium.busy && (home.source!=="navidrome" || musicLibrary.queueCanNext); iconName: "next"; description: "Next track"; onClicked: if(window.musicQueueControls)musicLibrary.advance(1);else home.next() }
                 Rectangle { width: 1; height: 36; color: Theme.border }
                 UiButton {
                     objectName: "mediaSleepTimerButton"

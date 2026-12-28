@@ -19,6 +19,7 @@
 #include "calls.h"
 #include "cast.h"
 #include "games.h"
+#include "aquarium.h"
 #include "puzzles.h"
 #include "cards/cardsclient.h"
 #include <QObject>
@@ -43,6 +44,7 @@ class Controller:public QObject {
     Q_PROPERTY(CallsClient *calls READ calls CONSTANT)
     Q_PROPERTY(ScreenCast *cast READ cast CONSTANT)
     Q_PROPERTY(GamesClient *games READ games CONSTANT)
+    Q_PROPERTY(AquariumClient *aquarium READ aquarium CONSTANT)
     Q_PROPERTY(CardsClient *cards READ cards CONSTANT)
     Q_PROPERTY(PuzzlesClient *puzzles READ puzzles CONSTANT)
     Q_PROPERTY(SystemStats *systemStats READ systemStats CONSTANT)
@@ -122,6 +124,7 @@ public:
     CallsClient *calls(){return &m_calls;}
     ScreenCast *cast(){return &m_cast;}
     GamesClient *games(){return &m_games;}
+    AquariumClient *aquarium(){return &m_aquarium;}
     CardsClient *cards(){return &m_cards;}
     PuzzlesClient *puzzles(){return &m_puzzles;}
     SystemStats *systemStats(){return &m_systemStats;}
@@ -129,7 +132,7 @@ public:
     VoiceAssistant *assistant(){return &m_assistant;}
     void releaseAudio(bool force=false);
     bool audioReleased()const;
-    bool wakeWordAllowed()const{return !m_calls.busy()&&!m_cast.busy()&&!m_games.busy()&&!m_restartPending&&m_alarmText.isEmpty()&&!m_audioLab.running()&&(sharedAudioEnabled()||(!m_wantPlay&&!m_switching));}
+    bool wakeWordAllowed()const{return !m_calls.busy()&&!m_cast.busy()&&!m_games.busy()&&!m_aquarium.busy()&&!m_restartPending&&m_alarmText.isEmpty()&&!m_audioLab.running()&&(sharedAudioEnabled()||(!m_wantPlay&&!m_switching));}
     Q_INVOKABLE void play();
     Q_INVOKABLE void pause();
     Q_INVOKABLE void stop();
@@ -185,11 +188,14 @@ private:
     CallsClient m_calls;
     ScreenCast m_cast;
     GamesClient m_games;
+    AquariumClient m_aquarium;
     CardsClient m_cards;
     PuzzlesClient m_puzzles;
     QTimer m_gamesHandoff,m_gamesActivity,m_gameExitHold;
     QSet<int> m_gameVolumeKeys;
     QElapsedTimer m_gamesClock;
+    QTimer m_aquariumHandoff,m_aquariumActivity;
+    QElapsedTimer m_aquariumClock;
     QTimer m_castHandoff,m_castActivity;
     QElapsedTimer m_castClock;
     QTimer m_callHandoff,m_callActivity,m_callRing;

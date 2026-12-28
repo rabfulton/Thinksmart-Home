@@ -30,6 +30,7 @@ Do not flash firmware or start paid voice/microphone tests without my approval.
 | Module | What it does |
 | --- | --- |
 | [Assistant](docs/VOICE.md) | Realtime and GPT Live voice with local wake-word detection |
+| [Aquarium](docs/AQUARIUM.md) | Living GLES 3 fish tanks with procedural soundscapes |
 | [Audiobooks](docs/AUDIOBOOKS.md) | Discover LibriVox books and resume listening |
 | [Bluetooth speaker](docs/MUSIC.md#bluetooth-speaker) | Play audio from a paired phone |
 | [Calls](docs/CALLS.md) | Make private audio and video calls |
