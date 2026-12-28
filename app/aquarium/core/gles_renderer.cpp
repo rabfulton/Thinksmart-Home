@@ -110,7 +110,11 @@ tank::voyage::M4 invertM4(const tank::voyage::M4 &mat) {
     return out;
 }
 
-// Tileable 256x256 smooth value noise (matches Digital Fish Tank's smokeNoise texture).
+// Tileable 256x256 noise texture:
+//   R = smooth value noise (matches Digital Fish Tank's smokeNoise texture)
+//   G = periodic 16-cell Perlin gradient noise value in [0, 1]
+//   B, A = analytic Perlin d/dx, d/dy scaled from [-1.25, 1.25] into [0, 1]
+// Packing Perlin value+gradient into the same texture replaces 56 sin/cos calls per pixel in reefWavesD.
 std::vector<uint8_t> buildNoiseTexture(int size) {
     auto h2 = [](int x, int y, int period) {
         x = ((x % period) + period) % period;
@@ -129,13 +133,51 @@ std::vector<uint8_t> buildNoiseTexture(int size) {
         float c = h2(ix, iy + 1, period), d = h2(ix + 1, iy + 1, period);
         return (a + (b - a) * fx) + ((c + (d - c) * fx) - (a + (b - a) * fx)) * fy;
     };
-    std::vector<uint8_t> out(size_t(size) * size);
+    constexpr int kPerlinPeriod = 16;
+    auto grad2 = [&](int x, int y, float &gx, float &gy) {
+        float ang = h2(x, y, kPerlinPeriod) * 6.28318530718f;
+        gx = std::cos(ang);
+        gy = std::sin(ang);
+    };
+    std::vector<uint8_t> out(size_t(size) * size * 4);
     for (int y = 0; y < size; ++y) {
         float v = (float(y) + 0.5f) / float(size);
+        float py = v * float(kPerlinPeriod);
+        int iy = int(std::floor(py));
+        float fy = py - float(iy);
+        float uy = fy * fy * fy * (fy * (fy * 6.f - 15.f) + 10.f);
+        float duy = 30.f * fy * fy * (fy * (fy - 2.f) + 1.f);
         for (int x = 0; x < size; ++x) {
             float u = (float(x) + 0.5f) / float(size);
             float n = 0.65f * vnoise(u, v, 16) + 0.35f * vnoise(u, v, 32);
-            out[size_t(y) * size + size_t(x)] = uint8_t(std::clamp(std::lround(n * 255.f), 0l, 255l));
+
+            float px = u * float(kPerlinPeriod);
+            int ix = int(std::floor(px));
+            float fx = px - float(ix);
+            float ux = fx * fx * fx * (fx * (fx * 6.f - 15.f) + 10.f);
+            float dux = 30.f * fx * fx * (fx * (fx - 2.f) + 1.f);
+
+            float gax, gay, gbx, gby, gcx, gcy, gdx, gdy;
+            grad2(ix, iy, gax, gay);
+            grad2(ix + 1, iy, gbx, gby);
+            grad2(ix, iy + 1, gcx, gcy);
+            grad2(ix + 1, iy + 1, gdx, gdy);
+            float a = gax * fx + gay * fy;
+            float b = gbx * (fx - 1.f) + gby * fy;
+            float c = gcx * fx + gcy * (fy - 1.f);
+            float d = gdx * (fx - 1.f) + gdy * (fy - 1.f);
+            float k0 = a, k1 = b - a, k2 = c - a, k3 = a - b - c + d;
+            float pval = 0.5f + 0.5f * (k0 + k1 * ux + k2 * uy + k3 * ux * uy);
+            float pdx = 0.5f * (gax + (gbx - gax) * ux + (gcx - gax) * uy + (gax - gbx - gcx + gdx) * ux * uy +
+                                dux * (k1 + k3 * uy));
+            float pdy = 0.5f * (gay + (gby - gay) * ux + (gcy - gay) * uy + (gay - gby - gcy + gdy) * ux * uy +
+                                duy * (k2 + k3 * ux));
+
+            size_t idx = (size_t(y) * size + size_t(x)) * 4;
+            out[idx + 0] = uint8_t(std::clamp(std::lround(n * 255.f), 0l, 255l));
+            out[idx + 1] = uint8_t(std::clamp(std::lround(pval * 255.f), 0l, 255l));
+            out[idx + 2] = uint8_t(std::clamp(std::lround((pdx / 1.25f * 0.5f + 0.5f) * 255.f), 0l, 255l));
+            out[idx + 3] = uint8_t(std::clamp(std::lround((pdy / 1.25f * 0.5f + 0.5f) * 255.f), 0l, 255l));
         }
     }
     return out;
@@ -482,7 +524,7 @@ struct GlesRenderer::Impl {
         auto noise = buildNoiseTexture(256);
         glGenTextures(1, &noiseTex);
         glBindTexture(GL_TEXTURE_2D, noiseTex);
-        glTexImage2D(GL_TEXTURE_2D, 0, GL_R8, 256, 256, 0, GL_RED, GL_UNSIGNED_BYTE, noise.data());
+        glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, 256, 256, 0, GL_RGBA, GL_UNSIGNED_BYTE, noise.data());
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_REPEAT);

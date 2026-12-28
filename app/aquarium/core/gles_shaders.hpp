@@ -109,6 +109,19 @@ float softNoise(highp vec2 q) {
     float n1 = texture(uNoiseField, (rotOct * q * 2.03 + vec2(17.1, 31.7)) * (1.0 / 16.0)).r;
     return 0.64 * n0 + 0.36 * n1;
 }
+vec3 gnoiseD(highp vec2 q) {
+    vec3 t = texture(uNoiseField, q * (1.0 / 16.0)).gba;
+    return vec3(t.x, (t.yz * 2.0 - 1.0) * 1.25);
+}
+void reefWavesFast(highp vec2 sp, highp float t, float fine, out vec3 waves, out vec2 gradH) {
+    const vec3 weights = vec3(0.54, 0.32, 0.14);
+    const mat2 m2 = mat2(0.85, 0.45, -0.45, 0.85);
+    vec3 s1 = gnoiseD(sp * vec2(1.15, 1.55) + vec2(t * 0.22, -t * 0.34));
+    vec3 s2 = gnoiseD((rotOct * sp) * vec2(2.35, 1.95) + vec2(-t * 0.28, t * 0.24));
+    vec3 s3 = fine > 0.0 ? gnoiseD(sp * vec2(4.6, 3.8) + vec2(t * 0.42, t * 0.36)) : vec3(0.5, 0.0, 0.0);
+    waves = vec3(s1.x, s2.x, mix(0.5, s3.x, fine));
+    gradH = s1.yz * weights.x + (transpose(m2) * s2.yz) * weights.y + (s3.yz * (1.8 * fine)) * weights.z;
+}
 
 float mangroveSunBreath(highp float t) {
     return 0.75 + 0.25 * cos(t * 0.0295);
@@ -237,20 +250,22 @@ void main() {
         float horizonWave = 0.007 * sin(q.x * 9.0 + t * 0.48) + 0.0035 * cos(q.x * 19.0 - t * 0.62);
         float surfH = 0.195 + horizonWave;
         float gap = surfH - depth;
-        float surfContrast = 0.0, surfHVal = 0.0, surfDist = 0.0;
+        float pixelHeight = fwidth(q.y) * 0.28;
+        float surfContrast = 0.0, surfHVal = 0.0, surfDist = 0.0, surfFootprint = 0.0;
         highp vec2 surfSp = vec2(0.0);
         if (gap > 0.016) {
             surfHVal = gap + 0.016;
             surfDist = 0.24 / surfHVal;
             surfSp = vec2((q.x - 0.5) * surfDist * 1.95, surfDist * 1.12);
-            surfContrast = 1.0 - smoothstep(1.38, 7.25, surfDist);
+            surfFootprint = length(surfSp) * pixelHeight / surfHVal;
+            surfContrast = (1.0 - smoothstep(1.38, 7.25, surfDist)) * (1.0 - smoothstep(0.07, 0.27, surfFootprint));
         }
         vec3 c = vec3(0.0);
         if (surfContrast < 0.999) {
             float waterDepth = clamp((depth - 0.18) / 0.82, 0.0, 1.0);
             vec3 water = mix(vec3(0.006, 0.115, 0.225), vec3(0.003, 0.068, 0.168), smoothstep(0.0, 0.50, waterDepth));
             water = mix(water, vec3(0.0015, 0.034, 0.096), smoothstep(0.45, 1.0, waterDepth));
-            float haze = softNoise(q * vec2(4.2, 3.4) + vec2(t * 0.016, -t * 0.009));
+            float haze = texNoise(q * vec2(4.2, 3.4) + vec2(t * 0.016, -t * 0.009));
             water += vec3(0.002, 0.015, 0.026) * haze * (1.0 - waterDepth * 0.65);
             if (depth > 0.17) {
                 float shafts = 0.0;
@@ -267,25 +282,38 @@ void main() {
             c = water + vec3(0.004, 0.027, 0.042) * (1.0 - smoothstep(0.0, 0.044, abs(gap)));
         }
         if (surfContrast > 0.0) {
-            // Smooth analytic + softNoise liquid-mirror ripples (no coarse 2x2 dFdx blocks).
-            highp vec2 p1 = surfSp * vec2(1.2, 1.6) + vec2(t * 0.22, -t * 0.34);
-            highp vec2 p2 = surfSp * vec2(2.4, 2.0) + vec2(-t * 0.28, t * 0.24);
-            float w1 = softNoise(p1);
-            float w2 = softNoise(p2);
-            float waveH = 0.62 * w1 + 0.38 * w2;
-            float gx = (softNoise(p1 + vec2(0.16, 0.0)) - w1) * 2.4 + 0.18 * cos(surfSp.x * 2.1 + surfSp.y * 1.1 + t * 0.7);
-            float gy = (softNoise(p1 + vec2(0.0, 0.16)) - w1) * 2.4 - 0.16 * sin(surfSp.y * 2.4 - surfSp.x * 0.9 - t * 0.6);
-            vec3 wN = normalize(vec3(-gx, -1.0, -gy));
-            vec3 viewDir = normalize(vec3((q.x - 0.5) * 1.25, -max(0.08, surfHVal * 2.8), 1.0));
+            // Fast 5-tap prebaked-gradient liquid-mirror ocean surface (runs inside half-res bgFbo at 15 Hz).
+            float h = surfHVal;
+            float fine = 1.0 - smoothstep(0.018, 0.086, surfFootprint);
+            const vec3 weights = vec3(0.54, 0.32, 0.14);
+            vec3 waves;
+            vec2 gradH;
+            reefWavesFast(surfSp, t, fine, waves, gradH);
+            float waveH = dot(waves, weights);
+            vec3 wN = normalize(vec3(-gradH.x * 2.4, -1.0, -gradH.y * 1.9));
+            vec3 viewDir = normalize(vec3((q.x - 0.5) * 1.25, -max(0.08, h * 2.8), 1.0));
             vec3 refl = reflect(viewDir, wN);
-            float reefPattern = softNoise(surfSp * vec2(1.1, 0.85) + refl.xz * 1.6);
-            vec3 tirCol = mix(vec3(0.004, 0.028, 0.052), vec3(0.010, 0.072, 0.112), smoothstep(0.18, 0.62, waveH));
-            tirCol = mix(tirCol, vec3(0.11, 0.058, 0.028), smoothstep(0.38, 0.78, reefPattern) * smoothstep(0.28, 0.78, w1));
-            float skyBreak = smoothstep(0.45, 0.85, -wN.y * 0.75 + surfHVal * 0.65 + (waveH - 0.45) * 0.75);
-            vec3 skyCol = mix(vec3(0.022, 0.155, 0.245), vec3(0.18, 0.38, 0.48), skyBreak);
-            vec3 surfCol = mix(tirCol, skyCol, skyBreak * 0.78);
-            float spec = pow(max(0.0, dot(refl, normalize(vec3(0.08, -0.52, 0.84)))), 14.0);
-            surfCol += vec3(0.24, 0.34, 0.38) * spec * 0.75;
+
+            float reefPattern = texNoise(surfSp * vec2(1.1, 0.85) + refl.xz * 1.9 + vec2(2.4, 5.1));
+            float coralPatch = texNoise(surfSp * vec2(2.4, 1.6) - refl.xz * 2.1 + vec2(-6.1, 3.3));
+            vec3 deepTrough = vec3(0.004, 0.024, 0.044);
+            vec3 tealShadow = vec3(0.008, 0.062, 0.094);
+            vec3 warmBronze = vec3(0.095, 0.052, 0.024);
+            vec3 copperCoral = vec3(0.165, 0.074, 0.032);
+            vec3 tirCol = mix(deepTrough, tealShadow, smoothstep(0.18, 0.52, waveH));
+            tirCol = mix(tirCol, warmBronze, smoothstep(0.34, 0.72, reefPattern) * (0.45 + 0.55 * smoothstep(0.25, 0.75, waves.x)));
+            tirCol = mix(tirCol, copperCoral, smoothstep(0.48, 0.82, coralPatch) * smoothstep(0.35, 0.80, waveH) * 0.85);
+
+            float tiltUp = dot(-wN, normalize(vec3(0.10, 1.0, -0.32)));
+            float skyBreak = smoothstep(0.64, 0.94, tiltUp + h * 0.65);
+            vec3 skyCol = mix(vec3(0.018, 0.145, 0.225), vec3(0.14, 0.34, 0.42), smoothstep(0.68, 0.95, skyBreak));
+            vec3 surfCol = mix(tirCol, skyCol, skyBreak * 0.72);
+            if (fine > 0.0) {
+                float spec = pow(max(0.0, dot(refl, normalize(vec3(0.08, -0.52, 0.84)))), 28.0);
+                float brightSpark = pow(max(0.0, dot(-wN, normalize(vec3(-0.14, 0.95, -0.26)))), 36.0);
+                surfCol += vec3(0.14, 0.22, 0.24) * spec * 0.78 * fine;
+                surfCol += vec3(0.42, 0.54, 0.58) * brightSpark * smoothstep(0.02, 0.16, h) * 0.85 * fine;
+            }
             c = mix(c, surfCol, surfContrast);
         }
         vec2 dv = (vUV - vec2(0.5, 0.48)) * vec2(1.02, 1.06);
