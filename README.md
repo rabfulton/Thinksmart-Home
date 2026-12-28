@@ -76,9 +76,9 @@ modularity, low dependency and resource use, and user privacy. Read
 | --- | --- |
 | ![News feeds](docs/screenshots/news.png) | ![Markets](docs/screenshots/markets.png) |
 
-| [Recipes](docs/RECIPES.md) | [Chess](docs/CHESS.md) |
+| [Aquarium (Kelp Forest)](docs/AQUARIUM.md) | [Chess](docs/CHESS.md) |
 | --- | --- |
-| ![Recipes](docs/screenshots/recipes.png) | ![Chess](docs/screenshots/chess.png) |
+| ![Kelp Forest aquarium tank](docs/screenshots/aquarium-kelp.png) | ![Chess](docs/screenshots/chess.png) |
 
 | [Net puzzle](docs/PUZZLES.md) | [FreeCell](docs/CARDS.md#try-freecell-deal-42) |
 | --- | --- |
