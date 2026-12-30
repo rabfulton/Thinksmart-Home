@@ -68,6 +68,13 @@ you leave the game or turn off the screen.
 
 ### Blackjack trainer
 
+Choose **Stand**, **Hit** or **Double** at the bottom of the table.
+Tap **Auto deal off** above the cards to turn on automatic dealing.
+Each result stays up for three seconds. Tap **Deal again** to skip the
+wait, or **Auto deal on** to switch back to manual dealing. The table
+remembers your choice. The countdown restarts when you close a review,
+correction or other dialog, or wake the screen.
+
 **Accuracy** measures how often you choose the best play without a hint.
 Aim for nine correct decisions in the last ten. A miss breaks your streak
 and shows the better play, even if you won the hand. A correct play builds

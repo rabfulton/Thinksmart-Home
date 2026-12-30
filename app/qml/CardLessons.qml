@@ -159,7 +159,7 @@ QtObject {
             chapter("Blackjack", "Two cards can beat three", [
                 "An ace with a 10, jack, queen or king on the deal is a natural blackjack. The table checks both hands immediately.",
                 "A lone player blackjack wins 1½ points. A lone dealer blackjack costs you 1 point. If both have blackjack, the result is a push.",
-                "A 21 made by hitting is an ordinary 21. It pays the normal stake if it wins. Tap Deal again for a new hand. Only practice points are used."
+                "A 21 made by hitting pays the normal stake if it wins. Tap Deal again for a new hand, or turn on Auto deal to start the next hand after three seconds."
             ], "7♦ 4♣ Q♠", "Is this 21 a natural blackjack?", ["No", "Yes"], 0,
                 "Seven plus four plus ten makes 21. It took three cards, so the blackjack bonus does not apply."),
             chapter("Coach", "Learn from each decision", [

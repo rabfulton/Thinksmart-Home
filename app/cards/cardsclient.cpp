@@ -15,7 +15,8 @@ QVariantList list(const Cards::Hand &h) {
     return out;
 }
 constexpr int maxMoves = 8192;
-const QMap<QString, int> limits{{"felt", 2}, {"back", 2}, {"four", 1}, {"awake", 1}};
+const QMap<QString, int> limits{{"felt", 2}, {"back", 2}, {"four", 1}, {"awake", 1},
+                                {"blackjackAutoDeal", 1}};
 } // namespace
 CardsClient::CardsClient() {
     timer.setSingleShot(true);

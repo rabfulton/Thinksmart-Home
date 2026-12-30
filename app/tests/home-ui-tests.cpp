@@ -510,8 +510,20 @@ exec sleep 20
             };
             int baseline=stats()["attempts"].toInt();
             client->start(1,1);QTest::qWait(300);
+            auto hint=qobject_cast<QQuickItem*>(object("blackjackCoach"));QVERIFY(hint);
+            const auto hintRect=hint->mapRectToScene(hint->boundingRect());
+            qreal right=0;
+            for(auto name:{"blackjack_0","blackjack_1","blackjack_2"}){
+                auto button=qobject_cast<QQuickItem*>(object(name));QVERIFY(button);
+                const auto rect=button->mapRectToScene(button->boundingRect());
+                QVERIFY(QRectF(QPointF(),size).contains(rect));
+                QVERIFY(rect.width()>=size.width()*.28 && rect.height()>=96);
+                QVERIFY(rect.left()>=right && rect.top()>hintRect.bottom());
+                right=rect.right();
+            }
             click("blackjack_1");
             QTRY_COMPARE(stats()["attempts"].toInt(),baseline+1);
+            QVERIFY(!object("blackjack_2")->property("enabled").toBool());
             QVERIFY(!guide->property("visible").toBool());
             QCOMPARE(stats()["streak"].toInt(),1);
             shot("correct");
@@ -531,6 +543,57 @@ exec sleep 20
             shot("answer");click("coachBack");
             QCOMPARE(client->state(),before);
         }
+    }
+    void cardsBlackjackAutoDeal(){
+        screen->wake();click("cardsTile");
+        auto client=media->cards();QTRY_VERIFY(client->active());click("cardsChoice_blackjack");
+        client->start(1,1);
+        auto toggle=object("blackjackAutoDeal");QVERIFY(toggle);
+        auto deal=object("blackjackDeal");QVERIFY(deal);
+        auto coach=object("blackjackAdvice");QVERIFY(coach);
+        QVERIFY(!toggle->property("selected").toBool());
+        click("blackjackAutoDeal");
+        QVERIFY(toggle->property("selected").toBool());
+        click("blackjack_0");
+        QTRY_VERIFY(client->state()["finished"].toBool());
+        QTRY_VERIFY(coach->property("visible").toBool());
+        const auto result=client->state();
+        auto label=[&](){return deal->property("text").toString();};
+        QCOMPARE(label(),QString("Deal again"));
+        click("coachBack");
+        QTRY_COMPARE(label(),QString("Deal again (2)"));
+        click("blackjackCoach");
+        QTRY_VERIFY(coach->property("visible").toBool());
+        QCOMPARE(label(),QString("Deal again"));
+        QTest::qWait(3100);
+        QCOMPARE(client->state(),result);
+        click("coachBack");
+        QTRY_COMPARE(label(),QString("Deal again (3)"));
+        click("cardsHelp");
+        QTRY_COMPARE(label(),QString("Deal again"));
+        click("guideResume");
+        QTRY_COMPARE(label(),QString("Deal again (3)"));
+        screen->sleep();QTRY_VERIFY(!client->active());
+        QCOMPARE(label(),QString("Deal again"));
+        screen->wake();QTRY_VERIFY(client->active());
+        QTRY_COMPARE(label(),QString("Deal again (3)"));
+        QTRY_COMPARE(client->state()["moves"].toInt(),0);
+        QCOMPARE(client->state()["training"],result["training"]);
+
+        // A natural ends on the deal, without a move to start the countdown.
+        Cards::Game sample;
+        for(int n=1;n<500;++n){
+            QVERIFY(sample.start("blackjack",n,1));
+            if(sample.finished()){client->start(n,1);break;}
+        }
+        QVERIFY(client->state()["finished"].toBool());
+        QTRY_COMPARE(label(),QString("Deal again (2)"));
+        click("blackjackAutoDeal");
+        QCOMPARE(label(),QString("Deal again"));
+        QSignalSpy changes(client,&CardsClient::changed);
+        click("blackjackDeal");
+        QCOMPARE(changes.size(),1);
+        QVERIFY(!toggle->property("selected").toBool());
     }
     void cardsBlackjackCoach(){
         screen->wake();click("cardsTile");
