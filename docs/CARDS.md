@@ -41,7 +41,7 @@ the table, card backs and four-colour suits.
 | Game | How to play |
 | --- | --- |
 | FreeCell | Use the four free cells to uncover aces. Build each suit up in the top right. |
-| Klondike | Tap the deck to draw one or three cards. Tap the empty deck to recycle. Only kings can fill empty columns. |
+| Gin Rummy | Build sets and runs against a local rival. Knock with 10 or less deadwood or go gin with zero. First to 100 wins. |
 | Spider | Choose one, two or four suits. Complete eight suited runs from king to ace. Fill every column before dealing a row. |
 | Hearts | Select three cards to pass when prompted. Play against three local opponents and aim for the lowest score. |
 | Blackjack | Hit, stand or double down against a dealer who stands on soft 17. Each hand uses practice points. |
@@ -49,15 +49,35 @@ the table, card backs and four-colour suits.
 
 ### Solitaire controls
 
-In FreeCell, Klondike and Spider, tap a card and then a highlighted pile,
+In FreeCell and Spider, tap a card and then a highlighted pile,
 or drag the card until the destination turns gold. To move a run, start
 with its highest card. Use **Hint** to see a suggested move, or **Undo** and
-**Redo** to revisit moves. In FreeCell and Klondike, tap a selected card
+**Redo** to revisit moves. In FreeCell, tap a selected card
 again to send it home when possible. **Auto** sends safe cards home.
 
 To replay a deal, choose **New… → ↻ → Deal**. To play the same layout on
 another ThinkSmart, use the same game, rules and deal number (1–999999).
 The number reproduces the starting layout. Your moves stay on this device.
+
+### Gin Rummy
+
+Choose **Easy** or **Standard** under **New…**. The non-dealer gets first
+choice of the face-up card. Take it or tap **Pass**. If you both pass,
+the non-dealer draws from the stock. After that you can draw from either
+pile. A face-up card you take must stay in your hand for that turn.
+
+The table groups sets of equal ranks and runs in one suit automatically.
+Each needs at least three cards. Aces are low. Gold bars mark unmatched
+cards, called deadwood. Tap a card to preview your deadwood after discarding
+it. Choose **Discard** to keep playing, **Knock** to end the hand with
+10 or less, or **Go gin** with zero.
+
+After a knock, the other player automatically lays off any cards that help
+by extending the knocker’s groups. The knocker scores the difference in
+deadwood if ahead. A tie or lower count for the other player is an undercut,
+worth the difference plus 25 to that player. Gin prevents layoffs and earns
+the other hand’s deadwood plus 25. If only two stock cards remain after a
+regular discard, the hand scores nothing and the same player deals again.
 
 ### Hearts and Cribbage
 

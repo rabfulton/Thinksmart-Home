@@ -15,11 +15,10 @@ Hand deck(quint32 seed, int suits) {
 }
 void Solitaire::deal(const QString &id, quint32 seed, int variant) {
     *this = {};
-    columns = id == "freecell" ? 8 : id == "klondike" ? 7 : 10;
-    draw = variant;
+    columns = id == "freecell" ? 8 : 10;
     auto pack = deck(seed, columns == 10 ? variant : 0);
     for (int i = 0; i < columns; i++) {
-        int n = columns == 7 ? i + 1 : columns == 8 ? 6 + (i < 4) : 5 + (i < 4);
+        int n = columns == 8 ? 6 + (i < 4) : 5 + (i < 4);
         covered[i] = columns == 8 ? 0 : n - 1;
         while (n--)
             piles[i].append(pack.takeLast());
@@ -39,7 +38,7 @@ bool Solitaire::legal(int from, int at, int to) const {
             if (rank(src[i - 1]) != rank(src[i]) + 1 ||
                 (columns == 10 ? suit(src[i - 1]) != suit(src[i]) : red(src[i - 1]) == red(src[i])))
                 return false;
-    } else if (n != 1 || !(columns == 8 ? from < 12 : columns == 7 && from >= 11))
+    } else if (n != 1 || columns != 8 || from >= 12)
         return false;
     if (to >= 12)
         return columns != 10 && to == 12 + suit(c) && rank(c) == dst.size() + 1;
@@ -56,27 +55,16 @@ bool Solitaire::legal(int from, int at, int to) const {
             return false;
     }
     if (dst.isEmpty())
-        return columns != 7 || rank(c) == 13;
+        return true;
     return rank(dst.last()) == rank(c) + 1 && (columns == 10 || red(dst.last()) != red(c));
 }
 bool Solitaire::apply(const Move &m) {
     if (won())
         return false;
     if (m == Move{-1}) {
-        auto &stock = piles[10], &waste = piles[11];
+        auto &stock = piles[10];
         if (columns == 8)
             return false;
-        if (columns == 7) {
-            if (stock.isEmpty()) {
-                if (waste.isEmpty())
-                    return false;
-                while (!waste.isEmpty())
-                    stock.append(waste.takeLast());
-            } else
-                for (int i = 0; i < draw && !stock.isEmpty(); ++i)
-                    waste.append(stock.takeLast());
-            return true;
-        }
         if (stock.size() < 10)
             return false;
         for (int i = 0; i < 10; ++i)
@@ -121,7 +109,7 @@ Move Solitaire::hint(bool finish) const {
     int score = 0;
     for (int i = 0; i < 12; ++i) {
         const auto &p = piles[i];
-        if (i >= columns && !(columns == 8 || (columns == 7 && i == 11)))
+        if (i >= columns && columns != 8)
             continue;
         for (int at = i < columns ? covered[i] : p.size() - 1; at < p.size(); ++at) {
             if (at < 0)
@@ -166,7 +154,7 @@ Move Solitaire::hint(bool finish) const {
 bool Game::start(const QString &game, int number, int option) {
     if (!ids.contains(game) || number < 1 || number > 999999 ||
         !(option == 1 || (game == "spider" && (option == 2 || option == 4)) ||
-          (game == "klondike" && option == 3) || ((game == "hearts" || game == "cribbage") && option == 2)))
+          ((game == "gin" || game == "hearts" || game == "cribbage") && option == 2)))
         return false;
     *this = {};
     id = game;
@@ -192,6 +180,8 @@ bool Game::play(const Move &m) {
         return match.hearts(m, variant == 2);
     if (id == "cribbage")
         return match.cribbage(m, variant == 2);
+    if (id == "gin")
+        return match.gin(m, variant == 2);
     return match.twentyOne(m);
 }
 bool Game::won() const {
@@ -203,6 +193,8 @@ bool Game::won() const {
         return match.points[0] == *std::min_element(match.points.cbegin(), match.points.cend());
     if (id == "cribbage")
         return match.points[0] >= 121;
+    if (id == "gin")
+        return match.points[0] >= 100;
     return match.points[0] > 0;
 }
 } // namespace Cards

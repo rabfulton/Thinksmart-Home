@@ -11,7 +11,7 @@ QtObject {
     function chapters(game, variant) {
         switch (game) {
         case "freecell": return freecell()
-        case "klondike": return klondike(variant)
+        case "gin": return gin()
         case "spider": return spider(variant)
         case "hearts": return hearts(variant)
         case "blackjack": return blackjack()
@@ -49,32 +49,32 @@ QtObject {
         ]
     }
 
-    function klondike(draw) {
+    function gin() {
         return [
-            chapter("The deal", "Uncover the hidden cards", [
-                "Deal one deck into seven columns with one to seven cards. Only the bottom card of each starts face up. The other 24 cards form the stock at top left.",
-                "Move exposed cards to reveal the cards underneath. When the last face-up card leaves a column, its next card turns up automatically.",
-                "Win by building four home piles at top right. Each starts with an ace and rises by suit through 2, 3 and so on to king."
-            ], "A♣ 2♠ 2♣", "Which two goes home on the ace of clubs?", ["2 of spades", "2 of clubs"], 1,
-                "Each home pile uses a single suit. Both cards are black, but only the 2 of clubs belongs here."),
-            chapter("Stock", "Play from the waste", [
-                "This deal uses Draw "+(draw===3 ? "three" : "one")+". Tap the stock to turn cards onto the waste pile beside it. Choose a different draw size under New….",
-                "In Draw three, take three cards or all that remain. Only the top card, shown on the right, can move to a column or home. Playing it uncovers the next one.",
-                "Tap the empty stock to turn the waste back over without shuffling. You can recycle as often as you like."
-            ], "5♣ A♦ 8♥", "In Draw three, can you take the middle ace straight away?", ["Yes", "No"], 1,
-                "The 8 is on top. Move it first to expose the ace. A useful card can be visible but still covered."),
-            chapter("Columns", "Build a descending run", [
-                "In the columns, go down one rank at a time, alternating red and black. Hearts and diamonds are red, clubs and spades black. An ace is low.",
-                "Move one exposed card or a face-up sequence in order. To move a group, start with its highest card. You can also move just the lower part.",
-                "Tap the source and a highlighted pile, or drag until the pile turns gold. Only a king or a run starting with a king can fill an empty column."
-            ], "K♣ Q♥ J♠", "Can these three move into an empty column together?", ["Yes", "No"], 0,
-                "The king leads and the colours alternate. The queen and jack could move together onto a black king, but not into a gap."),
-            chapter("Home", "Build each suit up to king", [
-                "Move an exposed card home by tapping it and its suit pile, or tap that card twice. Auto sends it home once both opposite colours have the rank below safely home.",
-                "You may bring the top card of a home pile back into play if it fits a column. This can give a lower card somewhere to go.",
-                "Hint suggests a move or a draw. Use Undo and Redo to revisit a choice. To restart the layout, choose New… then ↻ and Deal."
-            ], "8♠ 7♦ 6♣", "The 7 is on top of its home pile. Can it return to the 8?", ["Yes", "No"], 0,
-                "The red 7 fits the black 8. That makes a place for the black 6 and may uncover a hidden card.")
+            chapter("Drawing", "Start with ten cards", [
+                "You play one rival. The first to 100 points wins. Your rival deals first and you get first choice of the face-up card.",
+                "Tap that card to take it, or tap Pass to offer it to your rival. If both pass, the player who had first choice draws from the face-down stock.",
+                "On later turns, draw from the stock or the top of the discard pile. The new card has a blue outline. Select a card and tap Discard to return to ten."
+            ], "5♣ 6♣ 7♣", "You took the face-up 7. Can you discard it immediately?", ["Yes", "No"], 1,
+                "Choose another card. You can discard a card drawn from the face-down stock immediately."),
+            chapter("Melds", "Make sets and runs", [
+                "A set is three or four cards of one rank. A run is at least three consecutive cards in one suit. Aces are low, so A–2–3 works and Q–K–A does not.",
+                "The table automatically groups your cards to leave the fewest unmatched points. Green bars mark these groups, called melds.",
+                "A card can belong to just one meld. Unmatched cards are deadwood, marked in gold. An ace counts 1, face cards 10 and other cards their number."
+            ], "7♠ 7♥ 7♣ 8♣ 9♣", "Which choice leaves less deadwood?", ["Three sevens", "Club run"], 1,
+                "The club run leaves two sevens worth 14. A set of sevens leaves the 8 and 9 worth 17."),
+            chapter("Knocking", "Decide when to stop", [
+                "After drawing, tap a card to preview the deadwood left if you discard it. Tap another card to change your choice.",
+                "With 10 or less left, tap Knock to discard and end the hand. You may also keep playing by tapping Discard.",
+                "At zero deadwood, Go gin earns 25 extra points. If the stock reaches two cards and nobody knocks on that turn, the hand ends without points."
+            ], "A♠ 9♥ K♣", "These are your only unmatched cards. Can you knock by discarding the king?", ["Yes", "No"], 0,
+                "The ace and 9 add up to exactly 10, so you can knock."),
+            chapter("Scoring", "Compare the deadwood", [
+                "After a knock, the other player can add unmatched cards to the knocker’s melds. These automatic layoffs show in blue. Going gin prevents all layoffs.",
+                "If the knocker has less deadwood, the difference scores. For gin, add 25 to the rival’s deadwood.",
+                "If the other player ties or beats the knocker, that player scores the difference plus 25 for an undercut. Tap Next hand to continue."
+            ], "4♥ 5♥ 6♥ 7♥", "You knock with 4–5–6. Can your rival lay off the 7?", ["Yes", "No"], 0,
+                "The 7 extends your run. Your rival removes 7 points of deadwood before you compare scores.")
         ]
     }
 

@@ -16,7 +16,7 @@ Rectangle {
     readonly property var choices: [
         ["freecell","FreeCell","Four free cells", [25, 11, 39]],
         ["hearts","Hearts","Three local rivals", [50, 37, 26]],
-        ["klondike","Klondike","Draw one or three", [12, 24, 10]],
+        ["gin","Gin Rummy","Build sets and runs", [31, 32, 33]],
         ["spider","Spider","One, two or four suits", [49, 50, 51]],
         ["blackjack","Blackjack","Train your decisions", [23, -1, 39]],
         ["cribbage","Cribbage","Race to 121", [4, 43, 36]]
@@ -133,9 +133,13 @@ Rectangle {
             }
             Loader {
                 anchors.fill: parent; anchors.margins: 12; active: !!page.game
-                sourceComponent: page.stateData.solo ? solo : versus
+                sourceComponent: page.stateData.solo ? solo : page.game === "gin" ? ginTable : versus
             }
             Component { id: solo; SolitaireTable { client: page.client; onNewDeal: page.newDeal() } }
+            Component { id: ginTable; GinTable {
+                client: page.client
+                playing: page.active && !settings.visible && !help.visible && !deal.visible
+            } }
             Component { id: versus; MatchTable {
                 client: page.client
                 playing: page.active && !settings.visible && !help.visible && !deal.visible
@@ -190,7 +194,7 @@ Rectangle {
         id: deal
         property int variant: 1
         property string number: ""
-        readonly property var modes: page.game === "spider" ? [[1,"One suit"],[2,"Two suits"],[4,"Four suits"]] : page.game === "klondike" ? [[1,"Draw one"],[3,"Draw three"]] : ["cribbage","hearts"].includes(page.game) ? [[2,"Easy"],[1,"Standard"]] : []
+        readonly property var modes: page.game === "spider" ? [[1,"One suit"],[2,"Two suits"],[4,"Four suits"]] : ["gin","cribbage","hearts"].includes(page.game) ? [[2,"Easy"],[1,"Standard"]] : []
         contentItem: ColumnLayout {
             spacing: 14
             LabelText { text: "New "+(page.info[1] || "")+" game"; font.pixelSize: 27; font.bold: true }

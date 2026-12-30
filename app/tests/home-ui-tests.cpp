@@ -496,6 +496,48 @@ exec sleep 20
         click("cardsBack");QTRY_VERIFY(object("systemTopBar")->property("visible").toBool());
         click("homePageButton");QTRY_VERIFY(!client->active());
     }
+    void cardsGinRummy(){
+        screen->wake();click("cardsTile");
+        auto client=media->cards();QTRY_VERIFY(client->active());click("cardsChoice_gin");
+        const auto capture=qEnvironmentVariable("THINKSMART_CAPTURE_DIR");
+        auto shot=[&](QString name){
+            QTest::qWait(200);
+            if(!capture.isEmpty()){
+                QDir().mkpath(capture);
+                QVERIFY(window->grabWindow().save(capture+QString("/gin-%1-%2.png").arg(name).arg(window->width())));
+            }
+        };
+        for(const QSize size:{QSize(1280,800),QSize(800,1280)}){
+            window->resize(size);media->setTheme(size.width()==1280?"spring":"dusk");
+            client->start(36,1);shot("offer");
+            QVERIFY(!object("ginStock")->property("enabled").toBool());
+            click("ginUp");shot("draw");
+            click("ginCard_11");QVERIFY(!object("ginDiscard")->property("enabled").toBool());
+            click("ginCard_35");QVERIFY(!object("ginKnock")->property("enabled").toBool());
+            click("ginDiscard");QVERIFY(client->state()["autoTurn"].toBool());
+            click("cardsHelp");const auto paused=client->state();
+            QTest::qWait(1050);QCOMPARE(client->state(),paused);
+            click("guideResume");
+            QTRY_VERIFY_WITH_TIMEOUT(!client->state()["autoTurn"].toBool(),5000);
+            QVERIFY(!client->state().contains("rival"));
+            click("ginStock");QCOMPARE(client->state()["hand"].toList().size(),11);
+            click("cardsBack");const auto empty=client->state();QVERIFY(empty["id"].toString().isEmpty());
+            click("cardsChoice_gin");QCOMPARE(client->state()["phase"].toString(),QString("drop"));
+            client->start(111,1);QTest::qWait(160);click("ginUp");QTest::qWait(160);
+            click("ginCard_46");shot("knock");
+            click("ginKnock");shot("result");
+            QCOMPARE(client->state()["phase"].toString(),QString("round"));
+            click("ginNext");QCOMPARE(client->state()["round"].toInt(),1);
+            client->start(7470,1);QTest::qWait(160);click("ginUp");QTest::qWait(160);
+            click("ginCard_25");shot("go");
+            QCOMPARE(object("ginKnock")->property("text").toString(),QString("Go gin"));
+            click("ginKnock");shot("gin");
+            QCOMPARE(client->state()["mine"].toMap()["deadwood"].toInt(),0);
+            QCOMPARE(client->state()["rival"].toMap()["cards"].toList().size(),10);
+            client->start(42,1);QTest::qWait(100);click("ginPass");
+            QVERIFY(client->state()["autoTurn"].toBool());
+        }
+    }
     void cardsCribbageTrainer(){
         screen->wake();click("cardsTile");
         auto client=media->cards();QTRY_VERIFY(client->active());click("cardsChoice_cribbage");
@@ -813,7 +855,7 @@ exec sleep 20
             window->resize(size);media->setTheme(size.width()==1280?"spring":"dusk");QTest::qWait(100);
             for(const auto &id:Cards::ids){
                 click(("cardsChoice_"+id).toUtf8());
-                client->start(id=="blackjack"?9:42,id=="klondike"?3:id=="spider"?4:1);
+                client->start(id=="blackjack"?9:42,id=="spider"?4:1);
                 QTest::qWait(120);
                 if(id=="hearts"){
                     QVERIFY(client->act(client->state()["hand"].toList().mid(0,3)));
@@ -967,10 +1009,6 @@ exec sleep 20
                 auto page=qobject_cast<QQuickItem*>(object("cardsAppPage"));QVERIFY(page);
                 QCOMPARE(page->size(),QSizeF(window->size()));
                 QVERIFY(!object("systemTopBar")->property("visible").toBool());
-                if(id=="klondike"){
-                    click("playingCard_10_23");QCOMPARE(client->state()["moves"].toInt(),1);
-                    client->undo();
-                }
                 if(id=="cribbage"){
                     QVERIFY(object("pegScore_0"));QCOMPARE(object("pegScore_0")->property("text").toString(),QString("You   0"));
                 }

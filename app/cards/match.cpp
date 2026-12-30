@@ -92,6 +92,8 @@ void Match::deal(const QString &id, quint32 seed) {
         }
         phase = round % 4 == 3 ? "play" : "pass";
         leader = turn;
+    } else if (id == "gin") {
+        dealGin(pack);
     } else if (id == "cribbage") {
         dealer = 1 - round % 2;
         counted = -1;
@@ -115,7 +117,8 @@ void Match::deal(const QString &id, quint32 seed) {
     }
 }
 bool Match::automatic() const {
-    return phase == "collect" || ((phase == "play" || phase == "peg") && turn != 0);
+    return phase == "collect" || (turn != 0 && (phase == "play" || phase == "peg" || phase == "offer" ||
+                                               phase == "stock" || phase == "draw" || phase == "drop"));
 }
 
 Hand Match::legalHearts(int player) const {

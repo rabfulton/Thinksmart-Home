@@ -9,7 +9,6 @@ Item {
     readonly property var piles: dataSet.piles || []
     readonly property int columns: dataSet.columns || 8
     readonly property bool spider: columns === 10
-    readonly property bool classic: columns === 7
     readonly property int cw: Math.floor(Math.min(board.width/columns-7,board.height/(spider ? 2.5 : 4.4),144))
     readonly property real ch: cw*1.4
     readonly property real pitch: Math.min(cw*1.25,board.width/columns)
@@ -30,24 +29,23 @@ Item {
         if (!piles.length) return {slots:[],cards:[]}
         for(let p=0;p<16;p++){
             let stack=piles[p], bottom=p<columns
-            if(!bottom && (spider || (classic && p<10)))continue
-            let x=startOffset+pitch*(bottom?p:classic?(p<12?p-10:p-9):p-8)
+            if(!bottom && spider)continue
+            let x=startOffset+pitch*(bottom?p:p-8)
             let y=bottom?rowTop:0
             let down=bottom?dataSet.covered[p]:0
             let room=board.height-y-ch-4
             let backGap=Math.min(cw*(board.height>board.width ? .36 : .15),room/Math.max(stack.length,1))
             let gap=Math.min(cw*(board.height>board.width ? .86 : .47),(room-down*backGap)/Math.max(1,stack.length-1-down))
-            let waste=classic && p===11
             const faces=[]
-            slots.push({faces:faces,p:p,x:x,y:y,h:bottom?board.height-y:ch,w:waste?cw+pitch*.85:cw})
-            let first=bottom?0:Math.max(0,stack.length-(waste?dataSet.variant:1))
+            slots.push({faces:faces,p:p,x:x,y:y,h:bottom?board.height-y:ch,w:cw})
+            let first=bottom?0:Math.max(0,stack.length-1)
             for(let i=first;i<stack.length;i++){
-                let face=i<down || (classic && p===10) ? -1 : stack[i]
+                let face=i<down ? -1 : stack[i]
                 const exposed=bottom && i+1<stack.length ? gap : ch
                 const pos={
                     p:p, i:i, c:face, exposed:exposed,
                     strip:face>=0 && exposed<cw*.236 ? exposed : 0,
-                    x:x+(waste?(i-first)*cw*.41:0),
+                    x:x,
                     y:y+(bottom?Math.min(i,down)*backGap+Math.max(0,i-down)*gap:0)
                 }
                 faces.push(pos)
@@ -111,7 +109,7 @@ Item {
         clear()
         let m=client.hint()
         if(m.length===3){select(m[0],m[1]);suggestion=m[2];note="Move to the gold outline"}
-        else note=m.length ? "Tap the deck to deal" : "No suggestion · try Undo"
+        else note=m.length ? "Tap Deal row" : "No suggestion · try Undo"
     }
     Item {
         id: board
@@ -128,7 +126,7 @@ Item {
                 Text {
                     anchors.centerIn: parent; color: "#97ffffff"
                     font.pixelSize: parent.width*.4
-                    text: parent.pile>=12 ? "♣♦♥♠"[parent.pile-12] : parent.pile<root.columns ? (root.classic?"K":"") : (root.classic ? (parent.pile===10?"↻":"") : "◇")
+                    text: parent.pile>=12 ? "♣♦♥♠"[parent.pile-12] : parent.pile<root.columns ? "" : "◇"
                 }
             }
         }
@@ -187,23 +185,21 @@ Item {
             property real startY
             property var origin
             property int tapPile
-            property bool deck
             property bool moved
             onPressed: mouse => {
                 startX=mouse.x; startY=mouse.y; moved=false
                 const direct=root.nearestSlot(startX,startY,false,0)
                 const pile=direct>=0 ? direct : root.nearestSlot(startX,startY,false,root.tolerance)
-                deck=root.classic && pile===10
                 origin=root.sourceAt(pile,startY)
                 tapPile=root.destinations.includes(direct) ? direct : -1
-                if(tapPile<0 && !deck && (direct<0 || !origin))
+                if(tapPile<0 && (direct<0 || !origin))
                     tapPile=root.nearestSlot(startX,startY,true,root.tolerance)
             }
             function track(x,y){
                 const tx=x-startX, ty=y-startY
                 if(!moved && Math.hypot(tx,ty)>root.tolerance){
                     moved=true
-                    if(!origin || tapPile>=0 || deck)return
+                    if(!origin || tapPile>=0)return
                     root.select(origin.p,origin.i)
                     root.dragging=root.sourcePile===origin.p && root.sourceIndex===origin.i
                 }
@@ -226,7 +222,6 @@ Item {
                     if(!root.moveTo(target) && root.sourcePile>=0)root.note="Tap a highlighted pile"
                     return
                 }
-                if(deck){root.clear();root.client.act([-1]);return}
                 if(root.moveTo(tapPile))return
                 if(!origin){
                     root.note=root.sourcePile>=0 ? "Tap a highlighted pile" : "Choose a movable card"

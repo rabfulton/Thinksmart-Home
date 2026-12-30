@@ -14,6 +14,26 @@ QVariantList list(const Cards::Hand &h) {
         out.append(c);
     return out;
 }
+QVariantMap ginHand(const Cards::GinLayout &layout) {
+    QVariantList cards, groups;
+    auto append = [&](const Cards::Hand &hand, int group) {
+        for (int c : hand) {
+            cards.append(c);
+            groups.append(group);
+        }
+    };
+    int sets = 0;
+    for (int i = 0; i < layout.melds.size(); ++i) {
+        const auto &meld = layout.melds[i];
+        if (Cards::rank(meld.first()) == Cards::rank(meld.last()))
+            ++sets;
+        append(meld, i + 1);
+    }
+    append(layout.laidOff, -1);
+    append(layout.loose, 0);
+    return {{"cards", cards}, {"groups", groups}, {"deadwood", layout.deadwood},
+            {"sets", sets}, {"runs", layout.melds.size() - sets}, {"laidOff", layout.laidOff.size()}};
+}
 constexpr int maxMoves = 8192;
 const QMap<QString, int> limits{{"felt", 2}, {"back", 2}, {"four", 1}, {"awake", 1},
                                 {"blackjackAutoDeal", 1}, {"cribTrainer", 1}};
@@ -440,6 +460,29 @@ QVariantMap CardsClient::state() const {
                                                              : Cards::Hand{});
             s["winner"] = g.winner();
             s["broken"] = g.broken;
+        } else if (game.id == "gin") {
+            const bool ended = g.phase == "round" || game.finished();
+            s["stock"] = g.stock.size();
+            if (g.turn && g.phase == "drop")
+                s["rivalTook"] = g.blocked; // Only the public discard, never a private stock draw.
+            s["mine"] = ginHand(ended ? g.result[0] : Cards::arrangeGin(g.hands[0]));
+            if (ended) {
+                s["rival"] = ginHand(g.result[1]);
+                s["winner"] = g.handWinner;
+                s["gain"] = g.gain;
+            } else if (g.phase == "drop" && !g.turn) {
+                s["drawn"] = g.drawn;
+                s["blocked"] = g.blocked;
+                QVariantMap after;
+                for (int c : g.hands[0]) {
+                    if (c == g.blocked)
+                        continue;
+                    auto keep = g.hands[0];
+                    keep.removeOne(c);
+                    after[QString::number(c)] = ginHand(Cards::arrangeGin(keep));
+                }
+                s["after"] = after;
+            }
         } else if (game.id == "cribbage") {
             s["cut"] = g.phase == "discard" ? -1 : g.cut;
             s["previous"] = list(g.previous);

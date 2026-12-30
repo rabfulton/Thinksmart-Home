@@ -27,7 +27,7 @@ private slots:
         QVERIFY(DeviceConfig::enabled("cards"));
     }
     void deals() {
-        for (auto id : {"freecell", "klondike", "spider"}) {
+        for (auto id : {"freecell", "spider"}) {
             Game g;
             QVERIFY(g.start(id, 7, 1));
             auto &s = g.solo;
@@ -66,15 +66,8 @@ private slots:
         QVERIFY(s.apply({3, 0, 12}));
         QVERIFY(!s.legal(12, 0, 3));
     }
-    void drawAndSpider() {
+    void spiderRows() {
         Solitaire s;
-        s.deal("klondike", 41, 3);
-        auto pack = s.piles[10];
-        for (int i = 0; i < 8; i++)
-            QVERIFY(s.apply({-1}));
-        QCOMPARE(s.piles[11].size(), 24);
-        QVERIFY(s.apply({-1}));
-        QCOMPARE(pack, s.piles[10]);
         s.deal("spider", 21, 4);
         s.piles[0].clear();
         QVERIFY(!s.apply({-1}));
@@ -89,6 +82,130 @@ private slots:
         QVERIFY(s.apply({0, 0, 1}));
         QCOMPARE(s.progress(), 1);
         QCOMPARE(s.covered[1], 0);
+    }
+    void ginMelds() {
+        QCOMPARE(arrangeGin({0, 1, 2, 11, 12}).deadwood, 20);
+        QCOMPARE(arrangeGin({0, 11, 12}).deadwood, 21);
+        QCOMPARE(arrangeGin({6, 19, 32, 45}).deadwood, 0);
+        // Break a four-card run to use the last card in a set.
+        QCOMPARE(arrangeGin({0, 1, 2, 3, 16, 29}).deadwood, 0);
+        QCOMPARE(arrangeGin({1, 2, 3, 16, 29}).deadwood, 5);
+        const auto defence = arrangeGin({2, 3, 7, 47, 10}, {{4, 5, 6}, {8, 21, 34}});
+        QCOMPARE(defence.deadwood, 10);
+        QCOMPARE(defence.laidOff.size(), 4);
+        QCOMPARE(arrangeGin({2, 7}, {{4, 5, 6}}).deadwood, 3);
+    }
+    void ginScoring() {
+        Match m;
+        m.hands[0] = {0, 1, 2, 3, 4, 5, 6, 7, 8, 22};
+        m.hands[1] = {9, 13, 14, 15, 16, 17, 18, 19, 20, 21};
+        m.scoreGin(true);
+        QCOMPARE(m.result[1].laidOff, Hand{9});
+        QCOMPARE(m.handWinner, 1);
+        QCOMPARE(m.gain, 35);
+        m.hands[0].last() = 9;
+        m.hands[1].first() = 10;
+        m.points[0] = 65;
+        m.scoreGin(true);
+        QVERIFY(m.result[1].laidOff.isEmpty());
+        QCOMPARE(m.gain, 35);
+        QCOMPARE(m.points[0], 100);
+        QCOMPARE(m.phase, QString("over"));
+        m = {};
+        m.hands[0] = {0, 1, 2, 6};
+        m.hands[1] = {13, 14, 15, 32};
+        m.scoreGin(true);
+        QCOMPARE(m.gain, 25);
+        QCOMPARE(m.handWinner, 1);
+        m.hands[1].last() = 33;
+        m.scoreGin(true);
+        QCOMPARE(m.gain, 1);
+        QCOMPARE(m.handWinner, 0);
+    }
+    void ginTurns() {
+        Game g;
+        QVERIFY(g.start("gin", 36, 1));
+        auto &m = g.match;
+        QCOMPARE(m.stock.size(), 31);
+        QVERIFY(!g.play({0}));
+        const int up = m.table.last();
+        QVERIFY(g.play({1}));
+        QVERIFY(!g.play({up}));
+        QVERIFY(!g.play({35, 1}));
+        QCOMPARE(m.hands[0].size(), 11);
+        QVERIFY(g.play({35}));
+        QVERIFY(!g.play({0}));
+        QVERIFY(g.play({-1}));
+        QVERIFY(g.play({-1}));
+        QCOMPARE(m.turn, 0);
+        QVERIFY(g.start("gin", 111, 1));
+        QVERIFY(g.play({1}));
+        QVERIFY(g.play({46, 1}));
+        QCOMPARE(m.result[0].deadwood, 10);
+        QVERIFY(g.play({-2}));
+        QCOMPARE(m.dealer, 0);
+        QVERIFY(g.start("gin", 7470, 1));
+        QVERIFY(g.play({1}));
+        QVERIFY(g.play({25, 1}));
+        QCOMPARE(m.result[0].deadwood, 0);
+        QCOMPARE(m.gain, 25 + m.result[1].deadwood);
+        QVERIFY(g.start("gin", 42, 1));
+        m.phase = "stock";
+        m.stock = m.stock.mid(0, 3);
+        QVERIFY(!g.play({1}));
+        QVERIFY(g.play({0}));
+        QVERIFY(g.play({m.drawn}));
+        QCOMPARE(m.phase, QString("round"));
+        QCOMPARE(m.gain, 0);
+        QVERIFY(g.play({-2}));
+        QCOMPARE(m.dealer, 1);
+    }
+    void ginReplay() {
+        CardsClient client;
+        client.setActive(true);
+        client.open("gin");
+        client.start(42, 2);
+        QVERIFY(client.act({2}));
+        QVERIFY(client.act({-1}));
+        QVERIFY(!client.state().contains("drawn"));
+        QVERIFY(!client.state().contains("rival"));
+        if (client.state()["autoTurn"].toBool())
+            QVERIFY(client.act({-1}));
+        QVERIFY(client.act({0}));
+        auto state = client.state();
+        QCOMPARE(state["after"].toMap().size(), 11);
+        client.menu();
+        client.open("gin");
+        QCOMPARE(client.state(), state);
+    }
+    void ginGames() {
+        for (int seed = 1; seed <= 12; ++seed) {
+            Game g;
+            QVERIFY(g.start("gin", seed, 1 + seed % 2));
+            const auto &m = g.match;
+            for (int i = 0; i < 1500 && !g.finished(); ++i) {
+                Hand deck = m.hands[0] + m.hands[1] + m.stock + m.table;
+                std::sort(deck.begin(), deck.end());
+                QCOMPARE(deck.size(), 52);
+                for (int j = 0; j < 52; ++j)
+                    QCOMPARE(deck[j], j);
+                Move move{-1};
+                if (m.phase == "round")
+                    move = {-2};
+                else if (!m.turn) {
+                    if (m.phase == "drop") {
+                        const auto layout = arrangeGin(m.hands[0]);
+                        const int card = layout.loose.value(0, m.hands[0].first());
+                        move = {card};
+                        if (layout.deadwood <= 10 && !layout.loose.isEmpty())
+                            move.append(1);
+                    } else
+                        move = {m.phase == "offer" ? 2 : 0};
+                }
+                QVERIFY2(g.play(move), qPrintable(m.phase));
+            }
+            QVERIFY(g.finished());
+        }
     }
     void scoring() {
         QCOMPARE(countHand({4, 17, 30, 49}, 43), 29);
@@ -561,8 +678,8 @@ private slots:
     void resume() {
         CardsClient client;
         client.setActive(true);
-        client.open("klondike");
-        client.start(42, 3);
+        client.open("spider");
+        client.start(42, 2);
         QVERIFY(client.act({-1}));
         auto state = client.state();
         client.undo();
@@ -570,17 +687,17 @@ private slots:
         QCOMPARE(client.state(), state);
         client.menu();
         QVERIFY(!client.act({-1}));
-        client.open("klondike");
+        client.open("spider");
         QCOMPARE(client.state(), state);
         client.setActive(false);
         QVERIFY(!client.act({-1}));
         client.setActive(true);
         client.menu();
-        QFile f(dir.filePath("cards/klondike.json"));
+        QFile f(dir.filePath("cards/spider.json"));
         QVERIFY(f.open(QIODevice::WriteOnly));
         f.write("bad");
         f.close();
-        client.open("klondike");
+        client.open("spider");
         QVERIFY(!client.problem().isEmpty());
         client.start(1, 1);
         client.menu();
