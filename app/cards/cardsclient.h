@@ -25,6 +25,7 @@ public:
     Q_INVOKABLE bool act(const QVariantList &move);
     Q_INVOKABLE QVariantList targets(int from, int at) const;
     Q_INVOKABLE QVariantList hint() const;
+    Q_INVOKABLE QVariantMap cribHint() const;
     Q_INVOKABLE void requestAdvice(int decision);
     Q_INVOKABLE void retryMistake();
     Q_INVOKABLE void undo();

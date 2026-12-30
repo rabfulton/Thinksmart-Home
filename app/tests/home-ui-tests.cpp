@@ -513,9 +513,9 @@ exec sleep 20
             QTRY_VERIFY(object("cribTrainer"));
         };
         auto score=[&](){return client->state()["breakdown"].toMap();};
-        auto inspect=[&](QString name){
+        auto inspect=[&](QString name,const char *button="cardsCount"){
             QTest::qWait(220);
-            auto next=qobject_cast<QQuickItem*>(object("cardsCount"));QVERIFY(next);
+            auto next=qobject_cast<QQuickItem*>(object(button));QVERIFY(next);QVERIFY(next->isVisible());
             QVERIFY(QRectF(QPointF(),window->size()).contains(next->mapRectToScene(next->boundingRect())));
             if(!capture.isEmpty()){
                 QDir().mkpath(capture);
@@ -524,6 +524,41 @@ exec sleep 20
         };
         for(const QSize size:{QSize(1280,800),QSize(800,1280)}){
             window->resize(size);media->setTheme(size.width()==1280?"spring":"dusk");
+            client->start(26,1);
+            QTest::qWait(240);
+            const auto hand=client->state()["hand"].toList();
+            const auto tip=client->cribHint()["cards"].toList();
+            click("handCard_0");click("handCard_1");click("cribHint");
+            inspect("discard","cribHint");
+            for(int i=0;i<6;++i){
+                auto card=object(("handCard_"+QString::number(i)).toUtf8());QVERIFY(card);
+                QCOMPARE(card->property("suggested").toBool(),tip.contains(hand[i]));
+                QCOMPARE(card->property("selected").toBool(),i<2);
+            }
+            QCOMPARE(client->state()["moves"].toInt(),0);
+            click("cribHint");
+            QVERIFY(object("cardsPass")->property("enabled").toBool());
+            click("cardsPass");
+            QTRY_COMPARE(client->state()["phase"].toString(),QString("peg"));
+            click("cribHint");
+            inspect("peg","cribHint");
+            QVERIFY(object("cardStatus")->property("text").toString().contains("Try"));
+            QCOMPARE(client->state()["moves"].toInt(),1);
+            click("cribTrainerToggle");
+            QVERIFY(!object("cribHint")->property("visible").toBool());
+            click("cribTrainerToggle");
+            QVERIFY(!object("cribHint")->property("selected").toBool());
+            count(2);
+            const auto groups=score()["rows"].toList();
+            int group=-1;
+            for(int i=0;i<groups.size();++i)
+                if(groups[i].toMap()["kind"]=="pair" && groups[i].toMap()["points"].toInt()==6)group=i;
+            QVERIFY(group>=0);
+            const auto entry=("cribCombination_"+QString::number(group)).toUtf8();
+            QTRY_VERIFY(object(entry));
+            click(entry);
+            inspect("three");
+            QVERIFY(object("cribExplanation")->property("text").toString().contains("3 × 2 = 6"));
             count(26);
             inspect("hand");
             QCOMPARE(score()["player"].toInt(),0);
@@ -557,7 +592,7 @@ exec sleep 20
         QVERIFY(score()["rows"].toList().isEmpty());
         QCOMPARE(score()["total"].toInt(),0);
         window->resize(1280,800);
-        count(358);inspect("many");
+        count(1109);inspect("many");
         auto ledger=object("cribCombinations");QVERIFY(ledger);
         QVERIFY(ledger->property("contentHeight").toReal()>ledger->property("height").toReal());
         QVERIFY(QMetaObject::invokeMethod(ledger,"positionViewAtEnd"));

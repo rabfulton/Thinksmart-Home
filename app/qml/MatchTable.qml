@@ -21,7 +21,17 @@ Item {
     readonly property var legal: game.legal || []
     property var picked: []
     readonly property real cardWidth: Math.min(126,height*.22,width/(hearts?7.6:5.8))
-    onGameChanged: picked=[]
+    property var cribTip: null
+    readonly property bool comparing: cribTrainer && game.phase === "discard" && !!cribTip?.choices
+    onGameChanged: {
+        picked = []
+        cribTip = null
+    }
+    function label(card) {
+        return ["A","2","3","4","5","6","7","8","9","10","J","Q","K"][card%13]
+                + "♣♦♥♠"[Math.floor(card/13)]
+    }
+
     onPlayingChanged: if(!playing)coach.close()
     BlackjackCoach { id: coach; client: table.client; game: table.game }
     Connections {
@@ -37,6 +47,11 @@ Item {
         else if(picked.length<selecting)picked=picked.concat([c])
     }
     function status(){
+        if (cribTrainer && game.phase === "peg" && cribTip) {
+            if (!cribTip.cards) return cribTip.reason
+            return "Try "+label(cribTip.cards[0])+"   ·   Count "+game.count+" → "+cribTip.count+"    "
+                    +cribTip.reason
+        }
         if (showingCount) {
             if (game.finished) return game.won ? "You won!" : "Rival won"
             if (game.phase==="round") return "All three hands counted"
@@ -88,6 +103,13 @@ Item {
                 readonly property bool lifted: row.interactive && table.picked.includes(card)
                 objectName: row.interactive ? "handCard_"+index : "dealtCard_"+index
                 selected: lifted
+                readonly property bool suggested: playable && !!table.cribTip?.cards?.includes(card)
+                Rectangle {
+                    visible: piece.suggested
+                    anchors.fill: parent; anchors.margins: -2
+                    radius: width * .08; color: "transparent"
+                    border.width: 5; border.color: "#53ebed"
+                }
                 Rectangle {
                     anchors.fill: parent; radius: width*.07; color: "#7612282a"
                     visible: row.interactive && !piece.playable && table.legal.length>0
@@ -364,11 +386,25 @@ Item {
     Loader {
         anchors { top: pegBoard.bottom; bottom: bar.top; left: parent.left; right: parent.right; topMargin: 14; bottomMargin: 14 }
         active: table.showingCount
-        sourceComponent: Component { CribbageTrainer { game: table.game; wide: table.wide } }
+        sourceComponent: Component { CribbageTrainer { game: table.game; wide: table.wide; label: table.label } }
+    }
+    Loader {
+        anchors.fill: middle
+        active: table.comparing
+        sourceComponent: Component {
+            CribbageDiscards {
+                choices: table.cribTip?.choices || []
+                hand: table.game.hand || []
+                picked: table.picked
+                rival: !!table.game.dealer
+                label: table.label
+                wide: table.wide
+            }
+        }
     }
     Item {
         id: middle
-        visible: !table.black && !table.heartsResult && !table.showingCount
+        visible: !table.black && !table.heartsResult && !table.showingCount && !table.comparing
         anchors { top: table.crib?pegBoard.bottom:heartScores.bottom; bottom: bar.top; left: parent.left; right: parent.right }
         readonly property real cardSize: Math.min(!table.wide&&table.hearts ? 134 : table.cardWidth,(height-50)/1.4)
         Column {
@@ -408,7 +444,20 @@ Item {
     RowLayout {
         id: bar; visible: !table.black && !table.heartsResult; height: table.hearts || table.showingCount ? 76 : 58
         anchors { left: parent.left; right: parent.right; bottom: table.showingCount ? parent.bottom : hand.top; bottomMargin: table.showingCount ? 0 : table.selecting?38:18 }
-        Caption { Layout.fillWidth: true; wrapMode: Text.Wrap; text: table.status(); font.pixelSize: table.hearts ? 28 : 21 }
+        UiButton {
+            objectName: "cribHint"
+            visible: table.cribTrainer && (table.selecting || (table.game.phase==="peg" && !table.game.turn))
+            text: table.cribTip ? "Hide hint" : "Show hint"
+            selected: !!table.cribTip
+            implicitHeight: 56
+            onClicked: table.cribTip = table.cribTip ? null : table.client.cribHint()
+        }
+        Caption {
+            objectName: "cardStatus"
+            Layout.fillWidth: true; wrapMode: Text.Wrap
+            text: table.status(); font.pixelSize: table.hearts ? 28 : 21
+            color: table.cribTip && !table.selecting ? "#97ffff" : "#fffcf2"
+        }
         UiButton {
             visible: !!table.selecting; enabled: table.picked.length===table.selecting
             text: table.hearts?"Pass cards":"To crib"; objectName: "cardsPass"

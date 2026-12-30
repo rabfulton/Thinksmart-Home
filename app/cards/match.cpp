@@ -289,39 +289,50 @@ bool Match::twentyOne(const Move &m) {
 }
 
 // Enumerate actual cards so duplicate ranks give separate combinations.
-// Only build the list for a counted hand, never for the rival's discard search.
+// Build detailed rows only for the trainer, never for the rival's discard search.
 int countHand(Hand hand, int cut, bool crib, QList<CribScore> *scores) {
     if (scores)
         scores->clear();
     if (hand.size() != 4)
         return 0;
-    hand.append(cut);
+    // Preview the four kept cards before the starter turns up.
+    if (cut >= 0)
+        hand.append(cut);
+    const int n = hand.size();
     int total = 0;
     auto add = [&](const char *kind, int mask, int points) {
         total += points;
         if (!scores)
             return;
         Hand cards;
-        for (int i = 0; i < 5; ++i)
+        for (int i = 0; i < n; ++i)
             if (mask & (1 << i))
                 cards.append(hand[i]);
         std::stable_sort(cards.begin(), cards.end(), [](int a, int b) { return rank(a) < rank(b); });
         scores->append({QString::fromLatin1(kind), cards, points});
     };
 
-    int ranks = 0;
-    for (int c : hand)
-        ranks |= 1 << rank(c);
+    int ranks = 0, masks[14] = {}, copies[14] = {};
+    for (int i = 0; i < n; ++i) {
+        const int r = rank(hand[i]);
+        ranks |= 1 << r;
+        masks[r] |= 1 << i;
+        ++copies[r];
+    }
+    // Show a single group per rank. Each of its n*(n-1)/2 pairs scores two.
+    for (int r = 1; r <= 13; ++r)
+        if (copies[r] > 1)
+            add("pair", masks[r], copies[r] * (copies[r] - 1));
     int longest = 0, length = 0;
     for (int r = 1; r <= 13; ++r) {
         length = ranks & (1 << r) ? length + 1 : 0;
         longest = qMax(longest, length);
     }
     // A single subset may score in more than one category (e.g. 4, 5, 6).
-    for (int mask = 1; mask < 32; ++mask) {
+    for (int mask = 1; mask < (1 << n); ++mask) {
         int value = 0, low = 14, highRank = 0, size = 0, seen = 0;
         bool repeated = false;
-        for (int i = 0; i < 5; ++i) {
+        for (int i = 0; i < n; ++i) {
             if (!(mask & (1 << i)))
                 continue;
             const int r = rank(hand[i]);
@@ -335,19 +346,17 @@ int countHand(Hand hand, int cut, bool crib, QList<CribScore> *scores) {
         }
         if (value == 15)
             add("fifteen", mask, 2);
-        if (size == 2 && repeated)
-            add("pair", mask, 2);
         if (!repeated && size >= 3 && size == longest && highRank - low + 1 == size)
             add("run", mask, size);
     }
     const bool flush = std::all_of(hand.cbegin(), hand.cbegin() + 4,
                                    [&](int c) { return suit(c) == suit(hand.first()); });
-    if (flush && suit(cut) == suit(hand.first()))
+    if (flush && cut >= 0 && suit(cut) == suit(hand.first()))
         add("flush", 31, 5);
     else if (flush && !crib)
         add("flush", 15, 4);
     for (int i = 0; i < 4; ++i)
-        if (rank(hand[i]) == 11 && suit(hand[i]) == suit(cut))
+        if (cut >= 0 && rank(hand[i]) == 11 && suit(hand[i]) == suit(cut))
             add("nobs", (1 << i) | (1 << 4), 1);
     if (scores)
         std::stable_sort(scores->begin(), scores->end(),
@@ -400,6 +409,33 @@ void Match::award(int player, int value) {
     if (points[player] >= 121)
         phase = "over";
 }
+// Use only the six dealt cards. Average the keep over every unseen starter
+// and credit the pair or fifteen already guaranteed by the two discards.
+QList<CribDiscard> cribDiscards(const Hand &hand, bool ownCrib) {
+    QList<CribDiscard> choices;
+    if (hand.size() != 6)
+        return choices;
+    for (int i = 0; i < 6; ++i)
+        for (int j = i + 1; j < 6; ++j) {
+            Hand keep = hand;
+            keep.removeAt(j);
+            keep.removeAt(i);
+            int total = 0;
+            for (int c = 0; c < 52; ++c)
+                if (!hand.contains(c))
+                    total += countHand(keep, c);
+            const int a = hand[i], b = hand[j];
+            const int crib = rank(a) == rank(b) || pip(a) + pip(b) == 15 ? 2 : 0;
+            choices.append({{a, b}, total, crib});
+        }
+    auto value = [ownCrib](const CribDiscard &d) {
+        return d.handTotal + (ownCrib ? 46 : -46) * d.cribPoints;
+    };
+    // Keep the original deal order for ties so existing games replay identically.
+    std::stable_sort(choices.begin(), choices.end(),
+                     [&](const CribDiscard &a, const CribDiscard &b) { return value(a) > value(b); });
+    return choices;
+}
 bool Match::cribbage(const Move &m, bool easy) {
     if (phase == "discard") {
         if (!validSelection(hands[0], m, 2))
@@ -407,28 +443,7 @@ bool Match::cribbage(const Move &m, bool easy) {
         crib = m;
         for (int c : m)
             hands[0].removeOne(c);
-        Hand pair = hands[1].mid(0, 2);
-        if (!easy) {
-            // Evaluate each keep against possible starters, never the actual cut.
-            int best = -10000;
-            for (int i = 0; i < 6; ++i)
-                for (int j = i + 1; j < 6; ++j) {
-                    Hand keep = hands[1];
-                    keep.removeAt(j);
-                    keep.removeAt(i);
-                    int score = 0;
-                    for (int c = 0; c < 52; ++c)
-                        if (!hands[1].contains(c))
-                            score += countHand(keep, c);
-                    int a = hands[1][i], b = hands[1][j];
-                    score += (dealer ? 1 : -1) * 46 *
-                             ((rank(a) == rank(b) ? 2 : 0) + (pip(a) + pip(b) == 15 ? 2 : 0));
-                    if (score > best) {
-                        best = score;
-                        pair = {a, b};
-                    }
-                }
-        }
+        const Hand pair = easy ? hands[1].mid(0, 2) : cribDiscards(hands[1], dealer == 1).first().cards;
         for (int c : pair)
             hands[1].removeOne(c);
         crib += pair;

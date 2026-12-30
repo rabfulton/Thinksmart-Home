@@ -17,7 +17,12 @@ struct CribScore {
     Hand cards;
     int points;
 };
-int countHand(Hand hand, int cut, bool crib = false, QList<CribScore> *scores = nullptr);
+int countHand(Hand hand, int cut = -1, bool crib = false, QList<CribScore> *scores = nullptr);
+struct CribDiscard {
+    Hand cards;
+    int handTotal, cribPoints;
+};
+QList<CribDiscard> cribDiscards(const Hand &hand, bool ownCrib);
 int countPlay(const Hand &run, int next, QString *reason = nullptr);
 int blackjack(const Hand &cards);
 

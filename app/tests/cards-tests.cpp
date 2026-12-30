@@ -110,6 +110,8 @@ private slots:
     }
     void cribbageBreakdown() {
         QList<CribScore> rows;
+        QCOMPARE(countHand({3, 4, 5, 23}), 7); // Two fifteens and a run before the starter.
+        QCOMPARE(countHand({0, 1, 2, 10}), 9); // Flush, run and fifteen, no nobs.
         QCOMPARE(countHand({4, 17, 30, 49}, 43, false, &rows), 29);
         QMap<QString, int> scores;
         for (const auto &row : rows)
@@ -124,7 +126,14 @@ private slots:
             return Hand{};
         };
         QCOMPARE(cardsFor("nobs"), Hand({43, 49}));
-        QCOMPARE(rows.size(), 15);
+        QCOMPARE(rows.size(), 10);
+        QCOMPARE(cardsFor("pair"), Hand({4, 17, 30, 43}));
+        QCOMPARE(countHand({0, 13, 1, 14}, 26, false, &rows), 8);
+        QCOMPARE(rows.size(), 2);
+        QCOMPARE(rows[0].cards, Hand({0, 13, 26}));
+        QCOMPARE(rows[0].points, 6);
+        QCOMPARE(rows[1].cards, Hand({1, 14}));
+        QCOMPARE(rows[1].points, 2);
 
         // The same cards score both a fifteen and a run. The second five
         // makes a distinct copy of each, as well as a pair.
@@ -154,6 +163,65 @@ private slots:
         QCOMPARE(countPlay({4, 17}, 30, &reason), 8);
         QVERIFY(reason.contains("Three of a kind"));
     }
+    void cribbageHints() {
+        const Hand hand{0, 13, 4, 17, 9, 12};
+        for (bool own : {false, true}) {
+            const auto choices = cribDiscards(hand, own);
+            QCOMPARE(choices.size(), 15);
+            int last = 10000;
+            for (const auto &d : choices) {
+                Hand keep = hand;
+                QCOMPARE(d.cards.size(), 2);
+                for (int c : d.cards)
+                    QVERIFY(keep.removeOne(c));
+                int total = 0;
+                for (int c = 0; c < 52; ++c)
+                    if (!hand.contains(c))
+                        total += countHand(keep, c);
+                QCOMPARE(d.handTotal, total);
+                QCOMPARE(d.cribPoints, countPlay({d.cards[0]}, d.cards[1]));
+                const int value = total + (own ? 46 : -46) * d.cribPoints;
+                QVERIFY(value <= last);
+                last = value;
+            }
+        }
+        CardsClient client;
+        client.setActive(true);
+        client.open("cribbage");
+        client.start(26, 1);
+        client.preference("cribTrainer", 0);
+        QVERIFY(client.cribHint().isEmpty());
+        client.preference("cribTrainer", 1);
+        const auto initial = client.state();
+        QCOMPARE(client.cribHint()["choices"].toList().size(), 15);
+        QCOMPARE(client.state(), initial);
+        QVERIFY(client.act(client.cribHint()["cards"].toList()));
+        while (client.state()["phase"] == "peg") {
+            const auto state = client.state();
+            const auto hint = client.cribHint();
+            QCOMPARE(client.state(), state);
+            const auto legal = state["legal"].toList();
+            if (state["turn"].toInt()) {
+                QVERIFY(hint.isEmpty());
+                QVERIFY(client.act({-1}));
+            } else if (legal.isEmpty()) {
+                QVERIFY(hint["reason"].toString().contains("Go"));
+                QVERIFY(client.act({-1}));
+            } else {
+                const auto cards = hint["cards"].toList();
+                QCOMPARE(cards.size(), 1);
+                QVERIFY(legal.contains(cards.first()));
+                Hand table;
+                for (auto c : state["table"].toList())
+                    table.append(c.toInt());
+                for (auto c : legal)
+                    QVERIFY(countPlay(table, cards.first().toInt()) >= countPlay(table, c.toInt()));
+                QCOMPARE(hint["count"].toInt(), state["count"].toInt() + pip(cards.first().toInt()));
+                QVERIFY(client.act(cards));
+            }
+        }
+        QVERIFY(client.cribHint().isEmpty());
+    }
     void cribbageCountingOrder() {
         Match m;
         m.phase = "count";
@@ -167,7 +235,7 @@ private slots:
         QVERIFY(m.cribbage({-1}, false));
         QCOMPARE(m.counted, 1);
         QCOMPARE(m.points[1], 129);
-        QCOMPARE(m.scores.size(), 15);
+        QCOMPARE(m.scores.size(), 10);
         QCOMPARE(m.phase, QString("over"));
         QVERIFY(!m.cribbage({-1}, false));
         m.deal("cribbage", 1);

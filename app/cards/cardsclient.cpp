@@ -316,6 +316,65 @@ QVariantList CardsClient::targets(int from, int at) const {
 QVariantList CardsClient::hint() const {
     return usable() && game.patience() ? list(game.solo.hint()) : QVariantList{};
 }
+QVariantMap CardsClient::cribHint() const {
+    if (!usable() || game.id != "cribbage" || !m_prefs.value("cribTrainer").toBool())
+        return {};
+    const auto &g = game.match;
+    if (g.phase == "discard") {
+        QVariantList choices;
+        for (const auto &d : Cards::cribDiscards(g.hands[0], g.dealer == 0)) {
+            auto keep = g.hands[0];
+            for (int c : d.cards)
+                keep.removeOne(c);
+            QList<Cards::CribScore> rows;
+            Cards::countHand(keep, -1, false, &rows);
+            QVariantMap points;
+            for (const auto &row : rows)
+                points[row.kind] = points.value(row.kind).toInt() + row.points;
+            choices.append(QVariantMap{{"cards", list(d.cards)}, {"average", d.handTotal / 46.0},
+                                       {"cribPoints", d.cribPoints}, {"keptPoints", points}});
+        }
+        return {{"choices", choices}, {"cards", choices.first().toMap()["cards"]}};
+    }
+    if (g.phase != "peg" || g.turn != 0)
+        return {};
+    const auto legal = g.legalCrib(0);
+    if (legal.isEmpty())
+        return {{"reason", "Tap Go. You have no card that fits without going over 31."}};
+    int count = 0;
+    for (int c : g.table)
+        count += Cards::pip(c);
+    // Take points first. On ties avoid an easy 15 or 31 and save small cards.
+    const bool reply = g.go < 0 && !g.hands[1].isEmpty();
+    auto value = [&](int c) {
+        const int next = count + Cards::pip(c);
+        int risk = 0;
+        if (reply && (next == 5 || next == 21))
+            risk = 2;
+        else if (reply && next > 5 && next < 15)
+            risk = 1;
+        return Cards::countPlay(g.table, c) * 100 - risk * 20 + Cards::pip(c);
+    };
+    int best = legal.first();
+    for (int c : legal)
+        if (value(c) > value(best))
+            best = c;
+    QString reason;
+    const int next = count + Cards::pip(best);
+    if (!Cards::countPlay(g.table, best, &reason)) {
+        if (legal.size() == 1)
+            reason = "Only this card fits under 31.";
+        else if (!reply)
+            reason = "Your rival cannot reply. Keep small cards to fit near 31.";
+        else if (next < 5)
+            reason = "Your rival cannot reach 15 in one play.";
+        else if (next == 5 || next == 21)
+            reason = QString("Watch out for a ten or face card making %1.").arg(next + 10);
+        else
+            reason = "Save smaller cards for when the count is near 31.";
+    }
+    return {{"cards", list({best})}, {"count", next}, {"reason", reason}};
+}
 void CardsClient::finish() {
     if (!usable() || !game.patience() || game.id == "spider")
         return;

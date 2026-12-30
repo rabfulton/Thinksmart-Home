@@ -15,10 +15,7 @@ GridLayout {
     rowSpacing: 14
     columnSpacing: 24
 
-    function label(card) {
-        return ["A","2","3","4","5","6","7","8","9","10","J","Q","K"][card%13]
-                + "♣♦♥♠"[Math.floor(card/13)]
-    }
+    required property var label
     function explain(row) {
         if (!row) return rows.length ? "Tap a combination to highlight its cards."
                                     : "No scoring combinations in these five cards."
@@ -26,6 +23,8 @@ GridLayout {
         case "fifteen":
             return row.cards.map(c => Math.min(c%13+1, 10)).join(" + ")+" = 15. Each way to make 15 scores 2 points."
         case "pair":
+            if (row.cards.length === 3) return "Three of a kind makes 3 different pairs.\n3 × 2 = 6 points."
+            if (row.cards.length === 4) return "Four of a kind makes 6 different pairs.\n6 × 2 = 12 points."
             return "Both cards have the same rank. Each different pair scores 2 points."
         case "run":
             return "These "+row.points+" ranks are consecutive. Score 1 point per card."
@@ -136,8 +135,8 @@ GridLayout {
                     spacing: 10
                     Text {
                         id: kind
-                        Layout.preferredWidth: 128
-                        text: ({"fifteen":"Fifteen", "pair":"Pair", "run":"Run of "+entry.modelData.points,
+                        Layout.preferredWidth: 195
+                        text: ({"fifteen":"Fifteen", "pair":["","","Pair","Three of a kind","Four of a kind"][entry.modelData.cards.length], "run":"Run of "+entry.modelData.points,
                                 "flush":"Flush", "nobs":"Nobs"})[entry.modelData.kind]
                         color: Theme.ink; font.pixelSize: 21; font.bold: true
                     }

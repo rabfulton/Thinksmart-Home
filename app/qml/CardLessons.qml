@@ -181,12 +181,12 @@ QtObject {
         return [
             chapter("The crib", "Be first to reach 121", [
                 "You play one "+(level===2 ? "Easy" : "Standard")+" rival. The pegs show your previous and current scores. The game ends as soon as either player reaches 121. Your rival deals first, then you alternate.",
-                "Each player gets six cards. Tap two to give to the dealer’s extra hand, the crib. Tap again to change a pick. To crib confirms both discards. The four remaining cards form your hand.",
+                "Each player gets six cards. Tap two to give to the dealer’s extra hand, the crib. Tap again to change a pick. Use Show hint to compare discards. To crib confirms your choice.",
                 "A starter is turned up after the discards. A jack as starter gives the dealer 2 points immediately. Aces are low and worth 1. Face cards count as 10."
             ], "5♣ K♦", "It is your rival’s deal. Who gets this useful discard?", ["You", "Your rival"], 1,
                 "The dealer owns the crib. The 5 and king already make 15 for two points when the crib is counted."),
             chapter("Pegging", "Build a count up to 31", [
-                "The non-dealer leads. Take turns tapping one card face up, adding its value to the count. Play if you can, without going past 31. The starter stays out.",
+                "The non-dealer leads. Take turns tapping one card face up, adding its value to the count. Play if you can, without going past 31. The starter stays out. Tap Show hint for a suggestion.",
                 "If no card fits, tap Go. The other player continues while cards fit. At 31 or when neither can play, the count resets. The player who did not play last leads if able.",
                 "Exactly 15 or 31 scores 2. The last card below 31 scores 1 when the count ends. There is no extra last point for 31. Continue until both hands are empty."
             ], "T♠ 9♦ 7♥ 5♣", "The count is 26. You play the 5. How many points?", ["2", "3"], 0,
@@ -199,7 +199,7 @@ QtObject {
                 "The three ranks make a run for 3, even out of order. They also total 15 for 2 more."),
             chapter("Counting", "Count each hand with the starter", [
                 "Count the non-dealer’s hand, then the dealer’s, then the crib. All use the same starter. With Trainer on, tap a scoring row to highlight the cards.",
-                "Score 2 for every set totalling 15 and 2 for each pair of equal ranks. Cards may count in more than one combination. Three of a kind makes three pairs for 6.",
+                "Score 2 for every set totalling 15 and 2 for each pair of equal ranks. Cards may count in more than one combination. Three of a kind makes three pairs for 6. Four of a kind makes six pairs for 12.",
                 "Runs of three or more score their length. Count only the longest runs, once for each way to make them. A duplicate rank can give two runs."
             ], "2♣ 3♠ 3♥ 4♦ K♣", "With the king as starter, how many runs score?", ["One", "Two"], 1,
                 "Each 3 makes a different 2–3–4 run. That is 6 for runs, plus 2 for the pair and 4 for two ways to make 15."),
