@@ -12,7 +12,7 @@ set_target_properties(ThinkSmartMPV PROPERTIES IMPORTED_LOCATION "${MPV_LIBRARY}
 
 add_library(thinksmart-cards STATIC cards/cardsclient.cpp cards/cardsclient.h cards/rules.cpp cards/match.cpp cards/blackjackcoach.cpp cards/cardart.cpp)
 target_link_libraries(thinksmart-cards PUBLIC Qt6::Core Qt6::Gui Qt6::Quick)
-set(CARD_VIEWS qml/CardsPage.qml qml/CardGuide.qml qml/CardLessons.qml qml/BlackjackCoach.qml qml/BlackjackTraining.qml qml/CardFace.qml qml/SolitaireTable.qml qml/MatchTable.qml)
+set(CARD_VIEWS qml/CardsPage.qml qml/CardGuide.qml qml/CardLessons.qml qml/BlackjackCoach.qml qml/BlackjackTraining.qml qml/CardFace.qml qml/SolitaireTable.qml qml/MatchTable.qml qml/HeartsResult.qml)
 
 add_library(thinksmart-puzzles-engine STATIC
     third_party/puzzles/solo.c third_party/puzzles/keen.c third_party/puzzles/net.c

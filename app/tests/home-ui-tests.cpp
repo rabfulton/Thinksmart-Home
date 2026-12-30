@@ -496,6 +496,59 @@ exec sleep 20
         click("cardsBack");QTRY_VERIFY(object("systemTopBar")->property("visible").toBool());
         click("homePageButton");QTRY_VERIFY(!client->active());
     }
+    void cardsHeartsResults(){
+        screen->wake();click("cardsTile");
+        auto client=media->cards();QTRY_VERIFY(client->active());click("cardsChoice_hearts");
+        const auto capture=qEnvironmentVariable("THINKSMART_CAPTURE_DIR");
+        auto checkResult=[&](QString title,QString button,QString shot){
+            for(const QSize size:{QSize(1280,800),QSize(800,1280)}){
+                window->resize(size);media->setTheme(size.width()==1280?"spring":"dusk");
+                QTest::qWait(240);
+                auto heading=qobject_cast<QQuickItem*>(object("heartsResultTitle"));QVERIFY(heading);
+                auto action=qobject_cast<QQuickItem*>(object("heartsContinue"));QVERIFY(action);
+                QCOMPARE(heading->property("text").toString(),title);
+                QCOMPARE(action->property("text").toString(),button);
+                QVERIFY(heading->property("font").value<QFont>().pixelSize()>=48);
+                QVERIFY(action->width()>=260 && action->height()>=80);
+                QVERIFY(QRectF(QPointF(),size).contains(action->mapRectToScene(action->boundingRect())));
+                QVERIFY(heading->mapToScene(QPointF(0,heading->height())).y()<action->mapToScene(QPointF()).y());
+                if(!capture.isEmpty()){
+                    QDir().mkpath(capture);
+                    QVERIFY(window->grabWindow().save(capture+QString("/hearts-%1-%2.png").arg(shot).arg(size.width())));
+                }
+            }
+        };
+        // This pass and sequence win every point against Standard opponents.
+        client->start(153,1);
+        QVERIFY(client->act({41,42,5}));
+        for(int card:{0,13,12,25,11,26,36,35,32,31,23,9,47}){
+            while(client->state()["autoTurn"].toBool())QVERIFY(client->act({-1}));
+            QVERIFY(client->act({card}));
+        }
+        while(client->state()["autoTurn"].toBool())QVERIFY(client->act({-1}));
+        QCOMPARE(client->state()["taken"].toList().first().toInt(),26);
+        QTest::qWait(1500);
+        checkResult("You shot the moon!","Next hand","moon");
+        click("heartsContinue");
+        QTRY_COMPARE(client->state()["round"].toInt(),1);
+        QVERIFY(!object("heartsResultTitle"));
+
+        client->start(70,1);
+        for(int i=0;i<1500 && !client->state()["finished"].toBool();++i){
+            const auto state=client->state();
+            if(state["phase"]=="pass")QVERIFY(client->act(state["hand"].toList().mid(0,3)));
+            else if(state["phase"]=="round")QVERIFY(client->act({-2}));
+            else if(state["autoTurn"].toBool())QVERIFY(client->act({-1}));
+            else QVERIFY(client->act({state["legal"].toList().first()}));
+        }
+        QVERIFY(client->state()["won"].toBool());
+        QVERIFY(!client->state()["taken"].toList().contains(26));
+        checkResult("You won!","New game","win");
+        click("heartsContinue");
+        QTRY_COMPARE(client->state()["phase"].toString(),QString("pass"));
+        QCOMPARE(client->state()["round"].toInt(),0);
+        QVERIFY(!object("heartsResultTitle"));
+    }
     void cardsBlackjackTrainer(){
         screen->wake();click("cardsTile");
         auto client=media->cards();QTRY_VERIFY(client->active());click("cardsChoice_blackjack");

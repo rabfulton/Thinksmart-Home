@@ -35,6 +35,7 @@ struct Match {
     QString phase, message;
     int turn = 0, round = 0, leader = 0, cut = -1, dealer = 1, last = -1, go = -1, stake = 1;
     bool broken = false;
+    bool legacyHearts = false; // Only while replaying pre-defence saves.
     void deal(const QString &id, quint32 seed);
     bool hearts(const Move &move, bool easy);
     Hand legalHearts(int player) const;

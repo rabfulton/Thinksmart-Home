@@ -50,6 +50,7 @@ private:
     QVariantMap m_prefs;
     Cards::Game game;
     QList<Cards::Move> moves, undone;
+    int legacyHeartsMoves = 0;
     int wins = 0, played = 0, streak = 0;
     quint64 adviceRequest = 0;
     Cards::BlackjackTraining training;

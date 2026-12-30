@@ -22,6 +22,59 @@ bool validSelection(Hand cards, const Move &m, int n) {
             return false;
     return true;
 }
+
+int highHeart(const Hand &cards) {
+    int guard = -1;
+    for (int c : cards)
+        if (suit(c) == 2 && high(c) >= 11 && (guard < 0 || high(c) > high(guard)))
+            guard = c;
+    return guard;
+}
+
+// Only use the public trick, scores and this player's legal cards. A single
+// point in a second pile ends the threat, whoever is attempting the sweep.
+int defendMoon(const Match &match, const Hand &options) {
+    int shooter = -1;
+    for (int i = 0; i < 4; ++i) {
+        if (!match.taken[i])
+            continue;
+        if (shooter >= 0 || i == match.turn)
+            return -1;
+        shooter = i;
+    }
+    if (shooter < 0 || match.taken[shooter] < 3)
+        return -1;
+
+    const auto &trick = match.table;
+    if (trick.isEmpty())
+        return highHeart(options);
+    if (match.winner() != shooter)
+        return -1;
+    if (suit(options.first()) != suit(trick.first())) {
+        // Void in the led suit. Withhold the queen and hearts if possible,
+        // and keep a high heart to win a later trick.
+        auto cost = [](int c) { return 20 * penalty(c) + (suit(c) == 2 ? high(c) : -high(c)); };
+        return *std::min_element(options.begin(), options.end(),
+                                 [&](int a, int b) { return cost(a) < cost(b); });
+    }
+    // Don't take a 13-point risk on the strength of a few early hearts.
+    if (trick.contains(50) && match.taken[shooter] < 7)
+        return -1;
+    const int winning = high(trick[(shooter + 4 - match.leader) % 4]);
+    int beat = -1;
+    for (int c : options) {
+        // Risk the queen only when the sweep is close to completion.
+        if (high(c) > winning && (c != 50 || match.taken[shooter] >= 10) && (beat < 0 || high(c) > high(beat)))
+            beat = c;
+    }
+    if (beat >= 0)
+        return beat;
+    // Under an unbeatable lead, save our strongest heart and avoid giving
+    // the shooter the queen of spades when we can follow with another card.
+    if (suit(trick.first()) == 2 || options.contains(50))
+        return options.first();
+    return -1;
+}
 } // namespace
 void Match::deal(const QString &id, quint32 seed) {
     auto pack = deck(seed);
@@ -101,7 +154,11 @@ bool Match::hearts(const Move &m, bool easy) {
         pass[0] = m;
         for (int i = 1; i < 4; ++i) {
             auto options = hands[i];
-            auto risk = [](int c) { return high(c) + (suit(c) == 3 && high(c) >= 12 ? 20 : 0) + penalty(c); };
+            // Keep one high heart as a stopper instead of passing every ace.
+            const int guard = easy || legacyHearts ? -1 : highHeart(options);
+            auto risk = [guard](int c) {
+                return c == guard ? 0 : high(c) + (suit(c) == 3 && high(c) >= 12 ? 20 : 0) + penalty(c);
+            };
             if (!easy)
                 std::stable_sort(options.begin(), options.end(),
                                  [&](int a, int b) { return risk(a) > risk(b); });
@@ -145,14 +202,22 @@ bool Match::hearts(const Move &m, bool easy) {
         if (c != -1)
             return false;
         c = options.first();
-        if (!easy) {
-            // Shed penalties when void. Otherwise duck below the winning card.
+        const int defence = easy || legacyHearts ? -1 : defendMoon(*this, options);
+        if (defence >= 0) {
+            c = defence;
+        } else if (!easy) {
+            // Last to play can get rid of a high card on a clean trick without
+            // risking a penalty. Otherwise duck or shed penalties when void.
+            const bool clean = !legacyHearts && table.size() == 3 &&
+                               std::none_of(table.begin(), table.end(), [](int c) { return penalty(c); });
             auto weight = [&](int card) {
                 if (table.isEmpty())
                     return -high(card) - penalty(card);
                 if (suit(card) != suit(table.first()))
                     return 20 * penalty(card) + high(card);
-                int winning = high(table[(winner() + 4 - leader) % 4]);
+                const int winning = high(table[(winner() + 4 - leader) % 4]);
+                if (clean)
+                    return card == 50 ? (winning > 12 ? 100 : -1) : high(card);
                 if (high(card) < winning)
                     return 100 + high(card) + penalty(card);
                 return -high(card) - penalty(card);

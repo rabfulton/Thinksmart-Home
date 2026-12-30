@@ -11,6 +11,7 @@ Rectangle {
     readonly property var stateData: client.state
     readonly property var prefs: client.preferences
     readonly property string game: stateData.id
+    readonly property bool hearts: game === "hearts"
     readonly property bool wide: width > height
     readonly property var choices: [
         ["freecell","FreeCell","Four free cells", [25, 11, 39]],
@@ -33,7 +34,7 @@ Rectangle {
     ColumnLayout {
         anchors.fill: parent; anchors.margins: 12; spacing: 10
         RowLayout {
-            Layout.fillWidth: true; Layout.preferredHeight: 56; spacing: 10
+            Layout.fillWidth: true; Layout.preferredHeight: page.hearts ? 72 : 56; spacing: 10
             UiButton {
                 objectName: "cardsBack"; visible: page.showBack || page.game !== ""
                 iconName: "back"; description: page.game ? "Choose a game" : "Back"
@@ -44,12 +45,14 @@ Rectangle {
                 text: page.game==="blackjack" ? "Blackjack trainer" : page.info[1] || "Cards"; font.pixelSize: 29; font.bold: true; color: Theme.ink
             }
             Text {
-                Layout.fillWidth: true; elide: Text.ElideRight; color: Theme.muted; font.pixelSize: 18
+                Layout.fillWidth: true; elide: Text.ElideRight; color: Theme.muted; font.pixelSize: page.hearts ? 23 : 18
                 text: !page.game ? "Choose a game" : page.stateData.solo ? "Deal "+page.stateData.seed : page.game === "blackjack" ? "" : "Hand "+(page.stateData.round+1)
             }
             UiButton {
-                visible: !!page.game; objectName: "cardsNew"; implicitHeight: 56
-                text: "New…"; onClicked: page.newDeal()
+                visible: !!page.game; objectName: "cardsNew"
+                implicitHeight: page.hearts ? 72 : 56
+                font.pixelSize: page.hearts ? 24 : 19
+                text: page.hearts ? "New game…" : "New…"; onClicked: page.newDeal()
             }
             UiButton {
                 visible: !!page.game; objectName: "cardsAwake"; iconName: "lock"; implicitHeight: 56

@@ -280,6 +280,80 @@ private slots:
         QVERIFY(m.hearts({-1}, false));
         QCOMPARE(m.points, Hand({0, 26, 26, 26}));
     }
+    void heartsDefence() {
+        Match m;
+        m.phase = "play";
+        m.broken = true;
+        m.turn = 1;
+        m.taken = {16, 0, 0, 0};
+        auto reply = [](Match sample, bool easy = false) {
+            return sample.hearts({-1}, easy) ? sample.table.last() : -1;
+        };
+        m.table = {34}; // Beat the nine of hearts rather than ducking.
+        m.hands[1] = {27, 38};
+        QCOMPARE(reply(m), 38);
+        QCOMPARE(reply(m, true), 27);
+        m.taken = {15, 0, 1, 0};
+        QCOMPARE(reply(m), 27); // Two players have points. The threat has passed.
+        m.taken = {0, 0, 0, 7};
+        m.leader = 3;
+        m.table = {0, 10};
+        m.hands[1] = {17, 26, 50};
+        QCOMPARE(reply(m), 17); // Don't dump the queen on another opponent's sweep.
+        m.hands[1] = {27, 26};
+        QCOMPARE(reply(m), 27); // Keep the ace for later.
+        m.table.clear();
+        m.leader = 1;
+        m.hands[1] = {2, 26};
+        QCOMPARE(reply(m), 26);
+        m.leader = 2;
+        m.table = {40, 44, 51};
+        m.hands[1] = {41, 50};
+        m.taken = {1, 0, 0, 1};
+        QCOMPARE(reply(m), 50); // Safe to drop the queen under the king.
+        m.table = {40, 44, 45};
+        QCOMPARE(reply(m), 41); // Don't take the queen on a clean trick.
+        m.taken = {12, 0, 0, 0};
+        QCOMPARE(reply(m), 50); // Paying 13 now can prevent 26.
+    }
+    void heartsLegacyReplay() {
+        Game original;
+        QVERIFY(original.start("hearts", 1, 1));
+        original.match.legacyHearts = true;
+        const auto pass = original.match.hands[0].mid(0, 3);
+        QVERIFY(original.play(pass));
+        QVERIFY(original.match.hands[0].contains(26)); // Old opponents passed the ace.
+        QJsonArray cards;
+        for (int c : pass)
+            cards.append(c);
+        QJsonObject save{{"version", 1}, {"game", "hearts"}, {"seed", 1}, {"variant", 1},
+                         {"moves", QJsonArray{cards}}, {"played", 0}, {"wins", 0}, {"streak", 0}};
+        QVERIFY(QDir().mkpath(dir.filePath("cards")));
+        QFile file(dir.filePath("cards/hearts.json"));
+        QVERIFY(file.open(QIODevice::WriteOnly | QIODevice::Truncate));
+        file.write(QJsonDocument(save).toJson());
+        file.close();
+        CardsClient client;
+        client.setActive(true);
+        client.open("hearts");
+        QVERIFY(client.state()["hand"].toList().contains(26));
+        for (int i = 0; i < 65; ++i) {
+            const auto state = client.state();
+            QVERIFY(client.act({state["autoTurn"].toBool() ? QVariant(-1) : state["legal"].toList().first()}));
+        }
+        const auto result = client.state();
+        QCOMPARE(result["phase"].toString(), QString("round"));
+        client.menu();
+        client.open("hearts");
+        QCOMPARE(client.state(), result);
+        client.start(1, 1);
+        QVERIFY(client.act(QVariantList{pass[0], pass[1], pass[2]}));
+        QVERIFY(!client.state()["hand"].toList().contains(26));
+        auto fresh = client.state();
+        client.menu();
+        client.open("hearts");
+        QCOMPARE(client.state(), fresh);
+    }
     void matches() {
         for (auto id : {"hearts", "cribbage", "blackjack"})
             for (int seed = 1; seed <= 30; ++seed) {

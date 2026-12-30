@@ -61,10 +61,15 @@ The number reproduces the starting layout. Your moves stay on this device.
 
 ### Hearts and Cribbage
 
-Choose **Easy** or **Standard** under **New…**. When passing or discarding,
-tap a raised card to deselect it before choosing **Pass cards** or **To crib**.
+Choose **Easy** or **Standard** under **New game…** in Hearts or **New…** in Cribbage.
+When passing or discarding, tap a raised card to deselect it before
+choosing **Pass cards** or **To crib**.
 During play, tap a legal card to play it immediately. Opponents pause when
 you leave the game or turn off the screen.
+
+In Hearts, taking all 13 hearts and the queen of spades shoots the moon.
+You get zero points and each rival gets 26. Standard opponents may keep a
+high heart to break a sweep. You can do the same.
 
 ### Blackjack trainer
 
@@ -103,6 +108,9 @@ Each device keeps its own progress and results in
 before downgrading. If a save cannot be read, the app leaves it untouched.
 Stop the dashboard, move the affected JSON file aside, and restart to begin
 a fresh game. Restore the backup while the dashboard is stopped.
+
+This version can resume older Hearts games. Older dashboards cannot read
+new Standard Hearts saves.
 
 Before installing an older dashboard without Cards support, remove Cards in
 Pages & modules and remove the `cards` key and placements from the installed

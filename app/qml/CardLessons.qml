@@ -110,7 +110,7 @@ QtObject {
     function hearts(level) {
         return [
             chapter("Passing", "Aim for the lowest score", [
-                "You and three opponents each get 13 cards. Avoid taking hearts and the queen of spades. Your rivals are on "+(level===2 ? "Easy" : "Standard")+". Change difficulty under New….",
+                "You and three opponents each get 13 cards. Avoid taking hearts and the queen of spades. Your rivals are on "+(level===2 ? "Easy" : "Standard")+". Tap New game… to change difficulty.",
                 "Choose three cards to give away. Tap a raised card to change your mind, then tap Pass cards. You receive three cards in return.",
                 "Pass left on the first hand, right on the second and across on the third. On the fourth everyone keeps their cards. Then the cycle repeats."
             ], "Q♠ K♠ A♠", "Which card is worth 13 penalty points by itself?", ["Queen", "Ace"], 0,
@@ -124,7 +124,7 @@ QtObject {
             chapter("Hearts", "When can you lead a heart?", [
                 "Hearts start unbroken. If you lead a trick, choose another suit until someone has played a heart. If all you hold are hearts, you may lead one.",
                 "After the first trick, if you cannot follow suit, you can discard a heart. That breaks hearts for everyone for the rest of this hand.",
-                "The queen of spades adds points but does not break hearts. When following suit, try to play just below the current winning card."
+                "The queen of spades does not break hearts. If one rival has all the points, take a heart yourself to stop them shooting the moon."
             ], "9♦ Q♠ 4♥", "No hearts have been played. With these three cards, can you lead the 4?", ["No", "Yes"], 0,
                 "You still have a diamond and a spade. Either can lead, but you must wait to lead the heart."),
             chapter("Scoring", "Count the penalty cards", [

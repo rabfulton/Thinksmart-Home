@@ -78,6 +78,11 @@ void CardsClient::save() {
         history.append(QJsonArray::fromVariantList(list(m)));
     QJsonObject data{{"version", 1},     {"game", game.id},  {"seed", game.seed}, {"variant", game.variant},
                      {"moves", history}, {"played", played}, {"wins", wins},      {"streak", streak}};
+    if (game.id == "hearts" && game.variant == 1) {
+        // Old versions cannot reproduce Standard opponents' new choices.
+        data["version"] = 2;
+        data["legacyMoves"] = legacyHeartsMoves;
+    }
     if (game.id == "blackjack")
         data["training"] = training.save();
     auto bytes = QJsonDocument(data).toJson(QJsonDocument::Compact);
@@ -99,13 +104,21 @@ void CardsClient::save() {
 bool CardsClient::restore(const QByteArray &data, const QString &id) {
     auto o = QJsonDocument::fromJson(data).object();
     Cards::Game restored;
-    if (o["version"].toInt() != 1 || o["game"] != id || !o["moves"].isArray() ||
+    const int version = o["version"].toInt();
+    if ((version != 1 && !(version == 2 && id == "hearts" && o["variant"].toInt() == 1)) ||
+        o["game"] != id || !o["moves"].isArray() ||
         o["moves"].toArray().size() > maxMoves || !restored.start(id, o["seed"].toInt(), o["variant"].toInt()))
         return false;
     played = o["played"].toInt(-1);
     wins = o["wins"].toInt(-1);
     streak = o["streak"].toInt(-1);
     if (streak < 0 || wins < streak || played < wins || played > 100000000)
+        return false;
+    // Saves contain automatic-turn markers, not the cards the opponents chose.
+    // Replay exactly the old prefix, then use current strategy even mid-hand.
+    const int count = o["moves"].toArray().size();
+    const int legacy = version == 2 ? o["legacyMoves"].toInt(-1) : (id == "hearts" ? count : 0);
+    if (legacy < 0 || legacy > count)
         return false;
     QList<Cards::Move> history;
     for (auto entry : o["moves"].toArray()) {
@@ -118,6 +131,7 @@ bool CardsClient::restore(const QByteArray &data, const QString &id) {
                 return false;
             m.append(n);
         }
+        restored.match.legacyHearts = history.size() < legacy;
         if (!restored.play(m))
             return false;
         history.append(m);
@@ -125,6 +139,8 @@ bool CardsClient::restore(const QByteArray &data, const QString &id) {
     if (id == "blackjack" && o.contains("training") &&
         (!training.restore(o["training"].toObject()) || (training.assisted && restored.finished())))
         return false;
+    restored.match.legacyHearts = false;
+    legacyHeartsMoves = legacy;
     game = restored;
     moves = history;
     return true;
@@ -167,6 +183,7 @@ void CardsClient::start(int seed, int variant) {
     if (!game.start(id, seed, variant))
         return;
     cancelAdvice();
+    legacyHeartsMoves = 0;
     training.assisted = training.lastAssisted = false;
     moves.clear();
     undone.clear();

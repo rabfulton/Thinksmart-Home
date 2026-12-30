@@ -7,6 +7,8 @@ Item {
     required property bool playing
     readonly property var game: client.state
     readonly property bool hearts: game.id==="hearts"
+    readonly property bool heartsResult: hearts && (game.phase === "round" || game.finished)
+    readonly property int moon: heartsResult ? (game.taken || []).indexOf(26) : -1
     readonly property bool crib: game.id==="cribbage"
     readonly property bool black: game.id==="blackjack"
     readonly property var training: game.training || ({})
@@ -92,6 +94,7 @@ Item {
                 NumberAnimation { id: arrive; target: piece; property: "scale"; from: .68; to: 1; duration: 190; easing.type: Easing.OutCubic }
                 Caption {
                     visible: row.trick && table.hearts
+                    font.pixelSize: 23
                     anchors.horizontalCenter: parent.horizontalCenter; anchors.bottom: parent.top; anchors.bottomMargin: 6
                     text: table.seats[((table.game.leader || 0)+piece.index)%4]
                     color: table.game.winner===((table.game.leader+piece.index)%4) ? "#ffda8c" : "#e0ede7"
@@ -121,18 +124,28 @@ Item {
     RowLayout {
         id: heartScores; visible: table.hearts
         anchors { left: parent.left; right: parent.right; top: parent.top }
-        height: 80; spacing: 10
+        height: 90; spacing: 10
         Repeater {
             model: table.hearts?4:0
             Rectangle {
                 required property int index
                 Layout.fillWidth: true; Layout.fillHeight: true; Layout.preferredWidth: 1
                 color: "#38071920"; radius: 14
-                border.width: 2; border.color: table.game.phase==="play" && table.game.turn===index?"#ffcf7c":"#40ffffff"
+                border.width: 2
+                border.color: table.moon===index || (table.game.phase==="play" && table.game.turn===index) ? "#ffcf7c" : "#40ffffff"
                 Column {
                     anchors.centerIn: parent; spacing: 3
-                    Caption { text: table.seats[parent.parent.index]+"   "+table.points[parent.parent.index]; anchors.horizontalCenter: parent.horizontalCenter; font.bold: true }
-                    Caption { text: "This hand   "+(table.game.taken||[])[parent.parent.index]; font.pixelSize: 16; color: "#d4e8e4" }
+                    Caption {
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        text: table.seats[parent.parent.index]+"   "+table.points[parent.parent.index]
+                        font.bold: true; font.pixelSize: 25
+                    }
+                    Caption {
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        text: table.moon >= 0 ? "Added   +"+(table.moon===parent.parent.index ? 0 : 26)
+                                              : "This hand   "+(table.game.taken||[])[parent.parent.index]
+                        font.pixelSize: 20; color: "#d4e8e4"
+                    }
                 }
             }
         }
@@ -327,9 +340,23 @@ Item {
             onClicked: nextHand.deal()
         }
     }
+    Loader {
+        anchors { top: heartScores.bottom; bottom: parent.bottom; left: parent.left; right: parent.right }
+        active: table.heartsResult
+        sourceComponent: Component {
+            HeartsResult {
+                game: table.game
+                shooter: table.moon < 0 ? "" : table.seats[table.moon]
+                onContinueGame: {
+                    if (table.game.finished) table.client.start(0, table.game.variant)
+                    else table.client.act([-2])
+                }
+            }
+        }
+    }
     Item {
         id: middle
-        visible: !table.black
+        visible: !table.black && !table.heartsResult
         anchors { top: table.crib?pegBoard.bottom:heartScores.bottom; bottom: bar.top; left: parent.left; right: parent.right }
         readonly property real cardSize: Math.min(!table.wide&&table.hearts ? 134 : table.cardWidth,(height-50)/1.4)
         Column {
@@ -354,8 +381,9 @@ Item {
                 }
             }
             Caption {
-                anchors.horizontalCenter: parent.horizontalCenter; font.pixelSize: 17
+                anchors.horizontalCenter: parent.horizontalCenter
                 text: table.crib ? "Rival’s hand" : (table.game.broken ? "Hearts broken" : "Hearts unbroken")
+                font.pixelSize: table.hearts ? 23 : 17
             }
         }
         Column {
@@ -366,13 +394,14 @@ Item {
         }
     }
     RowLayout {
-        id: bar; visible: !table.black; height: 58
+        id: bar; visible: !table.black && !table.heartsResult; height: table.hearts ? 76 : 58
         anchors { left: parent.left; right: parent.right; bottom: hand.top; bottomMargin: table.selecting?38:18 }
-        Caption { Layout.fillWidth: true; wrapMode: Text.Wrap; text: table.status(); font.pixelSize: 21 }
+        Caption { Layout.fillWidth: true; wrapMode: Text.Wrap; text: table.status(); font.pixelSize: table.hearts ? 28 : 21 }
         UiButton {
             visible: !!table.selecting; enabled: table.picked.length===table.selecting
             text: table.hearts?"Pass cards":"To crib"; objectName: "cardsPass"
-            primary: true; implicitHeight: 56; onClicked: table.client.act(table.picked)
+            primary: true; implicitHeight: table.hearts ? 74 : 56; font.pixelSize: table.hearts ? 25 : 19
+            onClicked: table.client.act(table.picked)
         }
         UiButton {
             visible: table.game.phase==="peg" && !table.game.turn && !table.legal.length
