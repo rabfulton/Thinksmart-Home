@@ -198,7 +198,7 @@ QtObject {
             ], "4♠ 6♦ 5♥", "You play the 5 after 4 and 6. What do you score?", ["3", "5"], 1,
                 "The three ranks make a run for 3, even out of order. They also total 15 for 2 more."),
             chapter("Counting", "Count each hand with the starter", [
-                "Tap Count hand for the non-dealer first, then the dealer. Count crib scores the dealer’s extra hand last. Each uses its four cards plus the same starter.",
+                "Count the non-dealer’s hand, then the dealer’s, then the crib. All use the same starter. With Trainer on, tap a scoring row to highlight the cards.",
                 "Score 2 for every set totalling 15 and 2 for each pair of equal ranks. Cards may count in more than one combination. Three of a kind makes three pairs for 6.",
                 "Runs of three or more score their length. Count only the longest runs, once for each way to make them. A duplicate rank can give two runs."
             ], "2♣ 3♠ 3♥ 4♦ K♣", "With the king as starter, how many runs score?", ["One", "Two"], 1,

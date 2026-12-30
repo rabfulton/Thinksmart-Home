@@ -71,6 +71,17 @@ In Hearts, taking all 13 hearts and the queen of spades shoots the moon.
 You get zero points and each rival gets 26. Standard opponents may keep a
 high heart to break a sweep. You can do the same.
 
+### Cribbage scoring trainer
+
+After pegging, tap **Count** to score the non-dealer’s hand, then the
+dealer’s hand, then the dealer’s crib. Each uses the same starter card.
+Tap a scoring combination to highlight its cards and see how it works.
+For example, 4, 5 and 6 earn 2 points for making 15 and another 3 for the
+run. Both appear in the list. Scroll to see longer lists.
+
+The trainer starts on. Tap **Trainer on** for the compact view or
+**Trainer off** to bring the breakdown back. The game remembers your choice.
+
 ### Blackjack trainer
 
 Choose **Stand**, **Hit** or **Double** at the bottom of the table.

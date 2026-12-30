@@ -10,6 +10,8 @@ Item {
     readonly property bool heartsResult: hearts && (game.phase === "round" || game.finished)
     readonly property int moon: heartsResult ? (game.taken || []).indexOf(26) : -1
     readonly property bool crib: game.id==="cribbage"
+    readonly property bool cribTrainer: crib && client.preferences.cribTrainer === 1
+    readonly property bool showingCount: cribTrainer && !!game.breakdown
     readonly property bool black: game.id==="blackjack"
     readonly property var training: game.training || ({})
     readonly property bool wide: width>height
@@ -35,6 +37,11 @@ Item {
         else if(picked.length<selecting)picked=picked.concat([c])
     }
     function status(){
+        if (showingCount) {
+            if (game.finished) return game.won ? "You won!" : "Rival won"
+            if (game.phase==="round") return "All three hands counted"
+            return "One card can count more than once."
+        }
         if(game.phase==="over")return (game.won?"You won!":"Game over")+"   ·   "+game.message
         if(game.phase==="round")return game.message
         if(selecting && selecting===picked.length)return hearts ? "Ready to pass" : "Ready to discard"
@@ -354,14 +361,19 @@ Item {
             }
         }
     }
+    Loader {
+        anchors { top: pegBoard.bottom; bottom: bar.top; left: parent.left; right: parent.right; topMargin: 14; bottomMargin: 14 }
+        active: table.showingCount
+        sourceComponent: Component { CribbageTrainer { game: table.game; wide: table.wide } }
+    }
     Item {
         id: middle
-        visible: !table.black && !table.heartsResult
+        visible: !table.black && !table.heartsResult && !table.showingCount
         anchors { top: table.crib?pegBoard.bottom:heartScores.bottom; bottom: bar.top; left: parent.left; right: parent.right }
         readonly property real cardSize: Math.min(!table.wide&&table.hearts ? 134 : table.cardWidth,(height-50)/1.4)
         Column {
             visible: table.crib; spacing: 5; x: 6; anchors.verticalCenter: parent.verticalCenter
-            Caption { text: "Cut"; anchors.horizontalCenter: parent.horizontalCenter; font.pixelSize: 17 }
+            Caption { text: "Starter"; anchors.horizontalCenter: parent.horizontalCenter; font.pixelSize: 17 }
             CardFace { card: table.game.cut ?? -1; width: middle.cardSize*.84 }
         }
         Spread {
@@ -394,8 +406,8 @@ Item {
         }
     }
     RowLayout {
-        id: bar; visible: !table.black && !table.heartsResult; height: table.hearts ? 76 : 58
-        anchors { left: parent.left; right: parent.right; bottom: hand.top; bottomMargin: table.selecting?38:18 }
+        id: bar; visible: !table.black && !table.heartsResult; height: table.hearts || table.showingCount ? 76 : 58
+        anchors { left: parent.left; right: parent.right; bottom: table.showingCount ? parent.bottom : hand.top; bottomMargin: table.showingCount ? 0 : table.selecting?38:18 }
         Caption { Layout.fillWidth: true; wrapMode: Text.Wrap; text: table.status(); font.pixelSize: table.hearts ? 28 : 21 }
         UiButton {
             visible: !!table.selecting; enabled: table.picked.length===table.selecting
@@ -408,9 +420,18 @@ Item {
             text: "Go"; primary: true; implicitHeight: 56; onClicked: table.client.act([-1])
         }
         UiButton {
+            objectName: "cardsCount"
             visible: table.game.phase==="count" || table.game.phase==="round"
-            text: table.game.phase==="round"?"Next hand":table.game.turn===2?"Count crib":"Count hand"
-            primary: true; implicitHeight: 56; onClicked: table.client.act([table.game.phase==="round"?-2:-1])
+            text: {
+                if (table.game.phase==="round") return "Next hand"
+                if (!table.cribTrainer) return table.game.turn===2 ? "Count crib" : "Count hand"
+                const crib = table.game.turn===2
+                const rival = crib ? table.game.dealer : table.game.turn
+                return "Count "+(rival ? "rival’s " : "your ")+(crib ? "crib" : "hand")
+            }
+            primary: true; implicitHeight: table.showingCount ? 76 : 56
+            font.pixelSize: table.cribTrainer ? 23 : 19
+            onClicked: table.client.act([table.game.phase==="round"?-2:-1])
         }
         UiButton {
             visible: table.game.finished; text: "New game"; implicitHeight: 56

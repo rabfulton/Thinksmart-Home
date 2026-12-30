@@ -49,6 +49,14 @@ Rectangle {
                 text: !page.game ? "Choose a game" : page.stateData.solo ? "Deal "+page.stateData.seed : page.game === "blackjack" ? "" : "Hand "+(page.stateData.round+1)
             }
             UiButton {
+                objectName: "cribTrainerToggle"
+                visible: page.game === "cribbage"
+                implicitHeight: 56
+                selected: page.prefs.cribTrainer === 1
+                text: selected ? "Trainer on" : "Trainer off"
+                onClicked: page.client.preference("cribTrainer", selected ? 0 : 1)
+            }
+            UiButton {
                 visible: !!page.game; objectName: "cardsNew"
                 implicitHeight: page.hearts ? 72 : 56
                 font.pixelSize: page.hearts ? 24 : 19

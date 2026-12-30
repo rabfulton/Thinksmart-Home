@@ -108,6 +108,72 @@ private slots:
         QCOMPARE(m.points[0], -2);
         QCOMPARE(m.hands[1].size(), 2);
     }
+    void cribbageBreakdown() {
+        QList<CribScore> rows;
+        QCOMPARE(countHand({4, 17, 30, 49}, 43, false, &rows), 29);
+        QMap<QString, int> scores;
+        for (const auto &row : rows)
+            scores[row.kind] += row.points;
+        QCOMPARE(scores["fifteen"], 16);
+        QCOMPARE(scores["pair"], 12);
+        QCOMPARE(scores["nobs"], 1);
+        auto cardsFor = [&](const QString &kind) {
+            for (const auto &row : rows)
+                if (row.kind == kind)
+                    return row.cards;
+            return Hand{};
+        };
+        QCOMPARE(cardsFor("nobs"), Hand({43, 49}));
+        QCOMPARE(rows.size(), 15);
+
+        // The same cards score both a fifteen and a run. The second five
+        // makes a distinct copy of each, as well as a pair.
+        QCOMPARE(countHand({3, 4, 17, 5}, 12, false, &rows), 16);
+        QList<Hand> runs, fifteens;
+        for (const auto &row : rows) {
+            if (row.kind == "run") runs.append(row.cards);
+            if (row.kind == "fifteen") fifteens.append(row.cards);
+        }
+        QCOMPARE(runs.size(), 2);
+        for (int five : {4, 17}) {
+            QVERIFY(runs.contains({3, five, 5}));
+            QVERIFY(fifteens.contains({3, five, 5}));
+            QVERIFY(fifteens.contains({five, 12}));
+        }
+        countHand({0, 1, 2, 3}, 4, true, &rows);
+        QCOMPARE(cardsFor("flush"), Hand({0, 1, 2, 3, 4}));
+        QCOMPARE(rows.size(), 3); // One fifteen, only the longest run, one flush.
+        countHand({0, 1, 2, 3}, 25, false, &rows);
+        QCOMPARE(cardsFor("flush"), Hand({0, 1, 2, 3}));
+        countHand({0, 1, 2, 3}, 25, true, &rows);
+        for (const auto &row : rows)
+            QVERIFY(row.kind != "flush");
+        QString reason;
+        QCOMPARE(countPlay({3, 5}, 4, &reason), 5);
+        QVERIFY(reason.contains("15") && reason.contains("Run"));
+        QCOMPARE(countPlay({4, 17}, 30, &reason), 8);
+        QVERIFY(reason.contains("Three of a kind"));
+    }
+    void cribbageCountingOrder() {
+        Match m;
+        m.phase = "count";
+        m.dealer = 0;
+        m.turn = 1;
+        m.kept[1] = {4, 17, 30, 49};
+        m.kept[0] = {0, 1, 2, 3};
+        m.crib = {6, 7, 9, 10};
+        m.cut = 43;
+        m.points[1] = 100;
+        QVERIFY(m.cribbage({-1}, false));
+        QCOMPARE(m.counted, 1);
+        QCOMPARE(m.points[1], 129);
+        QCOMPARE(m.scores.size(), 15);
+        QCOMPARE(m.phase, QString("over"));
+        QVERIFY(!m.cribbage({-1}, false));
+        m.deal("cribbage", 1);
+        QCOMPARE(m.counted, -1);
+        QVERIFY(m.scores.isEmpty());
+    }
     void blackjackStrategy() {
         // Independent enumeration over each possible hole card, then each draw.
         auto sixteen = adviseBlackjack({9, 5}, 22);

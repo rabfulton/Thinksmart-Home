@@ -496,6 +496,78 @@ exec sleep 20
         click("cardsBack");QTRY_VERIFY(object("systemTopBar")->property("visible").toBool());
         click("homePageButton");QTRY_VERIFY(!client->active());
     }
+    void cardsCribbageTrainer(){
+        screen->wake();click("cardsTile");
+        auto client=media->cards();QTRY_VERIFY(client->active());click("cardsChoice_cribbage");
+        const auto capture=qEnvironmentVariable("THINKSMART_CAPTURE_DIR");
+        auto count=[&](int seed){
+            client->start(seed,1);
+            QVERIFY(client->act(client->state()["hand"].toList().mid(0,2)));
+            while(client->state()["phase"]=="peg"){
+                const auto legal=client->state()["legal"].toList();
+                QVERIFY(client->act({legal.isEmpty() ? QVariant(-1) : legal.first()}));
+            }
+            QVERIFY(!client->state().contains("breakdown"));
+            QTest::qWait(100);
+            click("cardsCount");
+            QTRY_VERIFY(object("cribTrainer"));
+        };
+        auto score=[&](){return client->state()["breakdown"].toMap();};
+        auto inspect=[&](QString name){
+            QTest::qWait(220);
+            auto next=qobject_cast<QQuickItem*>(object("cardsCount"));QVERIFY(next);
+            QVERIFY(QRectF(QPointF(),window->size()).contains(next->mapRectToScene(next->boundingRect())));
+            if(!capture.isEmpty()){
+                QDir().mkpath(capture);
+                QVERIFY(window->grabWindow().save(capture+QString("/crib-%1-%2.png").arg(name).arg(window->width())));
+            }
+        };
+        for(const QSize size:{QSize(1280,800),QSize(800,1280)}){
+            window->resize(size);media->setTheme(size.width()==1280?"spring":"dusk");
+            count(26);
+            inspect("hand");
+            QCOMPARE(score()["player"].toInt(),0);
+            const auto rows=score()["rows"].toList();
+            QCOMPARE(rows.size(),4);
+            auto ledger=object("cribCombinations");QVERIFY(ledger);
+            QCOMPARE(ledger->property("currentIndex").toInt(),0);
+            for(int i=0;i<rows.size();++i){
+                click(("cribCombination_"+QString::number(i)).toUtf8());
+                QCOMPARE(ledger->property("currentIndex").toInt(),i);
+                const auto cards=rows[i].toMap()["cards"].toList();
+                for(int j=0;j<5;++j){
+                    auto face=object(("cribFace_"+QString::number(j)).toUtf8());QVERIFY(face);
+                    QCOMPARE(face->property("selected").toBool(),cards.contains(face->property("card")));
+                }
+            }
+            const auto before=client->state();
+            click("cribTrainerToggle");QTRY_VERIFY(!object("cribTrainer"));
+            click("cribTrainerToggle");QTRY_VERIFY(object("cribTrainer"));
+            QCOMPARE(client->state(),before);
+            click("cardsCount");inspect("rival");
+            QCOMPARE(score()["player"].toInt(),1);
+            QVERIFY(!score()["crib"].toBool());
+            click("cardsCount");inspect("crib");
+            QVERIFY(score()["crib"].toBool());
+            QCOMPARE(score()["player"].toInt(),1);
+            click("cardsCount");QTRY_VERIFY(!object("cribTrainer"));
+            QCOMPARE(client->state()["phase"].toString(),QString("discard"));
+        }
+        count(11);inspect("zero");
+        QVERIFY(score()["rows"].toList().isEmpty());
+        QCOMPARE(score()["total"].toInt(),0);
+        window->resize(1280,800);
+        count(358);inspect("many");
+        auto ledger=object("cribCombinations");QVERIFY(ledger);
+        QVERIFY(ledger->property("contentHeight").toReal()>ledger->property("height").toReal());
+        QVERIFY(QMetaObject::invokeMethod(ledger,"positionViewAtEnd"));
+        QTest::qWait(80);click("cribCombination_8");
+        QCOMPARE(ledger->property("currentIndex").toInt(),8);
+        const auto saved=client->state();
+        click("cardsBack");click("cardsChoice_cribbage");
+        QTRY_VERIFY(object("cribTrainer"));
+        QCOMPARE(client->state(),saved);
+    }
     void cardsHeartsResults(){
         screen->wake();click("cardsTile");
         auto client=media->cards();QTRY_VERIFY(client->active());click("cardsChoice_hearts");

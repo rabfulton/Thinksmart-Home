@@ -94,6 +94,8 @@ void Match::deal(const QString &id, quint32 seed) {
         leader = turn;
     } else if (id == "cribbage") {
         dealer = 1 - round % 2;
+        counted = -1;
+        scores.clear();
         hands[0] = pack.mid(0, 6);
         hands[1] = pack.mid(6, 6);
         for (auto &h : hands)
@@ -286,54 +288,90 @@ bool Match::twentyOne(const Move &m) {
     return true;
 }
 
-// Score all fifteens and pairs, then only the longest runs with their multiplicity.
-int countHand(Hand hand, int cut, bool crib) {
+// Enumerate actual cards so duplicate ranks give separate combinations.
+// Only build the list for a counted hand, never for the rival's discard search.
+int countHand(Hand hand, int cut, bool crib, QList<CribScore> *scores) {
+    if (scores)
+        scores->clear();
     if (hand.size() != 4)
         return 0;
-    int total = 0;
-    bool flush = true;
-    for (int c : hand) {
-        if (suit(c) != suit(hand[0]))
-            flush = false;
-        if (rank(c) == 11 && suit(c) == suit(cut))
-            ++total;
-    }
-    if (flush)
-        total += suit(cut) == suit(hand[0]) ? 5 : crib ? 0 : 4;
     hand.append(cut);
-    int freq[14] = {};
+    int total = 0;
+    auto add = [&](const char *kind, int mask, int points) {
+        total += points;
+        if (!scores)
+            return;
+        Hand cards;
+        for (int i = 0; i < 5; ++i)
+            if (mask & (1 << i))
+                cards.append(hand[i]);
+        std::stable_sort(cards.begin(), cards.end(), [](int a, int b) { return rank(a) < rank(b); });
+        scores->append({QString::fromLatin1(kind), cards, points});
+    };
+
+    int ranks = 0;
     for (int c : hand)
-        total += 2 * freq[rank(c)]++;
+        ranks |= 1 << rank(c);
+    int longest = 0, length = 0;
+    for (int r = 1; r <= 13; ++r) {
+        length = ranks & (1 << r) ? length + 1 : 0;
+        longest = qMax(longest, length);
+    }
+    // A single subset may score in more than one category (e.g. 4, 5, 6).
     for (int mask = 1; mask < 32; ++mask) {
-        int value = 0;
-        for (int j = 0; j < 5; ++j)
-            if (mask & (1 << j))
-                value += pip(hand[j]);
-        if (value == 15)
-            total += 2;
-    }
-    for (int start = 1; start <= 13;) {
-        if (!freq[start]) {
-            ++start;
-            continue;
+        int value = 0, low = 14, highRank = 0, size = 0, seen = 0;
+        bool repeated = false;
+        for (int i = 0; i < 5; ++i) {
+            if (!(mask & (1 << i)))
+                continue;
+            const int r = rank(hand[i]);
+            value += pip(hand[i]);
+            ++size;
+            low = qMin(low, r);
+            highRank = qMax(highRank, r);
+            if (seen & (1 << r))
+                repeated = true;
+            seen |= 1 << r;
         }
-        int end = start, multiplicity = 1;
-        while (end <= 13 && freq[end])
-            multiplicity *= freq[end++];
-        if (end - start >= 3)
-            total += (end - start) * multiplicity;
-        start = end;
+        if (value == 15)
+            add("fifteen", mask, 2);
+        if (size == 2 && repeated)
+            add("pair", mask, 2);
+        if (!repeated && size >= 3 && size == longest && highRank - low + 1 == size)
+            add("run", mask, size);
     }
+    const bool flush = std::all_of(hand.cbegin(), hand.cbegin() + 4,
+                                   [&](int c) { return suit(c) == suit(hand.first()); });
+    if (flush && suit(cut) == suit(hand.first()))
+        add("flush", 31, 5);
+    else if (flush && !crib)
+        add("flush", 15, 4);
+    for (int i = 0; i < 4; ++i)
+        if (rank(hand[i]) == 11 && suit(hand[i]) == suit(cut))
+            add("nobs", (1 << i) | (1 << 4), 1);
+    if (scores)
+        std::stable_sort(scores->begin(), scores->end(),
+                         [](const CribScore &a, const CribScore &b) { return a.kind < b.kind; });
     return total;
 }
-int countPlay(const Hand &run, int next) {
-    int value = sum(run) + pip(next);
+int countPlay(const Hand &run, int next, QString *reason) {
+    const int value = sum(run) + pip(next);
     int total = (value == 15 || value == 31) ? 2 : 0;
+    if (reason)
+        *reason = total ? QString("%1 for 2").arg(value) : QString();
+    auto bonus = [&](const char *name, int points) {
+        if (reason) {
+            if (total)
+                *reason += " · ";
+            *reason += QString("%1 +%2").arg(QString::fromLatin1(name)).arg(points);
+        }
+        return total + points;
+    };
     int same = 1;
     for (int i = run.size() - 1; i >= 0 && rank(run[i]) == rank(next); --i)
         ++same;
     if (same > 1)
-        return total + same * (same - 1);
+        return bonus(same == 2 ? "Pair" : same == 3 ? "Three of a kind" : "Four of a kind", same * (same - 1));
     int mask = 1 << rank(next), low = rank(next), highRank = low, best = 0;
     for (int i = run.size() - 1; i >= 0; --i) {
         int r = rank(run[i]);
@@ -345,7 +383,7 @@ int countPlay(const Hand &run, int next) {
         if (highRank - low >= 2 && highRank - low == run.size() - i)
             best = highRank - low + 1;
     }
-    return total + best;
+    return best ? bonus("Run", best) : total;
 }
 Hand Match::legalCrib(int player) const {
     Hand options;
@@ -407,7 +445,8 @@ bool Match::cribbage(const Move &m, bool easy) {
     if (phase == "count" && m == Move{-1}) {
         int player = turn == 2 ? dealer : turn;
         table = turn == 2 ? crib : kept[player];
-        int score = countHand(table, cut, turn == 2);
+        counted = turn;
+        int score = countHand(table, cut, turn == 2, &scores);
         message =
             QString("%1 %2 · +%3").arg(player ? "Rival’s" : "Your", turn == 2 ? "crib" : "hand").arg(score);
         phase = turn == 2 ? "round" : "count";
@@ -436,15 +475,14 @@ bool Match::cribbage(const Move &m, bool easy) {
                         c = option;
         } else if (!options.contains(c))
             return false;
-        int score = countPlay(table, c);
+        QString reason;
+        int score = countPlay(table, c, &reason);
         hands[turn].removeOne(c);
         table.append(c);
         playedBy.append(turn);
         last = turn;
-        message = QString("%1 · %2%3")
-                      .arg(turn ? "Rival" : "You")
-                      .arg(sum(table))
-                      .arg(score ? QString(" · +%1").arg(score) : QString());
+        message = QString("%1 · %2").arg(turn ? "Rival" : "You",
+                                          score ? reason : QString::number(sum(table)));
         award(turn, score);
         if (phase == "over")
             return true;

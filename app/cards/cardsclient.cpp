@@ -16,7 +16,7 @@ QVariantList list(const Cards::Hand &h) {
 }
 constexpr int maxMoves = 8192;
 const QMap<QString, int> limits{{"felt", 2}, {"back", 2}, {"four", 1}, {"awake", 1},
-                                {"blackjackAutoDeal", 1}};
+                                {"blackjackAutoDeal", 1}, {"cribTrainer", 1}};
 } // namespace
 CardsClient::CardsClient() {
     timer.setSingleShot(true);
@@ -31,8 +31,10 @@ void CardsClient::setActive(bool value) {
         return;
     if (value) {
         QSettings settings;
-        for (auto it = limits.begin(); it != limits.end(); ++it)
-            m_prefs[it.key()] = qBound(0, settings.value("cards/" + it.key(), 0).toInt(), it.value());
+        for (auto it = limits.begin(); it != limits.end(); ++it) {
+            const int fallback = it.key() == "cribTrainer" ? 1 : 0;
+            m_prefs[it.key()] = qBound(0, settings.value("cards/" + it.key(), fallback).toInt(), it.value());
+        }
     } else
         save();
     cancelAdvice();
@@ -391,6 +393,17 @@ QVariantMap CardsClient::state() const {
             for (auto c : g.table)
                 n += Cards::pip(c);
             s["count"] = n;
+            if (g.counted >= 0) {
+                QVariantList rows;
+                int total = 0;
+                for (const auto &score : g.scores) {
+                    rows.append(QVariantMap{{"kind", score.kind}, {"cards", list(score.cards)},
+                                            {"points", score.points}});
+                    total += score.points;
+                }
+                s["breakdown"] = QVariantMap{{"player", g.counted == 2 ? g.dealer : g.counted},
+                                             {"crib", g.counted == 2}, {"total", total}, {"rows", rows}};
+            }
         } else {
             s["training"] = QVariantMap{{"attempts", training.attempts}, {"correct", training.correct},
                                          {"streak", training.streak}, {"best", training.best},

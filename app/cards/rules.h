@@ -12,8 +12,13 @@ inline int pip(int c) { return qMin(rank(c), 10); }
 inline bool red(int c) { return suit(c) == 1 || suit(c) == 2; }
 inline const QStringList ids{"freecell", "hearts", "klondike", "spider", "blackjack", "cribbage"};
 Hand deck(quint32 seed, int spiderSuits = 0);
-int countHand(Hand hand, int cut, bool crib = false);
-int countPlay(const Hand &run, int next);
+struct CribScore {
+    QString kind;
+    Hand cards;
+    int points;
+};
+int countHand(Hand hand, int cut, bool crib = false, QList<CribScore> *scores = nullptr);
+int countPlay(const Hand &run, int next, QString *reason = nullptr);
 int blackjack(const Hand &cards);
 
 struct Solitaire {
@@ -32,6 +37,8 @@ struct Solitaire {
 struct Match {
     Hand hands[4], table, points{0, 0, 0, 0}, taken{0, 0, 0, 0};
     Hand kept[2], crib, previous{0, 0}, playedBy;
+    int counted = -1; // 0 and 1 are the two hands, 2 is the crib.
+    QList<CribScore> scores;
     QString phase, message;
     int turn = 0, round = 0, leader = 0, cut = -1, dealer = 1, last = -1, go = -1, stake = 1;
     bool broken = false;
